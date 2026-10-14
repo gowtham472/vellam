@@ -1,5 +1,5 @@
 import { ringAround } from '../core/geo.ts';
-import type { HourlyRain, Point, Terrain } from '../core/types.ts';
+import type { HourlyRain, Point, SeaLevel, Terrain } from '../core/types.ts';
 import type { CheckedHour } from '../core/verify.ts';
 
 /**
@@ -94,6 +94,57 @@ export async function fetchTerrain(point: Point): Promise<Terrain> {
   const [elevation, ...surroundings] = body.elevation;
   if (elevation === undefined) throw new Error('Open-Meteo returned no elevation for this place');
   return { elevation, surroundings };
+}
+
+/** The ensemble the outlook is built from, named as it appears to a resident. */
+export const ENSEMBLE_MODEL = 'ecmwf_ifs025';
+export const ENSEMBLE_LABEL = 'ECMWF ensemble forecast';
+
+export interface Ensemble {
+  readonly model: string;
+  /** Each member's rain, hour by hour, keyed by local time. */
+  readonly members: ReadonlyMap<string, number>[];
+}
+
+/**
+ * Every member of the ECMWF ensemble: 50 perturbed runs and the control run, each started
+ * from slightly different conditions. Where they agree the forecast is sure; where they
+ * spread, it is not.
+ */
+export async function fetchEnsemble(point: Point): Promise<Ensemble> {
+  const body = await getJson<HourlyResponse>(
+    `https://ensemble-api.open-meteo.com/v1/ensemble?${coordinates(point)}&hourly=precipitation&models=${ENSEMBLE_MODEL}&forecast_days=4&timezone=${TIMEZONE}`,
+  );
+  const times = body.hourly?.time ?? [];
+  const names = Object.keys(body.hourly ?? {}).filter((key) => key === 'precipitation' || key.startsWith('precipitation_member'));
+  const members = names.map((name) => {
+    const values = hourlySeries(body, name);
+    const member = new Map<string, number>();
+    times.forEach((time, i) => {
+      const value = values[i];
+      if (value !== null && value !== undefined) member.set(time, value);
+    });
+    return member;
+  });
+  if (members.length === 0) throw new Error('The ensemble returned no members');
+  return { model: ENSEMBLE_LABEL, members };
+}
+
+/**
+ * Forecast sea level, tide included, from the nearest sea cell of Open-Meteo's marine
+ * model. Undefined for a place with no sea cell near it: the service answers with nothing
+ * for points well inland.
+ */
+export async function fetchSeaLevel(point: Point): Promise<SeaLevel | undefined> {
+  const body = await getJson<HourlyResponse>(
+    `https://marine-api.open-meteo.com/v1/marine?${coordinates(point)}&hourly=sea_level_height_msl&forecast_days=4&timezone=${TIMEZONE}`,
+  );
+  const levels = hourlySeries(body, 'sea_level_height_msl');
+  const hours = (body.hourly?.time ?? []).flatMap((time, i) => {
+    const metres = levels[i];
+    return metres === null || metres === undefined ? [] : [{ time, metres }];
+  });
+  return hours.length === 0 ? undefined : { hours };
 }
 
 /**

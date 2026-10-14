@@ -4,7 +4,8 @@ import { PublishCommand, SNSClient, SubscribeCommand } from '@aws-sdk/client-sns
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { fetchPhotoJudgement, type ClefConfig } from '../sources/clef.ts';
-import { fetchForecast, fetchForecastHistory, fetchReplay, fetchTerrain } from '../sources/open-meteo.ts';
+import { fetchEnsemble, fetchForecast, fetchForecastHistory, fetchReplay, fetchSeaLevel, fetchTerrain } from '../sources/open-meteo.ts';
+import { fetchCatchment } from '../sources/terrain-tiles.ts';
 import { fetchNearbyWater } from '../sources/overpass.ts';
 import { fetchReservoirs } from '../sources/reservoirs.ts';
 import { DynamoRepository } from './repository.ts';
@@ -42,6 +43,28 @@ function clefConfigLoader(): () => Promise<ClefConfig> {
   };
 }
 
+/**
+ * Reads the ward console's access key from Parameter Store, kept for the life of the
+ * instance. A missing parameter means the console is not set up, which it then says.
+ */
+function wardKeyLoader(): () => Promise<string | undefined> {
+  const ssm = new SSMClient({});
+  let loaded: Promise<string | undefined> | undefined;
+  return () => {
+    const name = process.env['WARD_KEY_PARAMETER'];
+    if (name === undefined || name === '') return Promise.resolve(undefined);
+    loaded ??= ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true })).then(
+      (result) => result.Parameter?.Value,
+      (error: unknown) => {
+        loaded = undefined;
+        console.error('The ward key could not be read', { error });
+        return undefined;
+      },
+    );
+    return loaded;
+  };
+}
+
 /** The dependencies both Lambda functions run with: DynamoDB, SNS and the live sources. */
 export function awsDependencies(options: { pauseMs?: number } = {}): ServiceDependencies {
   const sns = new SNSClient({});
@@ -53,6 +76,9 @@ export function awsDependencies(options: { pauseMs?: number } = {}): ServiceDepe
     fetchForecast,
     fetchReplay,
     fetchTerrain,
+    fetchCatchment,
+    fetchEnsemble,
+    fetchSeaLevel,
     fetchNearbyWater,
     judgePhoto: async (photo) => fetchPhotoJudgement(await clefConfig(), photo),
     fetchForecastHistory,
@@ -87,6 +113,19 @@ export function awsDependencies(options: { pauseMs?: number } = {}): ServiceDepe
         throw error;
       }
     },
+    subscribeToTopics: async (email, topics) => {
+      try {
+        await sns.send(
+          new SubscribeCommand({ TopicArn: topicArn, Protocol: 'email', Endpoint: email, Attributes: { FilterPolicy: JSON.stringify({ place: topics }) } }),
+        );
+        return true;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'InvalidParameterException') return false;
+        throw error;
+      }
+    },
+    wardKey: wardKeyLoader(),
+    ...(process.env['PUBLIC_URL'] === undefined ? {} : { publicUrl: process.env['PUBLIC_URL'] }),
     ...(pauseMs === undefined ? {} : { pause: () => new Promise<void>((resolve) => setTimeout(resolve, pauseMs)) }),
     now: () => new Date(),
     newId: () => randomUUID(),

@@ -15,7 +15,18 @@ export type RainClass = 'LIGHT' | 'MODERATE' | 'HEAVY' | 'VERY_HEAVY' | 'EXTREME
 export type Level = 'LOW' | 'WATCH' | 'HIGH' | 'SEVERE';
 
 /** Where a fact came from, so a reader can tell a measurement from a forecast from a judgement. */
-export type EvidenceSource = 'FORECAST' | 'OBSERVED' | 'TERRAIN' | 'MAP' | 'HISTORY' | 'RESERVOIR' | 'REPORT' | 'JUDGEMENT';
+export type EvidenceSource =
+  | 'FORECAST'
+  | 'ENSEMBLE'
+  | 'OBSERVED'
+  | 'TERRAIN'
+  | 'CATCHMENT'
+  | 'TIDE'
+  | 'MAP'
+  | 'HISTORY'
+  | 'RESERVOIR'
+  | 'REPORT'
+  | 'JUDGEMENT';
 
 export interface Evidence {
   readonly source: EvidenceSource;
@@ -36,7 +47,32 @@ export interface NearestWater {
   readonly distanceMetres: number;
 }
 
-export type FactorId = 'FLOODED_BEFORE' | 'RESERVOIR' | 'LOW_GROUND' | 'DEPRESSION' | 'NEAR_WATER' | 'SATURATED' | 'RAISED_GROUND';
+/**
+ * The land that drains towards a place, traced over a square of elevation samples centred
+ * on it. The square bounds what can be found: a catchment reaching past its edge is cut
+ * there, so `areaKm2` is a lower bound.
+ */
+export interface Catchment {
+  readonly areaKm2: number;
+  /** Width of the square of samples it was traced over, in kilometres. */
+  readonly extentKm: number;
+}
+
+/** Forecast sea level near a coastal place, hour by hour, including the tide. */
+export interface SeaLevel {
+  readonly hours: readonly { readonly time: string; readonly metres: number }[];
+}
+
+export type FactorId =
+  | 'FLOODED_BEFORE'
+  | 'RESERVOIR'
+  | 'LOW_GROUND'
+  | 'DEPRESSION'
+  | 'NEAR_WATER'
+  | 'SATURATED'
+  | 'RAISED_GROUND'
+  | 'UPSTREAM'
+  | 'TIDE_LOCK';
 
 /**
  * Something about the place, or the days before, that changes what the same rain does.
@@ -60,6 +96,27 @@ export interface RainWindow {
   readonly trailing24hMm: number;
   readonly rainClass: RainClass;
   readonly level: Level;
+  /** True when heavy rain in this window meets high tide, so drains cannot empty into the sea. */
+  readonly tideLocked?: boolean;
+}
+
+/** The chance, from 0 to 1, that a window reaches each level or worse. */
+export interface LevelChances {
+  readonly WATCH: number;
+  readonly HIGH: number;
+  readonly SEVERE: number;
+}
+
+/**
+ * The same rules run on every member of a weather ensemble: many forecast runs started
+ * from slightly different conditions. The share of runs reaching a level is its chance.
+ */
+export interface Outlook {
+  readonly model: string;
+  readonly members: number;
+  /** For the whole 48 hours: the chance that any window reaches each level. */
+  readonly overall: LevelChances;
+  readonly windows: readonly { readonly start: string; readonly chances: LevelChances }[];
 }
 
 export interface Assessment {
@@ -84,6 +141,12 @@ export interface Assessment {
   readonly waterSearched?: boolean;
   /** True when neighbours' reports of water, not the forecast, set the level. */
   readonly raisedByReports?: boolean;
+  /** The land that drains towards the place, when its elevation could be traced. */
+  readonly catchment?: Catchment;
+  /** True when the place is low and near enough the sea for the tide to hold water back. */
+  readonly tidal?: boolean;
+  /** How likely each level is across a weather ensemble. Live forecasts only. */
+  readonly outlook?: Outlook;
 }
 
 export type RainVerdict = 'MATCHED' | 'UNDER_FORECAST' | 'OVER_FORECAST';
@@ -132,6 +195,9 @@ export interface PlaceSummary {
   readonly factors: readonly string[];
   /** The level in each six hour window, in order, so the map can be played through time. */
   readonly timeline: readonly Level[];
+  /** Chance of HIGH or worse across the ensemble: in the next 12 hours, and in all 48. */
+  readonly chanceHigh12h?: number;
+  readonly chanceHigh48h?: number;
 }
 
 /** Every listed locality assessed at one moment, or for one past date. */
@@ -154,4 +220,41 @@ export interface Watch {
   readonly name: string;
   /** The level at the last check, so an alert goes out when risk appears and not while it lasts. */
   readonly lastLevel?: Level;
+}
+
+/**
+ * Where a vulnerable-person check-in stands. IDLE until the street reaches HIGH; PROMPTED
+ * once the volunteer is asked; SAFE when they confirm; ESCALATED when nobody answered in
+ * time and the backup contact was told. It returns to IDLE when the risk passes.
+ */
+export type CheckInState = 'IDLE' | 'PROMPTED' | 'SAFE' | 'ESCALATED';
+
+/**
+ * The street of an elderly, sick or disabled person whom a volunteer has agreed to check
+ * on. It holds a place and nothing about the person; the contacts' addresses stay with the
+ * notification service.
+ */
+export interface CheckIn {
+  readonly id: string;
+  readonly point: Point;
+  /** A capability, not a secret about anyone: whoever holds it can mark the person safe or remove the check-in. */
+  readonly token: string;
+  readonly state: CheckInState;
+  /** When the state last changed. */
+  readonly since: string;
+  readonly hasBackup: boolean;
+  readonly createdAt: string;
+}
+
+/**
+ * Every report of water at one street, kept after the report itself expires, so repeated
+ * flooding builds a history for places no flood map covers.
+ */
+export interface FloodMemory {
+  readonly key: string;
+  readonly point: Point;
+  /** Distinct dates water was reported, newest last. */
+  readonly days: readonly string[];
+  readonly reports: number;
+  readonly deepest: WaterDepth;
 }

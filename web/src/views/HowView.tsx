@@ -1,4 +1,4 @@
-import { CloudRainIcon, DatabaseIcon, MapTrifoldIcon, ScalesIcon, SealCheckIcon, UsersThreeIcon, WarningDiamondIcon } from '@phosphor-icons/react';
+import { ChartBarIcon, CloudRainIcon, DatabaseIcon, HandHeartIcon, MapTrifoldIcon, ScalesIcon, SealCheckIcon, UsersThreeIcon, WarningDiamondIcon } from '@phosphor-icons/react';
 import { Mascot } from '../components/Mascot.tsx';
 import { useText } from '../i18n.ts';
 import { LEVEL } from '../level.ts';
@@ -13,6 +13,8 @@ const FACTORS: readonly [string, string, string][] = [
   ['Low ground', 'Five metres above sea level or less', '+1'],
   ['Lower than its surroundings', 'At least five metres below the ground a kilometre around', '+1'],
   ['Ground already soaked', 'More than 115.6 mm of rain in the previous 72 hours', '+1'],
+  ['Collects water from upstream', 'At least 1.5 km² of land within 3 km drains towards the spot, traced from ground heights', '+1'],
+  ['Heavy rain at high tide', 'Low ground near the sea, in a window where heavy rain meets the top third of the forecast tide. That window only', '+1'],
   ['On raised ground', 'At least ten metres above its surroundings', '-1'],
 ];
 
@@ -32,6 +34,11 @@ const WRONG: readonly [string, string, string][] = [
     'A reservoir release counted only as a property of the place',
     'Replaying December 2015, Saidapet beside the Adyar came out as watch on the day 29,000 cusecs were released, because the rain record for that day is far too low.',
     'A heavy release sets its own floor',
+  ],
+  [
+    'Upstream land of 2 km² or more, traced with every hollow filled',
+    'Filling every hollow also filled the depressions where floods collect, and 2 km² left out Velachery, one of the most flooded parts of the city.',
+    'Only hollows of 3 m or less are crossed; 1.5 km²',
   ],
   [
     'Reports searched by stepping the coordinate',
@@ -106,10 +113,17 @@ export function HowView() {
         </div>
         <p className="muted">A total of 0 or less is no exposure, 1 is some, 2 or more is high.</p>
         <p>
-          <strong>Two depths of answer.</strong> Chennai has all nine factors: its 2015 flooded streets, its water bodies and
-          its reservoirs are held in Vellam. Anywhere else in India the answer uses the five that need no local record:
-          water within a kilometre, read from OpenStreetMap when the place is first asked about, the two measures of ground
-          height, soaked ground and raised ground. Each answer says which it is. When the map of water does not answer
+          <strong>Water from beyond the street.</strong> Vellam samples ground heights on a grid 6 km across, 300 m apart, and
+          follows each sample downhill to find the land that drains towards the spot. Shallow hollows are crossed, since the
+          height data includes rooftops; deep ones keep their water, since that is where floods collect. Near the sea, the
+          forecast sea level is read too: drains and rivers empty slowly into a high tide, so heavy rain at high tide counts
+          one more factor for that six hours.
+        </p>
+        <p>
+          <strong>Two depths of answer.</strong> Chennai has every factor: its 2015 flooded streets, its water bodies and
+          its reservoirs are held in Vellam. Anywhere else in India the answer uses the ones that need no local record:
+          water within a kilometre, read from OpenStreetMap when the place is first asked about, the measures of ground
+          height, upstream land, the tide, soaked ground and raised ground. Each answer says which it is. When the map of water does not answer
           within five seconds the answer says water was not assessed, and the next visit asks again.
         </p>
       </section>
@@ -145,6 +159,20 @@ export function HowView() {
         <p>
           Rain alone can raise the level. The place alone cannot: a low street under a dry sky is not at risk today. These
           rules set every level. The same street, forecast and reports always give the same answer.
+        </p>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>
+            <ChartBarIcon weight="fill" aria-hidden="true" /> How sure it is
+          </h2>
+        </div>
+        <p>
+          A forecast is one run of a weather model. The ECMWF ensemble runs the same model 51 times from slightly different
+          starting weather. Vellam puts every run through the same rules and counts how many reach each level: if 20 of 51
+          runs reach high, the chance of high is 39%. The level at the top of the page still comes from the main forecast;
+          the chance says how sure it is. Where the runs disagree, the forecast is uncertain, and the page says so.
         </p>
       </section>
 
@@ -193,6 +221,34 @@ export function HowView() {
       <section className="card">
         <div className="card-head">
           <h2>
+            <HandHeartIcon weight="fill" aria-hidden="true" /> 6. From warning to response
+          </h2>
+        </div>
+        <ul className="prose-list">
+          <li>
+            <strong>Vulnerable-person check-ins.</strong> A family member or volunteer registers the street of an elderly, sick
+            or disabled person, with their email and a backup contact's. No name is asked for. When the street reaches high,
+            the volunteer is emailed to confirm the person is safe; if nobody confirms by the next run, the backup is told.
+          </li>
+          <li>
+            <strong>Flood memory.</strong> Every report of water is added to its street's lasting record after the report
+            itself leaves the map, so streets that flood storm after storm stand out, in any city.
+          </li>
+          <li>
+            <strong>Ward officer console.</strong> Ward staff, with an access key, see water reported now grouped by street,
+            the places most likely to reach high in the next 12 hours, check-ins waiting on someone, and a desilting list
+            ranked by repeat flooding and the lasting features of each place.
+          </li>
+          <li>
+            <strong>Offline.</strong> Vellam can be installed on a phone. The last answers, the helplines and the higher ground
+            nearby stay on it, so they still open when the network fails.
+          </li>
+        </ul>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>
             <WarningDiamondIcon weight="fill" aria-hidden="true" /> What we got wrong first
           </h2>
         </div>
@@ -225,7 +281,14 @@ export function HowView() {
           <h2>Where not to trust it</h2>
         </div>
         <ul className="prose-list">
-          <li>The level is a rule of thumb. Vellam does not model how water moves through drains and streets.</li>
+          <li>
+            The level is a rule of thumb. Vellam traces which land drains towards a street, but does not model how water moves
+            through drains and streets, or how fast.
+          </li>
+          <li>
+            The chance of each level comes from one ensemble and has not yet been checked against floods, so a 40% is the
+            share of forecast runs, not a measured frequency.
+          </li>
           <li>
             The 2015 map was drawn by volunteers during the flood. A street missing from it may still have flooded, and
             nothing since 2015, including new storm drains, is reflected in it.
@@ -265,7 +328,8 @@ export function HowView() {
         </div>
         <ul className="prose-list">
           <li>
-            Rain forecast, earlier forecasts, rain record and elevation: <a href="https://open-meteo.com">Open-Meteo</a>.
+            Rain forecast, ECMWF ensemble, earlier forecasts, rain record, sea level and elevation:{' '}
+            <a href="https://open-meteo.com">Open-Meteo</a>.
           </li>
           <li>
             Streets flooded in December 2015: <a href="https://github.com/osm-in/flood-map">osm-in/flood-map</a>, MIT licence.
@@ -285,7 +349,7 @@ export function HowView() {
             Reservoir levels: <a href="https://cmwssb.tn.gov.in/lake-level">Chennai Metro Water</a>, daily bulletin.
           </li>
           <li>
-            Ground heights in the 3D view: Terrain Tiles on the <a href="https://registry.opendata.aws/terrain-tiles/">Registry of Open Data on AWS</a>. Buildings:{' '}
+            Ground heights in the 3D view and for upstream land: Terrain Tiles on the <a href="https://registry.opendata.aws/terrain-tiles/">Registry of Open Data on AWS</a>. Buildings:{' '}
             <a href="https://openfreemap.org">OpenFreeMap</a>.
           </li>
           <li>

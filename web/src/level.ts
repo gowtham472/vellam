@@ -19,8 +19,11 @@ export const LEVELS: readonly Level[] = ['SEVERE', 'HIGH', 'WATCH', 'LOW'];
 /** The label beside each fact, saying what kind of thing it is. */
 export const SOURCE_LABEL: Record<EvidenceSource, string> = {
   FORECAST: 'Forecast',
+  ENSEMBLE: 'Ensemble',
   OBSERVED: 'Measured',
   TERRAIN: 'Terrain',
+  CATCHMENT: 'Catchment',
+  TIDE: 'Tide',
   MAP: 'Map',
   HISTORY: '2015 record',
   RESERVOIR: 'Reservoir',

@@ -1,3 +1,6 @@
+import { createCheckIn, markSafe, removeCheckIn } from './checkins.ts';
+import { wardView } from './ward.ts';
+import { requireWardKey } from './ward-key.ts';
 import {
   citySnapshot,
   createReport,
@@ -17,6 +20,8 @@ export interface ApiRequest {
   readonly method: string;
   readonly path: string;
   readonly query: Record<string, string | undefined>;
+  /** Header names in lower case. */
+  readonly headers?: Record<string, string | undefined>;
   readonly body?: string;
 }
 
@@ -54,8 +59,19 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
         return { status: 200, body: await citySnapshot(deps, readDate(request.query['date'])) };
       case 'POST /alerts':
         return { status: 202, body: await subscribe(deps, parseBody(request.body)) };
-      default:
+      case 'POST /checkins':
+        return { status: 201, body: await createCheckIn(deps, parseBody(request.body)) };
+      case 'GET /ward':
+        await requireWardKey(deps, request.headers?.['x-ward-key']);
+        return { status: 200, body: await wardView(deps, request.query) };
+      default: {
+        const checkIn = /^POST \/checkins\/([A-Za-z0-9-]{1,64})\/(safe|remove)$/.exec(route);
+        if (checkIn?.[1] !== undefined) {
+          const body = parseBody(request.body);
+          return { status: 200, body: checkIn[2] === 'safe' ? await markSafe(deps, checkIn[1], body) : await removeCheckIn(deps, checkIn[1], body) };
+        }
         return { status: 404, body: { message: `No route for ${route}` } };
+      }
     }
   } catch (error) {
     if (error instanceof HttpError) return { status: error.status, body: { message: error.message } };

@@ -9,6 +9,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     method: event.requestContext.http.method,
     path: event.rawPath,
     query: event.queryStringParameters ?? {},
+    headers: event.headers,
     ...(event.body === undefined ? {} : { body: event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body }),
   });
   return {

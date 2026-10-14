@@ -1,9 +1,9 @@
-import { ArrowLeftIcon, ArrowsOutIcon, CameraIcon, CheckCircleIcon, ClockIcon, CubeIcon, MapTrifoldIcon, UsersThreeIcon, DropIcon, MapPinIcon, MountainsIcon, PhoneIcon, RoadHorizonIcon, WavesIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowsOutIcon, CameraIcon, CarProfileIcon, ChartBarIcon, CheckCircleIcon, ClockIcon, CloudSlashIcon, CubeIcon, MapTrifoldIcon, UsersThreeIcon, DropIcon, MapPinIcon, MountainsIcon, PhoneIcon, RoadHorizonIcon, TreeEvergreenIcon, WavesIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { PlaceView as PlaceData, TrackRecordResult } from '../../../engine/src/api/service.ts';
 import { formatHour } from '../../../engine/src/core/assess.ts';
 import { distanceMetres } from '../../../engine/src/core/geo.ts';
-import type { Point, RainWindow, WaterDepth, WaterReport } from '../../../engine/src/core/types.ts';
+import type { Level, Outlook, Point, RainWindow, WaterDepth, WaterReport } from '../../../engine/src/core/types.ts';
 import { api, type Place } from '../api.ts';
 import { placeLink } from '../App.tsx';
 import { CityMap } from '../components/CityMap.tsx';
@@ -12,6 +12,8 @@ import { Mascot } from '../components/Mascot.tsx';
 import { useText } from '../i18n.ts';
 import CountUp from '../vendor/react-bits/CountUp.tsx';
 import { AlertsForm } from '../components/AlertsForm.tsx';
+import { CheckInForm } from '../components/CheckInForm.tsx';
+import { saveAnswer, savedAnswer, type HigherSpot } from '../offline.ts';
 import { LEVEL, SOURCE_LABEL } from '../level.ts';
 import { stormName } from '../storms.ts';
 
@@ -41,12 +43,13 @@ const NEARBY_METRES = 2500;
 /** A city on the national list names any spot this close to its centre. */
 const CITY_METRES = 6000;
 
-function Timeline({ windows }: { windows: readonly RainWindow[] }) {
+function Timeline({ windows, outlook }: { windows: readonly RainWindow[]; outlook?: Outlook }) {
   const tallest = Math.max(10, ...windows.map((window) => window.rainMm));
   return (
     <ol className="timeline">
-      {windows.map((window) => (
-        <li key={window.start}>
+      {windows.map((window, index) => (
+        <li key={window.start} className={window.tideLocked === true ? 'tide-locked' : undefined} title={window.tideLocked === true ? 'Heavy rain at high tide' : undefined}>
+          {outlook !== undefined && <span className="window-chance">{percentOf(outlook.windows[index]?.chances.HIGH)}</span>}
           <span className="rain-mm">{window.rainMm > 0 ? String(window.rainMm) : ''}</span>
           <span className="bar-track">
             <span
@@ -58,6 +61,70 @@ function Timeline({ windows }: { windows: readonly RainWindow[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function percentOf(chance: number | undefined): string {
+  return chance === undefined ? '' : `${String(Math.round(chance * 100))}%`;
+}
+
+const CHANCE_LEVELS: readonly Exclude<Level, 'LOW'>[] = ['WATCH', 'HIGH', 'SEVERE'];
+
+/** How the ensemble's runs spread across the levels, as three bars. */
+function OutlookCard({ outlook }: { outlook: Outlook }) {
+  const { t } = useText();
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>
+          <ChartBarIcon weight="fill" aria-hidden="true" /> {t('chanceTitle')}
+        </h2>
+        <span className="muted">
+          {outlook.members} {t('chanceRuns')}
+        </span>
+      </div>
+      <ul className="chances">
+        {CHANCE_LEVELS.map((level) => (
+          <li key={level}>
+            <span className="chance-label">{t(level === 'WATCH' ? 'chanceWatch' : level === 'HIGH' ? 'chanceHigh' : 'chanceSevere')}</span>
+            <span className="chance-track">
+              <span className="chance-bar" style={{ width: `${String(Math.round(outlook.overall[level] * 100))}%`, background: LEVEL[level].colour }} />
+            </span>
+            <strong>{percentOf(outlook.overall[level])}</strong>
+          </li>
+        ))}
+      </ul>
+      <p className="muted">{t('chanceNote')}</p>
+    </section>
+  );
+}
+
+/** Higher ground found on an earlier visit, shown when the network is gone and the 3D map cannot load. */
+function SavedSpots({ spots }: { spots: readonly HigherSpot[] }) {
+  const { t } = useText();
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>
+          <CarProfileIcon weight="fill" aria-hidden="true" /> {t('higherSaved')}
+        </h2>
+      </div>
+      <ol className="spots">
+        {spots.map((spot, index) => (
+          <li key={`${String(spot.point.lat)},${String(spot.point.lon)}`}>
+            <span className="spot-number">{index + 1}</span>
+            <span>
+              <strong>
+                {Math.round(spot.metres)} m {t('away')}
+              </strong>
+              <small>
+                {spot.height.toFixed(1)} m, {spot.point.lat.toFixed(5)}, {spot.point.lon.toFixed(5)}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -78,6 +145,7 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
   const [photoError, setPhotoError] = useState(false);
   const [sending, setSending] = useState(false);
   const [flat, setFlat] = useState(false);
+  const [offline, setOffline] = useState<{ savedAt: string; spots?: readonly HigherSpot[] }>();
 
   useEffect(() => {
     api.assess(point, date).then(
@@ -86,6 +154,14 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
         setReports([...result.reports]);
       },
       (reason: unknown) => {
+        // Without a network, the answer saved on an earlier visit is better than none.
+        const saved = date === undefined ? savedAnswer(point) : undefined;
+        if (saved !== undefined) {
+          setData(saved.view);
+          setReports([...saved.view.reports]);
+          setOffline({ savedAt: saved.savedAt, ...(saved.spots === undefined ? {} : { spots: saved.spots }) });
+          return;
+        }
         setError(reason instanceof Error ? reason.message : String(reason));
       },
     );
@@ -107,6 +183,12 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
   const title =
     near?.place.name ?? pickedName(point) ?? `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
   const backHref = date === undefined ? '#/check' : `#/replay/${date}`;
+
+  useEffect(() => {
+    if (data !== undefined && date === undefined && offline === undefined) saveAnswer(point, title, data);
+    // Saved again once the place's name is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, title]);
 
   if (error !== undefined) {
     return (
@@ -162,9 +244,15 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
         <ArrowLeftIcon weight="bold" aria-hidden="true" /> {date === undefined ? t('back') : stormName(date)}
       </a>
 
+      {offline !== undefined && (
+        <p className="notice notice-warn offline-note">
+          <CloudSlashIcon weight="bold" aria-hidden="true" /> {t('offlineSaved')} {ago(offline.savedAt)}.
+        </p>
+      )}
+
       <section className="verdict" style={{ background: look.colour }}>
         <div className="verdict-copy">
-          <span className="verdict-badge">{date === undefined ? t('live') : `${t('replayBadge')}: ${stormName(date)}`}</span>
+          <span className="verdict-badge">{date !== undefined ? `${t('replayBadge')}: ${stormName(date)}` : offline === undefined ? t('live') : t('offlineTitle')}</span>
           <p className="verdict-where">
             <MapPinIcon weight="fill" aria-hidden="true" /> {title}
           </p>
@@ -180,6 +268,11 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
           {assessment.peak !== undefined && (
             <p className="verdict-peak">
               <ClockIcon weight="bold" aria-hidden="true" /> {t('worstAround')} {formatHour(assessment.peak.start)}
+            </p>
+          )}
+          {assessment.outlook !== undefined && (
+            <p className="verdict-peak">
+              <ChartBarIcon weight="fill" aria-hidden="true" /> {t('chanceHigh')}: {percentOf(assessment.outlook.overall.HIGH)} ({assessment.outlook.members} {t('chanceRuns')})
             </p>
           )}
         </div>
@@ -221,8 +314,13 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
             <h2>{date === undefined ? t('next48') : `${t('hoursFrom')} ${formatHour(assessment.from)}`}</h2>
             <span className="muted">mm / 6 h</span>
           </div>
-          <Timeline windows={assessment.windows} />
+          <Timeline windows={assessment.windows} {...(assessment.outlook === undefined ? {} : { outlook: assessment.outlook })} />
+          {assessment.outlook !== undefined && <p className="muted timeline-note">{t('chanceRow')} {t('next48').toLowerCase()}</p>}
         </section>
+
+        {assessment.outlook !== undefined && <OutlookCard outlook={assessment.outlook} />}
+
+        {offline?.spots !== undefined && offline.spots.length > 0 && <SavedSpots spots={offline.spots} />}
 
         </div>
 
@@ -267,8 +365,22 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
                     : `${String(assessment.floodedStreetMetres)} m`}
               </dd>
             </div>
+            {assessment.catchment !== undefined && (
+              <div>
+                <TreeEvergreenIcon weight="duotone" aria-hidden="true" />
+                <dt>{t('catchmentFact')}</dt>
+                <dd>{assessment.catchment.areaKm2} km²</dd>
+              </div>
+            )}
+            {assessment.tidal === true && (
+              <div>
+                <WavesIcon weight="duotone" aria-hidden="true" />
+                <dt>{t('tideFact')}</dt>
+                <dd>{assessment.windows.some((window) => window.tideLocked === true) ? t('tideLocked') : t('tideCoastal')}</dd>
+              </div>
+            )}
           </dl>
-          {flat ? (
+          {offline !== undefined ? null : flat ? (
             <CityMap focus={{ point, level: assessment.level }} reports={reports} onPick={(picked) => (location.hash = placeLink(picked.lat, picked.lon, date))} />
           ) : (
             <Suspense fallback={<p className="scene-loading">{t('loading')}…</p>}>
@@ -451,6 +563,8 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
         )}
 
         {date === undefined && <AlertsForm street={{ point, name: near?.place.name ?? 'your street' }} />}
+
+        {date === undefined && offline === undefined && <CheckInForm point={point} />}
 
         </div>
       </div>

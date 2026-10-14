@@ -1,4 +1,5 @@
 import { awsDependencies } from '../dependencies.ts';
+import { checkOnPeople } from '../checkins.ts';
 import { buildSnapshot, readDate } from '../service.ts';
 
 /**
@@ -15,7 +16,9 @@ const deps = awsDependencies({ pauseMs: 1200 });
 export async function handler(
   event: { date?: string } | undefined,
 ): Promise<{ basis: string; from: string; places: number; atRisk: number; missing: readonly string[] }> {
-  const snapshot = await buildSnapshot(deps, readDate(event?.date));
+  const date = readDate(event?.date);
+  const snapshot = await buildSnapshot(deps, date);
+  if (date === undefined) await checkOnPeople(deps);
   return {
     basis: snapshot.basis,
     from: snapshot.from,

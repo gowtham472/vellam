@@ -1,10 +1,28 @@
-import { assess } from '../core/assess.ts';
+import { assess, type AssessmentInput } from '../core/assess.ts';
+import { chanceWithin, memberSeries, outlookFrom, withOutlook } from '../core/outlook.ts';
+import { TIDAL_GROUND_METRES } from '../core/tide.ts';
 import { distanceMetres } from '../core/geo.ts';
 import { applyReports, type NearbyReport, photoVerdict } from '../core/reports.ts';
 import { DOWNSTREAM, RIVER_REACH_METRES, type ReservoirReport, type RiverExposure } from '../core/reservoirs.ts';
 import { GUIDANCE_SOURCE, guidanceFor, HELPLINE_SOURCE, HELPLINES, type Guidance, type Helpline } from '../core/guidance.ts';
 import type { Photo, PhotoJudgement } from '../sources/clef.ts';
-import type { Assessment, ForecastCheck, HourlyRain, Level, NearestWater, PhotoCheck, PlaceSummary, Point, Snapshot, Terrain, Watch, WaterDepth, WaterReport } from '../core/types.ts';
+import type {
+  Assessment,
+  Catchment,
+  ForecastCheck,
+  HourlyRain,
+  Level,
+  NearestWater,
+  PhotoCheck,
+  PlaceSummary,
+  Point,
+  SeaLevel,
+  Snapshot,
+  Terrain,
+  WaterDepth,
+  WaterReport,
+} from '../core/types.ts';
+import type { Ensemble } from '../sources/open-meteo.ts';
 import { dailyChecks, summarize, type CheckedHour, type TrackRecord } from '../core/verify.ts';
 import { isInsideMap, nearestFloodedStreet, nearestNamedWater, nearestWater, type FloodHistory, type WaterMap } from '../core/water.ts';
 import floodData from '../data/chennai-flooded-2015.json' with { type: 'json' };
@@ -41,6 +59,12 @@ export interface ServiceDependencies {
   fetchForecast(point: Point, now: Date): Promise<RainSeries>;
   fetchReplay(point: Point, date: string): Promise<RainSeries>;
   fetchTerrain(point: Point): Promise<Terrain>;
+  /** The land that drains towards a place. Absent where no terrain tiles are configured. */
+  fetchCatchment?(point: Point): Promise<Catchment>;
+  /** Every member of a weather ensemble for the days ahead. Absent where none is configured. */
+  fetchEnsemble?(point: Point): Promise<Ensemble>;
+  /** Forecast sea level near a place, or undefined well inland. Absent where none is configured. */
+  fetchSeaLevel?(point: Point): Promise<SeaLevel | undefined>;
   /** Water within a kilometre of a place outside Chennai. Absent where no such map is configured. */
   fetchNearbyWater?(point: Point): Promise<WaterMap>;
   fetchForecastHistory(point: Point, days: number): Promise<CheckedHour[]>;
@@ -58,6 +82,15 @@ export interface ServiceDependencies {
    * must confirm by email. Returns false when the address is already subscribed.
    */
   subscribeToAlerts?(email: string, streetKey?: string): Promise<boolean>;
+  /**
+   * Subscribes an address to exactly the given topics, for a check-in's volunteer or backup
+   * contact. Returns false when the address is already subscribed with other topics.
+   */
+  subscribeToTopics?(email: string, topics: readonly string[]): Promise<boolean>;
+  /** The access key ward staff enter to open the console. Absent where the console is not set up. */
+  wardKey?(): Promise<string | undefined>;
+  /** Address of the dashboard, used in links sent by email. */
+  readonly publicUrl?: string;
   /** Waits between weather requests when many places are assessed in a row. */
   pause?(): Promise<void>;
   now(): Date;
@@ -163,36 +196,73 @@ async function waterOutsideChennai(deps: ServiceDependencies, point: Point, look
 export async function assessPlace(deps: ServiceDependencies, point: Point, date?: string, lookUpWater = true): Promise<Assessment> {
   const now = deps.now();
   const hour = chennaiHour(now);
-  if (date === undefined) {
+  const live = date === undefined;
+  if (live) {
     const cached = await deps.repository.getAssessment(point, hour);
     if (cached !== undefined) return cached;
   }
   const mapped = isInsideMap(WATER_MAP, point);
-  const [rain, terrain, riverExposure, searched] = await Promise.all([
-    date === undefined ? deps.fetchForecast(point, now) : deps.fetchReplay(point, date),
+  const [rain, terrain, riverExposure, searched, catchment, ensemble] = await Promise.all([
+    live ? deps.fetchForecast(point, now) : deps.fetchReplay(point, date),
     terrainFor(deps, point),
     mapped ? riverExposureFor(deps, point, date) : Promise.resolve(undefined),
     mapped ? Promise.resolve(undefined) : waterOutsideChennai(deps, point, lookUpWater),
+    catchmentFor(deps, point),
+    live ? optional('Ensemble', deps.fetchEnsemble?.bind(undefined, point)) : Promise.resolve(undefined),
   ]);
+  // The tide matters only to low ground; the marine forecast is not asked for anywhere else.
+  const seaLevel = live && terrain.elevation <= TIDAL_GROUND_METRES ? await optional('Sea level', deps.fetchSeaLevel?.bind(undefined, point)) : undefined;
   const water = mapped ? nearestWater(WATER_MAP, point) : (searched ?? undefined);
   const floodedStreetMetres = mapped ? nearestFloodedStreet(FLOOD_HISTORY, point) : undefined;
-  const assessment = assess({
+  const input: AssessmentInput = {
     point,
     series: rain.series,
     nowIndex: rain.nowIndex,
-    basis: date === undefined ? 'FORECAST' : 'REPLAY',
+    basis: live ? 'FORECAST' : 'REPLAY',
     terrain,
     mapped,
     ...(searched === undefined ? {} : { waterSearched: true }),
     ...(water === undefined ? {} : { nearestWater: water }),
     ...(floodedStreetMetres === undefined ? {} : { floodedStreetMetres }),
     ...(riverExposure === undefined ? {} : { riverExposure }),
-  });
-  // An answer missing its water because the map was slow is not kept for the hour, so the
-  // next request asks the map again.
+    ...(catchment === undefined ? {} : { catchment }),
+    ...(seaLevel === undefined ? {} : { seaLevel }),
+  };
+  let assessment = assess(input);
+  if (ensemble !== undefined) {
+    const runs = memberSeries(rain.series, rain.nowIndex, ensemble.members).map((series) => assess({ ...input, series }));
+    const outlook = outlookFrom(ensemble.model, runs);
+    if (outlook !== undefined) assessment = withOutlook(assessment, outlook);
+  }
+  // An answer missing a part because a source was slow is not kept for the hour, so the
+  // next request asks again.
   const waterMissed = !mapped && lookUpWater && searched === undefined && deps.fetchNearbyWater !== undefined;
-  if (date === undefined && !waterMissed) await deps.repository.saveAssessment(point, hour, assessment, now);
+  const outlookMissed = live && deps.fetchEnsemble !== undefined && assessment.outlook === undefined;
+  if (live && !waterMissed && !outlookMissed) await deps.repository.saveAssessment(point, hour, assessment, now);
   return assessment;
+}
+
+/**
+ * Runs a source the answer can do without. A failure is logged and leaves that part out,
+ * so a slow ensemble or marine forecast never costs a resident the whole answer.
+ */
+async function optional<T>(name: string, fetcher: (() => Promise<T>) | undefined): Promise<T | undefined> {
+  if (fetcher === undefined) return undefined;
+  try {
+    return await fetcher();
+  } catch (error) {
+    console.error(`${name} could not be read`, { error });
+    return undefined;
+  }
+}
+
+async function catchmentFor(deps: ServiceDependencies, point: Point): Promise<Catchment | undefined> {
+  if (deps.fetchCatchment === undefined) return undefined;
+  const known = await deps.repository.getCatchment(point);
+  if (known !== undefined) return known;
+  const traced = await optional('Catchment', deps.fetchCatchment.bind(undefined, point));
+  if (traced !== undefined) await deps.repository.saveCatchment(point, traced);
+  return traced;
 }
 
 export interface PlaceView {
@@ -298,6 +368,14 @@ export async function createReport(deps: ServiceDependencies, body: unknown): Pr
   const check = photo === undefined ? undefined : await checkPhoto(deps, photo);
   const report: WaterReport = { id: deps.newId(), point, depth: depth as WaterDepth, at: now.toISOString(), ...(check === undefined ? {} : { photo: check }) };
   await deps.repository.saveReport(report, now);
+  // Water reported, and not contradicted by its own photo, joins the street's lasting record.
+  if (report.depth !== 'NONE' && report.photo?.verdict !== 'NO_WATER') {
+    try {
+      await deps.repository.recordFlooding(report);
+    } catch (error) {
+      console.error('A report could not be added to the flood record', { error });
+    }
+  }
   return report;
 }
 
@@ -311,14 +389,19 @@ interface ListedPlace {
 const LOCALITIES: readonly ListedPlace[] = placesData.places.map((place) => ({ ...place, kind: 'LOCALITY' }));
 const CITIES: readonly ListedPlace[] = citiesData.places.map((place) => ({ ...place, kind: 'CITY' }));
 
+/** Metres to the nearest street marked as flooded in December 2015, for a place inside the Chennai maps. */
+export function floodedStreetNear(point: Point): number | undefined {
+  return isInsideMap(WATER_MAP, point) ? nearestFloodedStreet(FLOOD_HISTORY, point) : undefined;
+}
+
 export function listPlaces(): readonly ListedPlace[] {
   return [...LOCALITIES, ...CITIES];
 }
 
-const LIVE_SNAPSHOT = 'LIVE';
+export const LIVE_SNAPSHOT = 'LIVE';
 const CITY_TOPIC = 'CITY';
 const MAX_WATCHES = 100;
-const ALERT_LEVELS: readonly Level[] = ['HIGH', 'SEVERE'];
+export const ALERT_LEVELS: readonly Level[] = ['HIGH', 'SEVERE'];
 
 function summarizePlace(place: ListedPlace, assessment: Assessment): PlaceSummary {
   return {
@@ -329,6 +412,9 @@ function summarizePlace(place: ListedPlace, assessment: Assessment): PlaceSummar
     worst24hMm: Math.max(0, ...assessment.windows.map((window) => window.trailing24hMm)),
     factors: assessment.factors.map((factor) => factor.title),
     timeline: assessment.windows.map((window) => window.level),
+    ...(assessment.outlook === undefined
+      ? {}
+      : { chanceHigh12h: chanceWithin(assessment.outlook, 12), chanceHigh48h: assessment.outlook.overall.HIGH }),
   };
 }
 

@@ -1,16 +1,19 @@
-import { CheckCircleIcon, PhoneCallIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, DeviceMobileIcon, PhoneCallIcon } from '@phosphor-icons/react';
 import { GUIDANCE_SOURCE, guidanceFor, HELPLINE_SOURCE, HELPLINES } from '../../../engine/src/core/guidance.ts';
 import type { Level } from '../../../engine/src/core/types.ts';
 import { AlertsForm } from '../components/AlertsForm.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { useText } from '../i18n.ts';
 import { LEVEL } from '../level.ts';
+import { latestAnswer } from '../offline.ts';
+import { placeLink } from '../App.tsx';
 
 const ORDER: readonly Level[] = ['WATCH', 'HIGH', 'SEVERE'];
 
 /** What each level asks of a household, the numbers to call, and a way to be told. */
 export function PrepareView() {
   const { t, levelName, helplineName, advice: adviceFor } = useText();
+  const saved = latestAnswer();
   return (
     <div className="stack">
       <header className="page-head page-head-art">
@@ -20,6 +23,20 @@ export function PrepareView() {
         </div>
         <img src="/illustrations/checklist.svg" alt="" />
       </header>
+
+      {saved !== undefined && (
+        <section className="card">
+          <div className="card-head">
+            <h2>
+              <DeviceMobileIcon weight="fill" aria-hidden="true" /> {t('offlineTitle')}
+            </h2>
+          </div>
+          <p className="muted">{t('offlineText')}</p>
+          <a className="button button-outline" href={placeLink(saved.point.lat, saved.point.lon)}>
+            {t('offlineOpen')}: {saved.title}, {levelName(saved.view.assessment.level)}
+          </a>
+        </section>
+      )}
 
       <div className="level-grid">
         {ORDER.map((level) => {

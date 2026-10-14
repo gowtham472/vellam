@@ -1,7 +1,7 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { ReservoirReport } from '../core/reservoirs.ts';
-import type { Assessment, NearestWater, Point, Snapshot, Terrain, Watch, WaterReport } from '../core/types.ts';
+import type { Assessment, Catchment, CheckIn, FloodMemory, NearestWater, Point, Snapshot, Terrain, Watch, WaterDepth, WaterReport } from '../core/types.ts';
 
 /** How long a resident's report stays on the map. Floodwater in a street is news for hours, not days. */
 export const REPORT_LIFETIME_HOURS = 48;
@@ -19,8 +19,21 @@ export interface Repository {
   getAssessment(point: Point, hour: string): Promise<Assessment | undefined>;
   saveAssessment(point: Point, hour: string, assessment: Assessment, now: Date): Promise<void>;
   saveReport(report: WaterReport, now: Date): Promise<void>;
-  /** Reports from the cell containing the point and the eight cells around it. */
-  reportsNear(point: Point, now: Date): Promise<WaterReport[]>;
+  /**
+   * Reports from the cell containing the point and the cells around it: `rings` cells out
+   * in each direction, one by default, about six kilometres across in all.
+   */
+  reportsNear(point: Point, now: Date, rings?: number): Promise<WaterReport[]>;
+  /** Like terrain, a catchment never changes and is traced once per place. */
+  getCatchment(point: Point): Promise<Catchment | undefined>;
+  saveCatchment(point: Point, catchment: Catchment): Promise<void>;
+  /** Adds a report of water to its street's lasting record. */
+  recordFlooding(report: WaterReport): Promise<void>;
+  listFloodMemory(limit: number): Promise<FloodMemory[]>;
+  saveCheckIn(checkIn: CheckIn): Promise<void>;
+  getCheckIn(id: string): Promise<CheckIn | undefined>;
+  listCheckIns(limit: number): Promise<CheckIn[]>;
+  deleteCheckIn(id: string): Promise<void>;
   /** `key` is `LIVE` for the current forecast or a date for a replay. */
   getSnapshot(key: string): Promise<Snapshot | undefined>;
   saveSnapshot(key: string, snapshot: Snapshot): Promise<void>;
@@ -52,10 +65,10 @@ function reportCell(lat: number, lon: number): string {
  * cell's width and rounding again can land in the same cell twice, because 13.06 / 0.02
  * and 13.08 / 0.02 do not divide exactly; that read one report as two.
  */
-export function reportCellsAround(point: Point): string[] {
+export function reportCellsAround(point: Point, rings = 1): string[] {
   const cells: string[] = [];
-  for (const dLat of [-1, 0, 1]) {
-    for (const dLon of [-1, 0, 1]) {
+  for (let dLat = -rings; dLat <= rings; dLat += 1) {
+    for (let dLon = -rings; dLon <= rings; dLon += 1) {
       cells.push(`${String(cellIndex(point.lat) + dLat)}:${String(cellIndex(point.lon) + dLon)}`);
     }
   }
@@ -66,8 +79,61 @@ function epochSeconds(date: Date, plusHours: number): number {
   return Math.floor(date.getTime() / 1000) + plusHours * 3600;
 }
 
+const DEPTH_ORDER: readonly WaterDepth[] = ['NONE', 'ANKLE', 'KNEE', 'WAIST'];
+/** A street's record keeps its last 60 flooded days, more than a decade of bad monsoons. */
+const MEMORY_DAYS = 60;
+
+/** A street's record with one more report of water added. */
+export function rememberFlooding(previous: FloodMemory | undefined, report: WaterReport): FloodMemory {
+  const day = report.at.slice(0, 10);
+  const days = previous?.days.includes(day) === true ? previous.days : [...(previous?.days ?? []), day].slice(-MEMORY_DAYS);
+  const deepest =
+    previous !== undefined && DEPTH_ORDER.indexOf(previous.deepest) >= DEPTH_ORDER.indexOf(report.depth) ? previous.deepest : report.depth;
+  return { key: placeKey(report.point), point: previous?.point ?? report.point, days, reports: (previous?.reports ?? 0) + 1, deepest };
+}
+
 export class MemoryRepository implements Repository {
   private readonly terrain = new Map<string, Terrain>();
+  private readonly catchments = new Map<string, Catchment>();
+  readonly memory = new Map<string, FloodMemory>();
+  readonly checkIns = new Map<string, CheckIn>();
+
+  getCatchment(point: Point): Promise<Catchment | undefined> {
+    return Promise.resolve(this.catchments.get(placeKey(point)));
+  }
+
+  saveCatchment(point: Point, catchment: Catchment): Promise<void> {
+    this.catchments.set(placeKey(point), catchment);
+    return Promise.resolve();
+  }
+
+  recordFlooding(report: WaterReport): Promise<void> {
+    const key = placeKey(report.point);
+    this.memory.set(key, rememberFlooding(this.memory.get(key), report));
+    return Promise.resolve();
+  }
+
+  listFloodMemory(limit: number): Promise<FloodMemory[]> {
+    return Promise.resolve([...this.memory.values()].slice(0, limit));
+  }
+
+  saveCheckIn(checkIn: CheckIn): Promise<void> {
+    this.checkIns.set(checkIn.id, checkIn);
+    return Promise.resolve();
+  }
+
+  getCheckIn(id: string): Promise<CheckIn | undefined> {
+    return Promise.resolve(this.checkIns.get(id));
+  }
+
+  listCheckIns(limit: number): Promise<CheckIn[]> {
+    return Promise.resolve([...this.checkIns.values()].slice(0, limit));
+  }
+
+  deleteCheckIn(id: string): Promise<void> {
+    this.checkIns.delete(id);
+    return Promise.resolve();
+  }
   private readonly water = new Map<string, NearestWater | null>();
   private readonly assessments = new Map<string, Assessment>();
   readonly reports: WaterReport[] = [];
@@ -134,8 +200,8 @@ export class MemoryRepository implements Repository {
     return Promise.resolve();
   }
 
-  reportsNear(point: Point, now: Date): Promise<WaterReport[]> {
-    const cells = new Set(reportCellsAround(point));
+  reportsNear(point: Point, now: Date, rings = 1): Promise<WaterReport[]> {
+    const cells = new Set(reportCellsAround(point, rings));
     const oldest = new Date(now.getTime() - REPORT_LIFETIME_HOURS * 3_600_000).toISOString();
     return Promise.resolve(
       this.reports.filter((report) => cells.has(reportCell(report.point.lat, report.point.lon)) && report.at >= oldest),
@@ -198,12 +264,12 @@ export class DynamoRepository implements Repository {
     );
   }
 
-  async reportsNear(point: Point, now: Date): Promise<WaterReport[]> {
+  async reportsNear(point: Point, now: Date, rings = 1): Promise<WaterReport[]> {
     // DynamoDB removes expired items within days, not at the moment they expire, so the
     // query also bounds the sort key by time.
     const oldest = new Date(now.getTime() - REPORT_LIFETIME_HOURS * 3_600_000).toISOString();
     const pages = await Promise.all(
-      reportCellsAround(point).map((cell) =>
+      reportCellsAround(point, rings).map((cell) =>
         this.client.send(
           new QueryCommand({
             TableName: this.table,
@@ -252,6 +318,53 @@ export class DynamoRepository implements Repository {
         Item: { pk: 'RESERVOIRS', sk: key, report, ...(hours === undefined ? {} : { expiresAt: epochSeconds(now, hours) }) },
       }),
     );
+  }
+
+  async getCatchment(point: Point): Promise<Catchment | undefined> {
+    const item = await this.get('CATCHMENT', placeKey(point));
+    return item?.['catchment'] as Catchment | undefined;
+  }
+
+  async saveCatchment(point: Point, catchment: Catchment): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'CATCHMENT', sk: placeKey(point), catchment } }));
+  }
+
+  /**
+   * Read, add and write back. Two reports for one street in the same instant could lose one
+   * count, which a record of how often a street floods can bear.
+   */
+  async recordFlooding(report: WaterReport): Promise<void> {
+    const key = placeKey(report.point);
+    const item = await this.get('MEMORY', key);
+    const memory = rememberFlooding(item?.['memory'] as FloodMemory | undefined, report);
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'MEMORY', sk: key, memory } }));
+  }
+
+  async listFloodMemory(limit: number): Promise<FloodMemory[]> {
+    return (await this.query('MEMORY', limit)).map((item) => item['memory'] as FloodMemory);
+  }
+
+  async saveCheckIn(checkIn: CheckIn): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'CHECKIN', sk: checkIn.id, checkIn } }));
+  }
+
+  async getCheckIn(id: string): Promise<CheckIn | undefined> {
+    return (await this.get('CHECKIN', id))?.['checkIn'] as CheckIn | undefined;
+  }
+
+  async listCheckIns(limit: number): Promise<CheckIn[]> {
+    return (await this.query('CHECKIN', limit)).map((item) => item['checkIn'] as CheckIn);
+  }
+
+  async deleteCheckIn(id: string): Promise<void> {
+    await this.client.send(new DeleteCommand({ TableName: this.table, Key: { pk: 'CHECKIN', sk: id } }));
+  }
+
+  private async query(pk: string, limit: number): Promise<Record<string, unknown>[]> {
+    const page = await this.client.send(
+      new QueryCommand({ TableName: this.table, KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': pk }, Limit: limit }),
+    );
+    return page.Items ?? [];
   }
 
   private async get(pk: string, sk: string): Promise<Record<string, unknown> | undefined> {

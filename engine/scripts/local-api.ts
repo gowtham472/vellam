@@ -7,7 +7,8 @@ import { createServer } from 'node:http';
 import { MemoryRepository } from '../src/api/repository.ts';
 import { routeRequest } from '../src/api/router.ts';
 import type { ServiceDependencies } from '../src/api/service.ts';
-import { fetchForecast, fetchForecastHistory, fetchReplay, fetchTerrain } from '../src/sources/open-meteo.ts';
+import { fetchEnsemble, fetchForecast, fetchForecastHistory, fetchReplay, fetchSeaLevel, fetchTerrain } from '../src/sources/open-meteo.ts';
+import { fetchCatchment } from '../src/sources/terrain-tiles.ts';
 import { fetchNearbyWater } from '../src/sources/overpass.ts';
 import { fetchReservoirs } from '../src/sources/reservoirs.ts';
 
@@ -18,9 +19,25 @@ const deps: ServiceDependencies = {
   fetchForecast,
   fetchReplay,
   fetchTerrain,
+  fetchCatchment,
+  fetchEnsemble,
+  fetchSeaLevel,
   fetchNearbyWater,
   fetchForecastHistory,
   fetchReservoirs,
+  // No email is sent locally: alerts and check-in prompts are printed instead.
+  publishAlert: (topic, subject, message) => {
+    console.log(`[email to ${topic}] ${subject}
+${message}`);
+    return Promise.resolve();
+  },
+  subscribeToTopics: (email, topics) => {
+    console.log(`[subscribed ${email} to ${topics.join(', ')}]`);
+    return Promise.resolve(true);
+  },
+  // The console needs a key here as on AWS; set VELLAM_WARD_KEY to open it locally.
+  wardKey: () => Promise.resolve(process.env['VELLAM_WARD_KEY']),
+  publicUrl: 'http://localhost:5183',
   now: () => new Date(),
   newId: () => randomUUID(),
 };
@@ -33,7 +50,7 @@ createServer((request, response) => {
     const headers = {
       'content-type': 'application/json',
       'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'content-type',
+      'access-control-allow-headers': 'content-type,x-ward-key',
       'access-control-allow-methods': 'GET,POST,OPTIONS',
     };
     if (request.method === 'OPTIONS') {
@@ -44,6 +61,7 @@ createServer((request, response) => {
       method: request.method ?? 'GET',
       path: url.pathname,
       query: Object.fromEntries(url.searchParams),
+      headers: Object.fromEntries(Object.entries(request.headers).map(([name, value]) => [name, Array.isArray(value) ? value[0] : value])),
       ...(chunks.length === 0 ? {} : { body: Buffer.concat(chunks).toString() }),
     }).then((result) => {
       response.writeHead(result.status, headers).end(JSON.stringify(result.body));

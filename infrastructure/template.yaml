@@ -40,12 +40,15 @@ Globals:
         # the account owner creates by hand, so it never passes through this template.
         CLOUDFLARE_ACCOUNT_PARAMETER: /vellam/cloudflare-account-id
         CLOUDFLARE_TOKEN_PARAMETER: /vellam/cloudflare-token
+        # The ward console's access key, a SecureString created by hand like the token.
+        WARD_KEY_PARAMETER: /vellam/ward-key
         NODE_OPTIONS: --enable-source-maps
 
 Resources:
-  # One table holds every kind of item, told apart by partition key: terrain and nearby water
-  # kept for good, assessments kept for the hour, residents' reports kept for 48 hours,
-  # snapshots, reservoir bulletins and watched streets.
+  # One table holds every kind of item, told apart by partition key: terrain, catchments and
+  # nearby water kept for good, assessments kept for the hour, residents' reports kept for 48
+  # hours, the lasting flood record built from them, snapshots, reservoir bulletins, watched
+  # streets and vulnerable-person check-ins.
   # Items with expiresAt are removed by DynamoDB, so nothing needs a cleanup job.
   Table:
     Type: AWS::DynamoDB::Table
@@ -89,6 +92,7 @@ Resources:
           - POST
         AllowHeaders:
           - content-type
+          - x-ward-key
         MaxAge: 600
 
   ApiFunction:
@@ -100,6 +104,10 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table
         - Statement:
+            - Sid: ReadWardKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/vellam/ward-key
             - Sid: SubscribeToAlerts
               Effect: Allow
               Action: sns:Subscribe
@@ -133,6 +141,15 @@ Resources:
         Subscribe:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /alerts }
+        CreateCheckIn:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /checkins }
+        AnswerCheckIn:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: '/checkins/{id}/{action}' }
+        Ward:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /ward }
 
   # Assesses every watched place every three hours. The forecast is refreshed more often than
   # that, but a resident deciding whether to move a car does not need more, and three hours
@@ -141,7 +158,15 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../engine/dist/handlers/snapshot
-      Timeout: 300
+      # Each place now also reads the weather ensemble, and the run ends by checking on every
+      # vulnerable person whose street is watched.
+      Timeout: 840
+      Environment:
+        Variables:
+          # Check-in prompts link back to the dashboard.
+          PUBLIC_URL: !Sub
+            - https://${DashboardBranchName}.${AppId}.amplifyapp.com
+            - AppId: !If [CreateAmplifyApp, !GetAtt DashboardApp.AppId, !Ref ExistingAmplifyAppId]
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table

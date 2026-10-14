@@ -1,6 +1,6 @@
 # Vellam
 
-**Will my street flood in the next 48 hours, why, and what should I do about it?**
+**Will my street flood in the next 48 hours, how likely is it, why, and what should I do about it?**
 
 Vellam (the Tamil word for flood) answers that question for any place in India. It gives one
 of four levels for a single street, lists every fact behind the level, tells the resident
@@ -45,7 +45,9 @@ answers for the whole country.
 | A resident asks | Vellam answers with |
 |---|---|
 | Will my street flood? | One of four levels (LOW, WATCH, HIGH, SEVERE) for each six hours of the next 48. Search any city, town or village in India, use the phone's location, or tap a spot on the map |
-| Why? | Every fact behind the level, each labelled by its source: forecast, measurement, terrain, map, the 2015 record, reservoir bulletin, a neighbour's report, or Vellam's own judgement |
+| How sure is that? | The chance of each level, for the 48 hours and for every six hours of them, from the same rules run on all 51 members of the ECMWF ensemble forecast |
+| Why? | Every fact behind the level, each labelled by its source: forecast, ensemble, measurement, terrain, catchment, tide, map, the 2015 record, reservoir bulletin, a neighbour's report, or Vellam's own judgement |
+| Will water come from somewhere else? | The land that drains towards the street, traced from ground heights, with the volume of rain forecast on it; and, near the sea, whether heavy rain meets high tide |
 | What should I do? | Steps for that level, helplines as tap-to-call buttons, and one tap to send the warning to a street WhatsApp group |
 | What does my street look like? | The street in 3D with real ground heights and buildings, and a slider that floods everything below a chosen height. A flat map is one tap away |
 | Where do I move the car? | Up to three roads within 1.2 km that are at least 2 m higher and clear of streets that flooded in 2015, with directions |
@@ -54,17 +56,25 @@ answers for the whole country.
 | Can I trust it? | For any spot, the last 30 days of day-ahead rain forecasts beside the rain that fell |
 | What would it have said then? | A replay of five Chennai storms, December 2015 to November 2024, through the same rules, with the 48 hours playable as a time-lapse |
 | Will you tell me? | Forty major cities and 65 Chennai localities are reassessed every three hours. An email goes out when risk appears, and a resident can ask for one about their own street |
+| Who checks on my grandmother? | Vulnerable-person check-ins: a volunteer registers the street, with no name, and is emailed to confirm the person is safe when it reaches HIGH. An unanswered prompt goes to a backup contact |
+| What if the network fails? | Vellam installs on a phone. The last answers, helplines and higher ground nearby stay on it and open offline |
+
+| Ward staff ask | Vellam answers with |
+|---|---|
+| Where is water now, and where next? | The ward officer console: reports grouped by street, the places most likely to reach HIGH in the next 12 hours, and check-ins nobody has answered. It needs an access key |
+| Which drains do we clear first? | A desilting list ranking streets by repeat flooding reported by residents, flooding in 2015, and the lasting features of the place |
 
 ### Two depths of answer
 
 | | Chennai | Rest of India |
 |---|---|---|
-| Rain forecast and soaked ground | Yes | Yes |
-| Ground height and surroundings | Yes | Yes |
+| Rain forecast, ensemble chances and soaked ground | Yes | Yes |
+| Ground height, surroundings and upstream land | Yes | Yes |
+| Tide lock on low ground near the sea | Yes | Yes |
 | Water nearby | Bundled map of 1,704 water bodies | Read from OpenStreetMap, within 1 km, when the place is first asked about |
 | Streets that flooded in 2015 | 7,851 streets | No record |
 | Reservoir storage and releases | Daily bulletin | No data |
-| Neighbours' reports and photo check | Yes | Yes |
+| Neighbours' reports, photo check and flood memory | Yes | Yes |
 
 Every answer says which of the two it is.
 
@@ -89,6 +99,8 @@ flowchart TD
   H["2015 flooded streets<br/>Chennai only"] --> PF
   B["Reservoir bulletin<br/>Chennai only"] --> PF
   S["Rain in the last 72 hours"] --> PF
+  CA["Land draining here<br/>traced from heights"] --> PF
+  TI["Forecast sea level<br/>low ground near the sea"] --> PF
   PF["Place factors<br/>weights summed"] --> EX["Exposure<br/>none, some or high"]
   RC --> LT["Level table"]
   EX --> LT
@@ -99,6 +111,8 @@ flowchart TD
   RF --> MAX
   PFL --> MAX
   MAX --> OUT["LOW, WATCH, HIGH or SEVERE<br/>with the evidence list"]
+  EN["51 ensemble runs<br/>through the same rules"] --> CH["Chance of each level"]
+  CH --> OUT
 ```
 
 ### Step 1. How much rain
@@ -126,9 +140,19 @@ with the India Meteorological Department's classes.
 | Low ground | Five metres above sea level or less | 1 | Copernicus elevation model |
 | Lower than its surroundings | At least five metres below the ground a kilometre around | 1 | Same |
 | Ground already soaked | More than 115.6 mm of rain in the previous 72 hours | 1 | Rain record |
+| Collects water from upstream | At least 1.5 km² of land within 3 km drains towards the spot | 1 | Terrain Tiles |
+| Heavy rain at high tide | Ground 10 m or lower with a sea cell near it, in a six hour window where the rain class is heavy or worse and the forecast sea level is in the top third of its range. That window only | 1 | Open-Meteo marine forecast |
 | On raised ground | At least ten metres above its surroundings | -1 | Copernicus elevation model |
 
 A total of 0 or less is no exposure, 1 is some, 2 or more is high.
+
+**Upstream land.** Heights are sampled from Terrain Tiles on a grid of 21 by 21 points 300 m
+apart, 6 km across, centred on the spot. Each point drains to its steepest lower neighbour
+(D8). A point with no lower neighbour sits in a hollow: one 3 m deep or less is noise from
+rooftops in the height data, and water crosses it along the hollow filled to its spill
+height (priority flood); a deeper one is a real depression and keeps its water. Every point
+whose path reaches the nine points around the spot counts. The area is a lower bound, since
+the grid cuts off land beyond 3 km.
 
 ### Step 3. The level table
 
@@ -152,6 +176,34 @@ already there.
 |---|---|
 | Reservoir release | A street within 500 m of the river is at least HIGH for a release of 3,000 cusecs or more, and at least SEVERE for 10,000 or more |
 | Neighbours' reports | Within 300 m and six hours. One report raises a street to WATCH and no further. Two that agree on knee deep or more raise it to HIGH. Two on waist deep raise it to SEVERE. A report of no water never lowers a level |
+
+### How sure it is
+
+A forecast is one run of a weather model. The ECMWF ensemble runs it 51 times from slightly
+different starting weather. Vellam puts each run's rain through exactly the same rules,
+place factors, tide and floors included, and counts how many runs reach each level, for
+the 48 hours and for each six hour window. The level shown stays the one the main forecast
+gives; the chance says how sure it is.
+
+```mermaid
+flowchart LR
+  E["ECMWF ensemble<br/>51 runs"] --> R1["Run 1 through<br/>the rules"]
+  E --> R2["Run 2"]
+  E --> RN["Run 51"]
+  R1 --> C["Share of runs at<br/>WATCH, HIGH, SEVERE or worse"]
+  R2 --> C
+  RN --> C
+  C --> P["70% chance of HIGH<br/>by 9 pm"]
+```
+
+### From warning to response
+
+| Feature | How it works |
+|---|---|
+| Vulnerable-person check-ins | A volunteer gives the street, their email and optionally a backup's. Nothing about the person is stored, and the addresses stay with SNS. After each three-hourly run, a street that first reaches HIGH sends the volunteer a link to mark the person safe. A prompt still unanswered two hours later goes to the backup. Opening the link does nothing until the button is pressed, because mail scanners open links on their own |
+| Flood memory | Every report of water, unless its own photo shows none, is added to its street's lasting record: distinct days, number of reports and the deepest water. It outlives the 48 hour report, so streets that flood storm after storm stand out in any city |
+| Ward officer console | `#/ward`, behind an access key held in Parameter Store and sent in a header. Reports within 2 to 6 km grouped into streets 150 m across, the places on the city map ranked by chance of HIGH in the next 12 hours, check-ins prompted or escalated, and a desilting list scored by repeat flooding, depth, 2015 flooding and lasting place factors |
+| Offline | A web app manifest and a service worker keep the pages on the phone. The last five answers are kept in local storage with the higher ground found for them, and shown with a notice when the API cannot be reached |
 
 ### The one place a model is used
 
@@ -182,7 +234,7 @@ flowchart LR
 
 ### Thresholds that were wrong first
 
-The thresholds are judgements. Five of them were wrong on the first attempt, and the data or
+The thresholds are judgements. Six of them were wrong on the first attempt, and the data or
 the live system said so.
 
 | First attempt | What showed it was wrong | Now |
@@ -192,18 +244,24 @@ the live system said so.
 | Ground soaked after 64.5 mm in 72 hours | Replaying 15 October 2024, every locality counted as soaked after one wet day and 47 of 65 came out HIGH | 115.6 mm |
 | A reservoir release counted only as a factor of the place | Replaying December 2015, Saidapet beside the Adyar came out as WATCH on the day 29,000 cusecs were released | A release sets its own floor |
 | Reports searched by stepping the coordinate | On the live site one report was read back as two, which let a single report reach HIGH | Search cells are stepped by whole numbers |
+| Upstream land traced with every hollow filled, counted from 2 km² | Filling every hollow also filled the depressions where floods collect. With that fixed, 2 km² was reached by 10 of 65 localities and left out Velachery | Hollows of 3 m or less are crossed, deeper ones keep their water; 1.5 km², reached by 21 of 65 including Velachery, Manali, Perumbakkam and Thoraipakkam |
+| Ground heights for upstream land read from Open-Meteo | Open-Meteo counts each of the 441 points as a request, so one new place used most of a minute's allowance | Read from Terrain Tiles on S3, which has no rate limit |
 
 ### Replays
 
 | Storm | Result | What it shows |
 |---|---|---|
-| Cyclone Michaung, 4 December 2023 ([full table](docs/backtest-2023-12-04.md)) | 65 localities: 51 SEVERE, 11 HIGH, 3 WATCH. Of 17 named as flooded by Sphere India or the press, Vellam rated 16 HIGH or SEVERE. It missed Perungudi | Weak evidence on its own. Vellam flagged 62 of 65 localities, so a rule that warned everyone would have caught the documented ones too |
-| Heavy rain, 15 October 2024 ([full table](docs/backtest-2024-10-15.md)) | 0 SEVERE, 33 HIGH, 27 WATCH, 5 LOW | The levels spread out under ordinary heavy rain. No list of flooded localities was collected for this date, so it does not show that they were right |
-| The flood of 1 December 2015 | 4 of 65 localities HIGH or SEVERE, all beside the Adyar | A failure of the rain record. It shows 49 mm on the day the Chembarambakkam gauge measured 475 mm, so the replay is nearly dry. The four are held up by the 29,000 cusec release alone |
+| Cyclone Michaung, 4 December 2023 ([full table](docs/backtest-2023-12-04.md)) | 65 localities: 55 SEVERE, 8 HIGH, 2 WATCH. Of 17 named as flooded by Sphere India or the press, Vellam rated 16 HIGH or SEVERE. It missed Perungudi | Weak evidence on its own. Vellam flagged 63 of 65 localities, so a rule that warned everyone would have caught the documented ones too |
+| Heavy rain, 15 October 2024 ([full table](docs/backtest-2024-10-15.md)) | 0 SEVERE, 36 HIGH, 26 WATCH, 3 LOW | The levels spread out under ordinary heavy rain. No list of flooded localities was collected for this date, so it does not show that they were right |
+| The flood of 1 December 2015 | 5 of 65 localities HIGH or SEVERE. Saidapet and Mudichur, beside the Adyar, are SEVERE on the 29,000 cusec release alone; Ennore, Manali and Tiruvottiyur in the north are HIGH on 69.7 mm of recorded rain | A failure of the rain record. It shows 49 mm in the south on the day the Chembarambakkam gauge measured 475 mm, so the replay is nearly dry where the worst flooding was |
 
 Perungudi was missed because no street within 200 m of the locality's centre point was marked
-in 2015 and no water body is mapped within 300 m of it. It was still under water five days
-after the cyclone.
+in 2015, no water body is mapped within 300 m of it, and its traced upstream land is under
+1.5 km². It was still under water five days after the cyclone.
+
+Replays use the rain on record, so they run without the ensemble and the tide; both apply
+to live forecasts only. Upstream land does apply. Adding it moved five localities up a level
+in each replay, Velachery and Semmancheri among them in both.
 
 ### Forecast record
 
@@ -219,12 +277,19 @@ days that matter.
   correctly judged to show no water.
 - Any place outside Chennai. No replay or documented flood list has been compared for
   another city.
+- The chances from the ensemble. They are the share of forecast runs, not a frequency
+  checked against floods; that needs a season of live forecasts.
+- The tide factor. Its threshold, the top third of the forecast range, is a judgement that
+  no replay has tested, because the replays run without the tide.
 
 ## 5. Where not to trust it
 
 | Limit | Consequence |
 |---|---|
-| The level is a rule of thumb | Vellam does not model how water moves through drains and streets |
+| The level is a rule of thumb | Vellam traces which land drains towards a street but does not model how water moves through drains and streets, or how fast |
+| Chances come from one ensemble | A 40% is the share of ECMWF runs reaching a level, not a measured frequency. Ensembles are often too confident about heavy rain |
+| Upstream land is a lower bound | The grid stops 3 km out, and the height data includes rooftops and flyovers |
+| The marine forecast is at the nearest sea cell | It includes the tide but not every surge, and the factor uses ground height, not a mapped tidal reach |
 | The 2015 map was drawn by volunteers during the flood | A street missing from it may still have flooded, and nothing since 2015, including new storm drains, is reflected |
 | Forecasts and rain records can be wrong | Cloudbursts are not predicted, and the historical record can be far too low, as December 2015 shows |
 | The reservoir bulletin is published once a day | A release ordered at night is not seen until the next morning |
@@ -260,7 +325,8 @@ flowchart LR
     P["Systems Manager<br/>Parameter Store"]
   end
   subgraph Sources["Outside sources"]
-    O["Open-Meteo<br/>forecast, record, elevation"]
+    O["Open-Meteo<br/>forecast, ensemble, sea level,<br/>record, elevation"]
+    TT["Terrain Tiles on S3<br/>ground heights"]
     W["Chennai Metro Water<br/>reservoir bulletin"]
     V["OpenStreetMap Overpass<br/>water nearby"]
     C["Cloudflare Workers AI<br/>clef-flash photo check"]
@@ -274,6 +340,7 @@ flowchart LR
   L --> V
   L --> P
   L --> C
+  L --> TT
   L --> T
   S --> N
   N --> D
@@ -336,16 +403,16 @@ flowchart LR
 
 | Service | What it does here |
 |---|---|
-| Lambda (Node.js 22, arm64) | Two functions: the API, and the job that assesses every watched place |
+| Lambda (Node.js 22, arm64) | Two functions: the API, and the job that assesses every watched place and checks on every vulnerable person |
 | API Gateway HTTP API | The public API, throttled to 2 requests a second with a burst of 10, since it has no sign-in |
-| DynamoDB | One on-demand table. Terrain and nearby water are kept for good, assessments for the hour, reports for 48 hours. Time-to-live removes expired items, so nothing needs a cleanup job |
+| DynamoDB | One on-demand table. Terrain, upstream land and nearby water are kept for good, assessments for the hour, reports for 48 hours, and the flood memory and check-ins until removed. Time-to-live removes expired items, so nothing needs a cleanup job |
 | EventBridge Scheduler | Rebuilds the snapshot every three hours |
-| SNS | Email alerts. A message goes out when risk appears, not every three hours while it lasts. A filter on each subscription sends a street's alert only to the people watching that street |
-| Systems Manager Parameter Store | Holds the Cloudflare account ID and token for the photo check. The token is a SecureString created by hand, so it is in no template and no code |
+| SNS | Email alerts and check-in prompts. A message goes out when risk appears, not every three hours while it lasts. A filter on each subscription sends a street's alert only to the people watching that street, and a check-in's prompt only to its volunteer or backup |
+| Systems Manager Parameter Store | Holds the Cloudflare account ID and token for the photo check, and the ward console's access key. The secrets are SecureStrings created by hand, so they are in no template and no code |
 | Amplify Hosting | Serves the dashboard over HTTPS |
 | CloudFormation, through SAM | The whole stack is one template, `infrastructure/template.yaml` |
 | CloudWatch Logs | Function logs. Upstream errors are logged in full and shown to the visitor as a plain message |
-| IAM | The API function can read and write its table, subscribe to the topic and read the two parameters. Only the snapshot function can publish |
+| IAM | The API function can read and write its table, subscribe to the topic and read the three parameters. Only the snapshot function can publish |
 
 ### Design choices
 
@@ -360,9 +427,9 @@ flowchart LR
 ## 7. Repository
 
 ```
-engine/src/core      the rules: rain classes, place factors, reservoirs, reports, the level table, forecast checks
-engine/src/sources   Open-Meteo, the reservoir bulletin, the OpenStreetMap water lookup, the photo check
-engine/src/api       the service, router, DynamoDB storage and the two Lambda handlers
+engine/src/core      the rules: rain classes, place factors, upstream land, tide, ensemble chances, reservoirs, reports, the level table, forecast checks
+engine/src/sources   Open-Meteo (forecast, ensemble, sea level), Terrain Tiles, the reservoir bulletin, the OpenStreetMap water lookup, the photo check
+engine/src/api       the service, check-ins, the ward console, router, DynamoDB storage and the two Lambda handlers
 engine/src/data      Chennai water bodies, localities and 2015 flooded streets; India's major cities
 engine/scripts       local API server, Lambda build, and the backtest
 scripts              the scripts that produced the data files
@@ -370,7 +437,7 @@ web                  the dashboard: React, Vite, Leaflet for the flat map, MapLi
 web/src/locales      the interface text, one file per language
 web/src/vendor       animated components copied from React Bits, with their licence
 infrastructure       SAM template and the dashboard deploy script
-tests                94 tests, run without a network or an AWS account
+tests                122 tests, run without a network or an AWS account
 docs                 backtest results
 ```
 
@@ -380,13 +447,14 @@ Requires Node.js 22.18 or later. No AWS account or API key is needed.
 
 ```bash
 npm install
-npm test            # 94 tests
+npm test            # 122 tests
 npm run dev:api     # API on http://localhost:8787, in-memory storage, real weather
 npm run dev:web     # dashboard on http://localhost:5183
 ```
 
 The local API runs without the photo check, so a report with a photo is saved with no
-verdict.
+verdict. It prints alerts and check-in prompts instead of emailing them. To open the ward
+console at `#/ward`, start the API with a key of your choosing in `VELLAM_WARD_KEY`.
 
 ```bash
 npm run backtest                  # replay Cyclone Michaung across all localities
@@ -414,6 +482,13 @@ aws ssm put-parameter --name /vellam/cloudflare-account-id --type String --value
 aws ssm put-parameter --name /vellam/cloudflare-token --type SecureString --value <token>
 ```
 
+**Ward console.** Store an access key for ward staff. Without it the console says it is not
+set up.
+
+```bash
+aws ssm put-parameter --name /vellam/ward-key --type SecureString --value <key>
+```
+
 **Replays.** To store the replay of a past storm for the map:
 
 ```bash
@@ -425,11 +500,13 @@ aws lambda invoke --function-name <SnapshotFunctionName> --payload '{"date":"202
 | Data | Source | Licence |
 |---|---|---|
 | Rain forecast, earlier forecasts, rain record, elevation | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 |
+| Ensemble forecast (ECMWF IFS, 51 members) | [Open-Meteo ensemble API](https://open-meteo.com/en/docs/ensemble-api) | CC BY 4.0 |
+| Forecast sea level, tide included | [Open-Meteo marine API](https://open-meteo.com/en/docs/marine-weather-api) | CC BY 4.0 |
 | Place search | [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api), from GeoNames | CC BY 4.0 |
 | Streets flooded in December 2015 | [osm-in/flood-map](https://github.com/osm-in/flood-map), crowd-sourced during the flood | MIT |
 | Water bodies, locality names, water near places outside Chennai | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, the last through the Overpass API | ODbL |
 | Reservoir storage and releases | [Chennai Metropolitan Water Supply and Sewerage Board](https://cmwssb.tn.gov.in/lake-level) daily bulletin | Public bulletin |
-| Ground heights in the 3D view | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the Registry of Open Data on AWS | See registry |
+| Ground heights in the 3D view and for upstream land | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the Registry of Open Data on AWS | See registry |
 | 3D base map and buildings | [OpenFreeMap](https://openfreemap.org), from OpenStreetMap | ODbL |
 | Flat map tiles | OpenStreetMap contributors | ODbL |
 | Rain classes | [India Meteorological Department](https://rsmcnewdelhi.imd.gov.in/uploads/archive/8/8_f9822f_heavy%20rainfall%201506.pdf) bulletins | Public document |

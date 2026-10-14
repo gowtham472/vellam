@@ -1,0 +1,11 @@
+{
+  "name": "Vellam: will my street flood?",
+  "short_name": "Vellam",
+  "description": "Street-level flood risk for the next 48 hours, for any place in India, with what to do and where higher ground is.",
+  "start_url": "/#/check",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#db2b37",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,8 +1,11 @@
+import { millionLitres, UPSTREAM_KM2 } from './catchment.ts';
 import { median } from './geo.ts';
-import { classifyDailyRain, describeRainClass, IMD_CLASSIFICATION_URL, rainBefore, roundMm } from './rain.ts';
+import { classifyDailyRain, describeRainClass, IMD_CLASSIFICATION_URL, rainBefore, rankOfRainClass, roundMm } from './rain.ts';
 import { reservoirFactor, reservoirFloor, type RiverExposure } from './reservoirs.ts';
+import { highestSea, highTideMark } from './tide.ts';
 import type {
   Assessment,
+  Catchment,
   Evidence,
   Factor,
   HourlyRain,
@@ -11,6 +14,7 @@ import type {
   Point,
   RainClass,
   RainWindow,
+  SeaLevel,
   Susceptibility,
   Terrain,
 } from './types.ts';
@@ -81,29 +85,45 @@ export interface AssessmentInput {
   readonly floodedStreetMetres?: number;
   /** The reservoir upstream, when the place is beside a river one empties into. */
   readonly riverExposure?: RiverExposure;
+  /** The land that drains towards the place, when its elevation could be traced. */
+  readonly catchment?: Catchment;
+  /** Forecast sea level, for a place low and near enough the sea for the tide to matter. */
+  readonly seaLevel?: SeaLevel;
 }
 
 export function assess(input: AssessmentInput): Assessment {
   const { point, series, nowIndex, basis, terrain, mapped, nearestWater, floodedStreetMetres } = input;
+  const rainOnly = rainWindows(series, nowIndex);
+  const wettest = rainOnly.reduce<RawWindow | undefined>(
+    (best, w) => (best === undefined || w.trailing24hMm > best.trailing24hMm ? w : best),
+    undefined,
+  );
   const factors = placeFactors(terrain, nearestWater, floodedStreetMetres);
   const reservoir = reservoirFactor(input.riverExposure);
   if (reservoir !== undefined) factors.push(reservoir);
   const soaked = saturationFactor(series, nowIndex, basis);
   if (soaked !== undefined) factors.push(soaked);
-  const susceptibility = susceptibilityOf(factors);
+  const upstream = upstreamFactor(input.catchment, wettest?.trailing24hMm ?? 0, basis);
+  if (upstream !== undefined) factors.push(upstream);
+  const baseWeight = weightOf(factors);
 
   // A heavy release holds every window at its floor: the bulletin describes the river for
   // the whole period, not one six hour stretch of it.
   const floor = reservoirFloor(input.riverExposure);
-  const windows = buildWindows(series, nowIndex, susceptibility).map((window) =>
-    floor !== undefined && rank(floor.level) > rank(window.level) ? { ...window, level: floor.level } : window,
-  );
+  const highTide = input.seaLevel === undefined ? undefined : highTideMark(input.seaLevel);
+  const windows: RainWindow[] = rainOnly.map((window) => {
+    const sea = input.seaLevel === undefined ? undefined : highestSea(input.seaLevel, window.start, window.end);
+    const tideLocked =
+      highTide !== undefined && sea !== undefined && sea >= highTide && rankOfRainClass(window.rainClass) >= rankOfRainClass('HEAVY');
+    const fromRain = levelFor(window.rainClass, susceptibilityFromWeight(baseWeight + (tideLocked ? 1 : 0)));
+    const level = floor !== undefined && rank(floor.level) > rank(fromRain) ? floor.level : fromRain;
+    return { ...window, level, ...(tideLocked ? { tideLocked: true } : {}) };
+  });
+  const locked = windows.find((window) => window.tideLocked === true);
+  if (locked !== undefined) factors.push(tideFactor(locked, windows.filter((window) => window.tideLocked === true).length));
+  const susceptibility = susceptibilityFromWeight(weightOf(factors));
   const level = windows.reduce<Level>((worst, w) => (rank(w.level) > rank(worst) ? w.level : worst), 'LOW');
   const peak = level === 'LOW' ? undefined : windows.find((w) => w.level === level);
-  const wettest = windows.reduce<RainWindow | undefined>(
-    (best, w) => (best === undefined || w.trailing24hMm > best.trailing24hMm ? w : best),
-    undefined,
-  );
 
   const evidence: Evidence[] = [];
   if (wettest !== undefined) evidence.push(rainEvidence(wettest, basis));
@@ -137,6 +157,8 @@ export function assess(input: AssessmentInput): Assessment {
     ...(floodedStreetMetres === undefined ? {} : { floodedStreetMetres }),
     mapped,
     ...(input.waterSearched === true ? { waterSearched: true } : {}),
+    ...(input.catchment === undefined ? {} : { catchment: input.catchment }),
+    ...(input.seaLevel === undefined ? {} : { tidal: true }),
   };
 }
 
@@ -228,14 +250,54 @@ function saturationFactor(series: readonly HourlyRain[], nowIndex: number, basis
   };
 }
 
-function susceptibilityOf(factors: readonly Factor[]): Susceptibility {
-  const weight = factors.reduce<number>((sum, factor) => sum + factor.weight, 0);
+function weightOf(factors: readonly Factor[]): number {
+  return factors.reduce<number>((sum, factor) => sum + factor.weight, 0);
+}
+
+function susceptibilityFromWeight(weight: number): Susceptibility {
   if (weight >= 2) return 'HIGH';
   return weight === 1 ? 'SOME' : 'NONE';
 }
 
-function buildWindows(series: readonly HourlyRain[], nowIndex: number, susceptibility: Susceptibility): RainWindow[] {
-  const windows: RainWindow[] = [];
+/**
+ * Land draining towards a place brings the rain that falls on it. The volume assumes the
+ * forecast for the place falls across its catchment, which is a few kilometres across at
+ * most, inside one cell of the weather model.
+ */
+function upstreamFactor(catchment: Catchment | undefined, wettestMm: number, basis: 'FORECAST' | 'REPLAY'): Factor | undefined {
+  if (catchment === undefined || catchment.areaKm2 < UPSTREAM_KM2) return undefined;
+  const volume =
+    wettestMm >= 1
+      ? `. With ${String(wettestMm)} mm ${basis === 'FORECAST' ? 'forecast' : 'recorded'} in the wettest 24 hours, about ${String(millionLitres(catchment.areaKm2, wettestMm))} million litres of rain falls on that land`
+      : '';
+  return {
+    id: 'UPSTREAM',
+    title: 'Collects water from upstream',
+    weight: 1,
+    evidence: {
+      source: 'CATCHMENT',
+      statement: `About ${String(catchment.areaKm2)} km² of land within ${String(catchment.extentKm)} km drains towards this spot, traced from ground heights${volume}`,
+    },
+  };
+}
+
+function tideFactor(first: RainWindow, count: number): Factor {
+  return {
+    id: 'TIDE_LOCK',
+    title: 'Heavy rain at high tide',
+    weight: 1,
+    evidence: {
+      source: 'TIDE',
+      statement: `The forecast sea level is near high tide while heavy rain falls in ${count === 1 ? 'the window' : `${String(count)} windows, the first`} starting ${formatHour(first.start)}. Drains and rivers empty slowly into a high sea, so water backs up into low streets`,
+      link: 'https://open-meteo.com/en/docs/marine-weather-api',
+    },
+  };
+}
+
+type RawWindow = Omit<RainWindow, 'level' | 'tideLocked'>;
+
+function rainWindows(series: readonly HourlyRain[], nowIndex: number): RawWindow[] {
+  const windows: RawWindow[] = [];
   for (let n = 0; n < WINDOW_COUNT; n += 1) {
     const startIndex = nowIndex + n * WINDOW_HOURS;
     const hours = series.slice(startIndex, startIndex + WINDOW_HOURS);
@@ -250,13 +312,12 @@ function buildWindows(series: readonly HourlyRain[], nowIndex: number, susceptib
       peakMmPerHour: roundMm(Math.max(...hours.map((hour) => hour.mm))),
       trailing24hMm,
       rainClass,
-      level: levelFor(rainClass, susceptibility),
     });
   }
   return windows;
 }
 
-function rainEvidence(wettest: RainWindow, basis: 'FORECAST' | 'REPLAY'): Evidence {
+function rainEvidence(wettest: Pick<RainWindow, 'trailing24hMm' | 'end' | 'rainClass'>, basis: 'FORECAST' | 'REPLAY'): Evidence {
   const verb = basis === 'FORECAST' ? 'The forecast gives' : 'The record shows';
   return {
     source: basis === 'FORECAST' ? 'FORECAST' : 'OBSERVED',

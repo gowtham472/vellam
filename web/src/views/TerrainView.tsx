@@ -9,6 +9,7 @@ import type { Point, WaterReport } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
 import { useText } from '../i18n.ts';
+import { saveSpots } from '../offline.ts';
 import { LEVEL } from '../level.ts';
 
 /**
@@ -306,7 +307,10 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
             const lines = feature.geometry.type === 'LineString' ? [feature.geometry.coordinates] : feature.geometry.type === 'MultiLineString' ? feature.geometry.coordinates : [];
             for (const line of lines) for (const [lon, lat] of line) if (lon !== undefined && lat !== undefined) roadPixels.push(pixelOf(ground, { lat, lon }));
           }
-          setSpots(roadPixels.length === 0 ? [] : findHigherGround(ground, point, maskAround(roadPixels, 2), floodedMask));
+          const found = roadPixels.length === 0 ? [] : findHigherGround(ground, point, maskAround(roadPixels, 2), floodedMask);
+          setSpots(found);
+          // Kept with the saved answer, so the way to higher ground still shows offline.
+          saveSpots(point, found);
         });
       });
     });

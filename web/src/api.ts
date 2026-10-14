@@ -1,4 +1,6 @@
+import type { CheckInCreated } from '../../engine/src/api/checkins.ts';
 import type { PlaceView, TrackRecordResult } from '../../engine/src/api/service.ts';
+import type { WardView } from '../../engine/src/api/ward.ts';
 import type { ReservoirReport } from '../../engine/src/core/reservoirs.ts';
 import type { Point, Snapshot, WaterDepth, WaterReport } from '../../engine/src/core/types.ts';
 
@@ -40,6 +42,22 @@ export const api = {
       body: JSON.stringify({ ...point, depth, ...(photo === undefined ? {} : { photo }) }),
     }),
   reservoirs: (date?: string) => request<ReservoirReport>(`/reservoirs${date === undefined ? '' : `?date=${date}`}`),
+  /** Starts vulnerable-person check-ins for a street. */
+  checkIn: (point: Point, email: string, backupEmail?: string) =>
+    request<CheckInCreated>('/checkins', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...point, email, ...(backupEmail === undefined || backupEmail === '' ? {} : { backupEmail }) }),
+    }),
+  answerCheckIn: (id: string, token: string, action: 'safe' | 'remove') =>
+    request<{ message: string }>(`/checkins/${encodeURIComponent(id)}/${action}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    }),
+  /** The ward officer console. The key travels in a header, never in the address. */
+  ward: (point: Point, radiusMetres: number, key: string) =>
+    request<WardView>(`/ward?${at(point)}&radius=${String(radiusMetres)}`, { headers: { 'x-ward-key': key } }),
   /** Subscribes to city alerts, and to one street when `street` is given. */
   subscribe: (email: string, street?: { point: Point; name: string }) =>
     request<{ message: string }>('/alerts', {
