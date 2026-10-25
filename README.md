@@ -312,7 +312,7 @@ behavior changes and run `npm run verify`. Document new thresholds and their evi
 
 ## Credits
 
-Built by **DoodleByte**: Gowtham K, Jaya Suriya T R, Pranav A S and Kannan K.
+Built by **DoodleByte**: Gowtham K, Jaya Suriya T R and Pranav A S.
 
 Data and infrastructure include Open-Meteo, ECMWF forecasts via Open-Meteo, Terrain Tiles,
 OpenStreetMap contributors, the volunteer Chennai flood map and Chennai Metro Water.

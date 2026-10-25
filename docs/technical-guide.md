@@ -529,7 +529,6 @@ Built by team **DoodleByte**.
 | Gowtham K | Team lead |
 | Jaya Suriya T R | Member |
 | Pranav A S | Member |
-| Kannan K | Member |
 
 **AI tools used.** Claude Code (Anthropic) was used as an AI pair programmer for the code,
 tests, infrastructure template, documentation and the machine translation of the interface.
