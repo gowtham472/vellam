@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/vellam-cover.svg" alt="Vellam: from weather and terrain to local flood preparedness" width="100%" />
+  <img src="docs/assets/vellam-cover-generated.png" alt="Vellam: from weather and terrain to local flood preparedness" width="100%" />
 </p>
 
 <h1 align="center">Vellam</h1>
@@ -51,9 +51,9 @@ unanswered prompts and maintenance priorities through a protected console.
 | Everyone | Offline access | Cached pages and the last five assessments, including previously loaded higher-ground suggestions |
 | Everyone | Language support | Resident interface in 13 languages; machine translations need native-speaker review |
 
-<img src="docs/assets/response-system.svg" alt="Conceptual response flow: local evidence, resident assessment, volunteer check-in and ward coordination" width="100%" />
+<img src="docs/assets/response-system-generated.png" alt="Conceptual response flow: local evidence, resident assessment, volunteer check-in and ward coordination" width="100%" />
 
-These illustrations explain the product and system. They are not screenshots or measured flood maps.
+These conceptual illustrations explain the product and system; they are not screenshots or measured flood maps. [Vector system overview](docs/assets/response-system.svg) · [Artwork and typography notes](docs/assets/README.md).
 
 ## How assessments work
 
