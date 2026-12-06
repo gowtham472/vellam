@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Level, PlaceSummary } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
-import { Mascot, mascotSrc, type Mood } from '../components/Mascot.tsx';
+import { Mascot, type Mood } from '../components/Mascot.tsx';
 import { PublicNav, SHORTCUTS, ShortcutsSheet, SiteFooter, type ChromeProps } from '../components/Shell.tsx';
 import {
   ArrowRightIcon,
@@ -185,7 +185,9 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
         </div>
         <div className="hero-art" aria-hidden="true">
           <div className="hero-rain" />
-          <img className="hero-mascot" src={mascotSrc('happy', true)} alt="" />
+          <div className="hero-mascot">
+            <Mascot mood="happy" size={560} interactive />
+          </div>
           <FloatChip className="chip-a">
             {top === undefined ? (
               <>
