@@ -48,6 +48,10 @@ unanswered prompts and maintenance priorities through a protected console.
 | Communities | Resident reports | Recent water-depth reports, optional photo assessment and a lasting record of reported flooding |
 | Volunteers | Check-ins | Email prompts when a watched street reaches HIGH, confirmation links and backup escalation |
 | Ward staff | Protected console | Reports grouped by street, outlook priorities, unanswered check-ins and drain maintenance ranking |
+| People in water | SOS | Facts in, priority computed (P1–P4); by app, SMS or LoRa mesh; status and the rescuer's note sent back |
+| Rescuers | Rescue queue | Open requests city-wide by priority, people and vulnerability counts, radio signal, dispatch with a note |
+| No network at all | LoRa mesh gateway | Meshtastic radios relay SOS codes kilometres to a [gateway](gateway/README.md) that forwards them and answers over the radio |
+| Residents | Android app | Risk, city grid map and SOS with an offline queue, SMS and LoRa fallbacks ([android/](android/)) |
 | Everyone | Offline access | Cached pages and the last five assessments, including previously loaded higher-ground suggestions |
 | Everyone | Language support | Resident interface in 13 languages; machine translations need native-speaker review |
 
@@ -289,15 +293,19 @@ Data can be incomplete or stale, and translations need review.
 ## Repository map
 
 ```text
-engine/src/core/       Assessment rules, catchments, tide and ensemble calculations
-engine/src/sources/    Weather, terrain, reservoir, map and photo adapters
-engine/src/api/        API, persistence, check-ins, ward console and Lambda handlers
+engine/src/core/       Pure rules: assessment, rain bursts, tide, ensemble, SOS triage and code
+engine/src/sources/    Weather, terrain, reservoir, map and photo adapters; circuit breaker
+engine/src/pipeline/   Staged jobs: place context, rain with stale fallback, snapshot, city grid
+engine/src/features/   Place view, reports, alerts, check-ins, SOS, LoRa mesh, ward console
+engine/src/api/        HTTP routing, persistence and Lambda handlers
 engine/src/data/       Chennai datasets and major Indian cities
+android/              Kotlin + Compose app: risk, map, SOS with offline, SMS and LoRa paths
+gateway/              Python LoRa (Meshtastic) gateway: disk outbox, acknowledgements, status back
 engine/scripts/       Local server, backend build and historical replays
 web/                  React interface, maps, offline support and translations
 infrastructure/       SAM template and Amplify deployment script
 tests/                Automated tests
-docs/                 Technical guide, evaluation reports and SVG illustrations
+docs/                 Production architecture, LoRa demo runbook, technical guide, evaluations
 ```
 
 ## Contributing
