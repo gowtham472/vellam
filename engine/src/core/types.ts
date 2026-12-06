@@ -156,6 +156,39 @@ export interface Assessment {
   readonly outlook?: Outlook;
   /** Present only when the answer rests on less than every source: what was stale or missing. */
   readonly quality?: DataQuality;
+  /** Where the data came from and which version of the rules judged it. */
+  readonly provenance?: Provenance;
+  /** Every rule that fired, in order, with the values it used: the answer's audit trail. */
+  readonly decisions?: readonly Decision[];
+}
+
+/** Where an assessment's rain came from. Recorded on every answer so a result can be traced and reproduced. */
+export interface RainSource {
+  readonly provider: 'Open-Meteo';
+  /** FORECAST from a live model run, ANALYSIS from an operational model's past runs, REANALYSIS from ERA5. */
+  readonly dataset: 'FORECAST' | 'ANALYSIS' | 'REANALYSIS';
+  /** The model asked for, as Open-Meteo names it, such as `ecmwf_ifs`. */
+  readonly model: string;
+  /** Nominal grid spacing, where the model has one fixed spacing. */
+  readonly resolutionKm?: number;
+  /** The centre of the model cell the values come from, as the provider reports it. */
+  readonly cell: Point;
+  /** Hours with no value in the period the rules read. Short gaps are filled from their neighbours, never counted as dry. */
+  readonly gapHours: number;
+}
+
+export interface Provenance {
+  readonly rulesVersion: string;
+  readonly rain: RainSource;
+  /** The elevation model the terrain factors rest on. */
+  readonly elevation: string;
+}
+
+/** One step of the rules: what was looked at and what it decided. */
+export interface Decision {
+  readonly step: 'RAIN_CLASS' | 'BURST' | 'FACTOR' | 'SUSCEPTIBILITY' | 'TIDE_LOCK' | 'WINDOW' | 'RESERVOIR_FLOOR' | 'REPORT_FLOOR' | 'LEVEL';
+  readonly outcome: string;
+  readonly inputs: Readonly<Record<string, string | number | boolean>>;
 }
 
 /** Inputs an assessment can do without. Each is named when its source failed. */
@@ -171,6 +204,8 @@ export interface DataQuality {
   /** When the forecast in use was fetched, for a stale one. */
   readonly forecastFetchedAt?: string;
   readonly missing: readonly OptionalInput[];
+  /** Hours of rain the source left empty in the period read, filled from their neighbours. */
+  readonly rainGapHours?: number;
 }
 
 /** A forecast kept so a later request can fall back on it when the source is down. */

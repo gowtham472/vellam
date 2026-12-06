@@ -3,6 +3,7 @@
  * terrain sources, so the dashboard can be developed without an AWS account.
  */
 import { randomUUID } from 'node:crypto';
+import { appendFile } from 'node:fs';
 import { createServer } from 'node:http';
 import { MemoryRepository } from '../src/api/repository.ts';
 import { routeRequest, type ApiRequest, type ApiResponse } from '../src/api/router.ts';
@@ -43,6 +44,11 @@ ${message}`);
   // Set VELLAM_MESH_KEY to accept the LoRa gateway (gateway/) locally.
   meshGatewayKey: () => Promise.resolve(process.env['VELLAM_MESH_KEY']),
   publicUrl: 'http://localhost:5183',
+  // The decision log, one JSON line per assessment, beside the server rather than in the console.
+  logDecision: (record) => {
+    appendFile(new URL('../decisions.local.jsonl', import.meta.url), `${JSON.stringify(record)}
+`, () => undefined);
+  },
   now: () => new Date(),
   newId: () => randomUUID(),
 };

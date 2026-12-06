@@ -1,6 +1,6 @@
 import type { Repository } from './api/repository.ts';
 import type { ReservoirReport } from './core/reservoirs.ts';
-import type { Catchment, HourlyRain, Point, SeaLevel, Terrain } from './core/types.ts';
+import type { Assessment, Catchment, HourlyRain, Point, RainSource, SeaLevel, Terrain } from './core/types.ts';
 import type { CheckedHour } from './core/verify.ts';
 import type { WaterMap } from './core/water.ts';
 import type { Photo, PhotoJudgement } from './sources/clef.ts';
@@ -21,6 +21,20 @@ export type { Repository };
 export interface RainSeries {
   readonly series: HourlyRain[];
   readonly nowIndex: number;
+  /** Where the rain came from; absent only from test fixtures. */
+  readonly source?: RainSource;
+}
+
+/** One line of the decision log: an assessment as it was made, for audit and later evaluation. */
+export interface DecisionRecord {
+  readonly at: string;
+  readonly point: Point;
+  readonly basis: Assessment['basis'];
+  readonly from: string;
+  readonly level: Assessment['level'];
+  readonly provenance?: Assessment['provenance'];
+  readonly quality?: Assessment['quality'];
+  readonly decisions: NonNullable<Assessment['decisions']>;
 }
 
 export interface ServiceDependencies {
@@ -64,6 +78,8 @@ export interface ServiceDependencies {
   meshGatewayKey?(): Promise<string | undefined>;
   /** Address of the dashboard, used in links sent by email. */
   readonly publicUrl?: string;
+  /** Writes one line per assessment to the decision log. Absent where no log is kept. */
+  logDecision?(record: DecisionRecord): void;
   /** Waits between weather requests when many places are assessed in a row. */
   pause?(): Promise<void>;
   now(): Date;

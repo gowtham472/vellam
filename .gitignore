@@ -27,3 +27,7 @@ gateway/*.db
 gateway/*.db-*
 **/__pycache__/
 *.egg-info/
+
+/videos
+# Local decision log written by the dev API
+engine/decisions.local.jsonl

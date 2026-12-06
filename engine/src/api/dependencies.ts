@@ -141,6 +141,10 @@ export function awsDependencies(options: { pauseMs?: number } = {}): ServiceDepe
     meshGatewayKey: secretLoader('MESH_GATEWAY_KEY_PARAMETER', 'mesh gateway key'),
     ...(process.env['PUBLIC_URL'] === undefined ? {} : { publicUrl: process.env['PUBLIC_URL'] }),
     ...(pauseMs === undefined ? {} : { pause: () => new Promise<void>((resolve) => setTimeout(resolve, pauseMs)) }),
+    // One JSON line per assessment in CloudWatch: the decision log, searchable with Logs Insights.
+    logDecision: (record) => {
+      console.log(JSON.stringify({ event: 'assessment', ...record }));
+    },
     now: () => new Date(),
     newId: () => randomUUID(),
   };

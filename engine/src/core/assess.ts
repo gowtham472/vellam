@@ -5,6 +5,7 @@ import { reservoirFactor, reservoirFloor, type RiverExposure } from './reservoir
 import { highestSea, highTideMark } from './tide.ts';
 import type {
   Assessment,
+  Decision,
   Catchment,
   Evidence,
   Factor,
@@ -55,6 +56,13 @@ export const SATURATION_MM = 115.6;
  */
 export const BURST_3H_MM = 50;
 const BURST_HOURS = 3;
+
+/**
+ * The version of these rules. It changes with any threshold, weight or table, and every
+ * assessment records it, so a result can be traced to the rules that made it. Each change
+ * is an entry in docs/accuracy/decision-log.md.
+ */
+export const RULES_VERSION = '2026.12.2';
 
 const WINDOW_HOURS = 6;
 const WINDOW_COUNT = 8;
@@ -136,6 +144,8 @@ export function assess(input: AssessmentInput): Assessment {
   const level = windows.reduce<Level>((worst, w) => (rank(w.level) > rank(worst) ? w.level : worst), 'LOW');
   const peak = level === 'LOW' ? undefined : windows.find((w) => w.level === level);
 
+  const decisions = decisionsFor(windows, factors, wettest, baseWeight, floor === undefined ? undefined : floor.level, level);
+
   const evidence: Evidence[] = [];
   if (wettest !== undefined) evidence.push(rainEvidence(wettest, basis));
   const bursting = windows.find((window) => window.burst === true);
@@ -172,7 +182,47 @@ export function assess(input: AssessmentInput): Assessment {
     ...(input.waterSearched === true ? { waterSearched: true } : {}),
     ...(input.catchment === undefined ? {} : { catchment: input.catchment }),
     ...(input.seaLevel === undefined ? {} : { tidal: true }),
+    decisions,
   };
+}
+
+/** The audit trail: each rule in the order it was applied, with the values it used. */
+function decisionsFor(
+  windows: readonly RainWindow[],
+  factors: readonly Factor[],
+  wettest: RawWindow | undefined,
+  baseWeight: number,
+  floor: Level | undefined,
+  level: Level,
+): Decision[] {
+  const decisions: Decision[] = [];
+  if (wettest !== undefined) {
+    decisions.push({
+      step: 'RAIN_CLASS',
+      outcome: wettest.rainClass,
+      inputs: { wettest24hMm: wettest.trailing24hMm, endingAt: wettest.end, scheme: 'IMD 24-hour classes' },
+    });
+  }
+  for (const window of windows.filter((item) => item.burst === true)) {
+    decisions.push({ step: 'BURST', outcome: 'treated as HEAVY', inputs: { window: window.start, burst3hMm: window.burst3hMm, thresholdMm: BURST_3H_MM } });
+  }
+  for (const factor of factors) {
+    decisions.push({ step: 'FACTOR', outcome: factor.id, inputs: { weight: factor.weight, title: factor.title } });
+  }
+  decisions.push({ step: 'SUSCEPTIBILITY', outcome: susceptibilityFromWeight(baseWeight), inputs: { weight: baseWeight, highFrom: 2, someAt: 1 } });
+  for (const window of windows.filter((item) => item.tideLocked === true)) {
+    decisions.push({ step: 'TIDE_LOCK', outcome: '+1 weight for this window', inputs: { window: window.start } });
+  }
+  for (const window of windows) {
+    decisions.push({
+      step: 'WINDOW',
+      outcome: window.level,
+      inputs: { start: window.start, trailing24hMm: window.trailing24hMm, burst3hMm: window.burst3hMm, rainClass: effectiveClass(window) },
+    });
+  }
+  if (floor !== undefined) decisions.push({ step: 'RESERVOIR_FLOOR', outcome: floor, inputs: { appliesTo: 'every window' } });
+  decisions.push({ step: 'LEVEL', outcome: level, inputs: { rule: 'worst window', rulesVersion: RULES_VERSION } });
+  return decisions;
 }
 
 function rank(level: Level): number {

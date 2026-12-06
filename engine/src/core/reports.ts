@@ -88,10 +88,15 @@ export function applyReports(assessment: Assessment, reports: readonly NearbyRep
   const floor = reportFloor(reports);
   if (floor === undefined) return assessment;
   const raised = LEVELS.indexOf(floor.level) > LEVELS.indexOf(assessment.level);
+  const relevant = reports.filter(wet);
   return {
     ...assessment,
     level: raised ? floor.level : assessment.level,
     raisedByReports: raised,
     evidence: [floor.evidence, ...assessment.evidence],
+    decisions: [
+      ...(assessment.decisions ?? []),
+      { step: 'REPORT_FLOOR', outcome: raised ? `raised to ${floor.level}` : `floor ${floor.level}, no change`, inputs: { reports: relevant.length, withinMetres: REPORT_REACH_METRES, withinHours: REPORT_FRESH_HOURS } },
+    ],
   };
 }

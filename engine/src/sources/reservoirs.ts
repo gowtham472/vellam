@@ -59,7 +59,7 @@ export async function fetchReservoirs(date?: string): Promise<ReservoirReport> {
   const [year, month, day] = (date ?? '').split('-');
   const query = date === undefined ? '' : `?date=${day ?? ''}-${month ?? ''}-${year ?? ''}`;
   const response = await fetch(`${RESERVOIR_SOURCE}${query}`, {
-    headers: { 'user-agent': 'Vellam flood risk (student project)' },
+    headers: { 'user-agent': 'Vellam flood preparedness (+https://github.com/gowtham472/vellam)' },
     signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) throw new Error(`The reservoir bulletin answered with status ${String(response.status)}`);

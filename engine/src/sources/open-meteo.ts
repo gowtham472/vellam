@@ -1,5 +1,5 @@
 import { ringAround } from '../core/geo.ts';
-import type { HourlyRain, Point, SeaLevel, Terrain } from '../core/types.ts';
+import type { HourlyRain, Point, RainSource, SeaLevel, Terrain } from '../core/types.ts';
 import type { CheckedHour } from '../core/verify.ts';
 
 /**
@@ -55,34 +55,127 @@ export interface RainSeries {
   readonly series: HourlyRain[];
   /** Index of the hour the assessment starts from. */
   readonly nowIndex: number;
+  readonly source?: RainSource;
+}
+
+/**
+ * The rain model, named rather than left to the provider's default, so every answer can say
+ * which model it rests on and a replay can be reproduced (docs/accuracy/decision-log.md, D-001).
+ *
+ * ECMWF IFS HRES at about 9 km is what Open-Meteo's default already resolves to over India
+ * (checked by matching grid cells on 2026-12-06); asking for it by name makes that a
+ * decision instead of an accident.
+ */
+export const FORECAST_MODEL = 'ecmwf_ifs';
+const FORECAST_RESOLUTION_KM = 9;
+/** IFS analyses in the archive start in 2017; earlier replays use ERA5, at about 31 km. */
+export const IFS_ARCHIVE_FROM = '2017-01-01';
+const ERA5_RESOLUTION_KM = 31;
+/**
+ * A gap of up to this many hours is filled from its neighbours. Longer, the request fails,
+ * so the pipeline falls back to a kept forecast instead of reading missing rain as dry.
+ */
+export const MAX_FILLED_GAP_HOURS = 3;
+
+/** The hours the rules read: three days before the assessment starts and two after. */
+const READ_BEFORE = PAST_DAYS * 24;
+const READ_AFTER = 48;
+
+interface Filled {
+  readonly series: HourlyRain[];
+  readonly gapHours: number;
+  readonly longestGap: number;
+}
+
+/**
+ * Hourly rain with missing hours filled by the mean of the nearest hours on either side.
+ * Missing rain is never zero: a gap during a storm would otherwise read as a dry spell.
+ */
+export function fillGaps(times: readonly string[], values: readonly (number | null)[], from: number, to: number): Filled {
+  let gapHours = 0;
+  let longestGap = 0;
+  let run = 0;
+  const series = times.map((time, i) => {
+    const value = values[i];
+    if (value !== null && value !== undefined) {
+      run = 0;
+      return { time, mm: value };
+    }
+    if (i >= from && i < to) {
+      gapHours += 1;
+      run += 1;
+      longestGap = Math.max(longestGap, run);
+    }
+    let before: number | undefined;
+    for (let j = i - 1; j >= 0 && before === undefined; j -= 1) before = values[j] ?? undefined;
+    let after: number | undefined;
+    for (let j = i + 1; j < values.length && after === undefined; j += 1) after = values[j] ?? undefined;
+    const known = [before, after].filter((v): v is number => v !== undefined);
+    return { time, mm: known.length === 0 ? 0 : Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 10) / 10 };
+  });
+  return { series, gapHours, longestGap };
+}
+
+interface CellResponse extends HourlyResponse {
+  readonly latitude?: number;
+  readonly longitude?: number;
+}
+
+function rainFrom(body: CellResponse, nowAt: (series: readonly HourlyRain[]) => number, source: Omit<RainSource, 'cell' | 'gapHours'>, what: string): RainSeries {
+  const times = (body.hourly?.time ?? []).slice();
+  const values = hourlySeries(body, 'precipitation');
+  const unfilled = times.map((time) => ({ time, mm: 0 }));
+  const nowIndex = nowAt(unfilled);
+  if (nowIndex < 0) throw new Error(`The ${what} does not cover the hour asked for`);
+  const filled = fillGaps(times, values, Math.max(0, nowIndex - READ_BEFORE), nowIndex + READ_AFTER);
+  if (filled.longestGap > MAX_FILLED_GAP_HOURS) {
+    throw new Error(`The ${what} from ${source.model} is missing ${String(filled.gapHours)} hours of rain, ${String(filled.longestGap)} in a row`);
+  }
+  return {
+    series: filled.series,
+    nowIndex,
+    source: { ...source, cell: { lat: body.latitude ?? Number.NaN, lon: body.longitude ?? Number.NaN }, gapHours: filled.gapHours },
+  };
 }
 
 /** Three days of rain already fallen followed by the forecast, with the current hour located. */
 export async function fetchForecast(point: Point, now: Date): Promise<RainSeries> {
-  const body = await getJson<HourlyResponse>(
-    `https://api.open-meteo.com/v1/forecast?${coordinates(point)}&hourly=precipitation&past_days=${String(PAST_DAYS)}&forecast_days=3&timezone=${TIMEZONE}`,
+  const body = await getJson<CellResponse>(
+    `https://api.open-meteo.com/v1/forecast?${coordinates(point)}&hourly=precipitation&models=${FORECAST_MODEL}&past_days=${String(PAST_DAYS)}&forecast_days=3&timezone=${TIMEZONE}`,
   );
-  const series = toSeries(body);
   const current = chennaiHour(now);
-  const nowIndex = series.findIndex((hour) => hour.time === current);
-  if (nowIndex < 0) throw new Error(`The forecast does not cover the current hour ${current}`);
-  return { series, nowIndex };
+  return rainFrom(
+    body,
+    (series) => series.findIndex((hour) => hour.time === current),
+    { provider: 'Open-Meteo', dataset: 'FORECAST', model: FORECAST_MODEL, resolutionKm: FORECAST_RESOLUTION_KM },
+    'forecast',
+  );
 }
 
 /**
  * Rain from the historical record around a past date, laid out like a forecast so the same
- * assessment runs on it. The assessment starts at midnight on `date`.
+ * assessment runs on it. The assessment starts at midnight on `date`. From 2017 the record is
+ * the IFS analysis at 9 km; before, ERA5 at 31 km, which is far too smooth for city storms:
+ * in the 24 hours to 08:30 on 2 December 2015 it gives 51 mm over Chennai where IMD
+ * reported 345 mm
+ * (docs/accuracy/decision-log.md, D-003). Each answer names which it used.
  */
 export async function fetchReplay(point: Point, date: string): Promise<RainSeries> {
   const start = shiftDate(date, -PAST_DAYS);
   const end = shiftDate(date, 2);
-  const body = await getJson<HourlyResponse>(
-    `https://archive-api.open-meteo.com/v1/archive?${coordinates(point)}&start_date=${start}&end_date=${end}&hourly=precipitation&timezone=${TIMEZONE}`,
+  const ifs = date >= IFS_ARCHIVE_FROM;
+  const model = ifs ? 'ecmwf_ifs' : 'era5';
+  const body = await getJson<CellResponse>(
+    `https://archive-api.open-meteo.com/v1/archive?${coordinates(point)}&start_date=${start}&end_date=${end}&hourly=precipitation&models=${model}&timezone=${TIMEZONE}`,
   );
-  const series = toSeries(body);
-  const nowIndex = series.findIndex((hour) => hour.time === `${date}T00:00`);
-  if (nowIndex < 0) throw new Error(`The historical record does not cover ${date}`);
-  return { series, nowIndex };
+  return rainFrom(
+    body,
+    (series) => series.findIndex((hour) => hour.time === `${date}T00:00`),
+    ifs
+      ? { provider: 'Open-Meteo', dataset: 'ANALYSIS', model, resolutionKm: FORECAST_RESOLUTION_KM }
+      : { provider: 'Open-Meteo', dataset: 'REANALYSIS', model, resolutionKm: ERA5_RESOLUTION_KM },
+    'historical record',
+  );
 }
 
 /** The height of a place and of the ground a kilometre around it. */
@@ -163,11 +256,6 @@ export async function fetchForecastHistory(point: Point, days: number): Promise<
     observedMm: observed[i] ?? null,
     dayAheadMm: dayAhead[i] ?? null,
   }));
-}
-
-function toSeries(body: HourlyResponse): HourlyRain[] {
-  const rain = hourlySeries(body, 'precipitation');
-  return (body.hourly?.time ?? []).map((time, i) => ({ time, mm: rain[i] ?? 0 }));
 }
 
 /** The current hour in Chennai as `YYYY-MM-DDTHH:00`. India has no daylight saving. */
