@@ -5,7 +5,8 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { MemoryRepository } from '../src/api/repository.ts';
-import { routeRequest } from '../src/api/router.ts';
+import { routeRequest, type ApiRequest, type ApiResponse } from '../src/api/router.ts';
+import { assessPlace, buildSnapshot, listPlaces } from '../src/api/service.ts';
 import type { ServiceDependencies } from '../src/ports.ts';
 import { fetchEnsemble, fetchForecast, fetchForecastHistory, fetchReplay, fetchSeaLevel, fetchTerrain } from '../src/sources/open-meteo.ts';
 import { fetchCatchment } from '../src/sources/terrain-tiles.ts';
@@ -46,6 +47,40 @@ ${message}`);
   newId: () => randomUUID(),
 };
 
+/**
+ * On AWS a scheduled job builds the city snapshot the map opens with. Locally there is no
+ * schedule, so the server builds it at start: it assesses every place a few at a time to
+ * warm the caches, then builds the snapshot from them. A storm replay is built the first
+ * time it is asked for.
+ */
+const WARM_AT_ONCE = 6;
+let snapshotReady: Promise<unknown> | undefined;
+
+async function warmUp(): Promise<void> {
+  const started = Date.now();
+  const places = listPlaces();
+  for (let i = 0; i < places.length; i += WARM_AT_ONCE) {
+    await Promise.allSettled(places.slice(i, i + WARM_AT_ONCE).map((place) => assessPlace(deps, { lat: place.lat, lon: place.lon }, undefined, false)));
+  }
+  const snapshot = await buildSnapshot(deps);
+  console.log(`City snapshot ready: ${String(snapshot.places.length)} places in ${String(Math.round((Date.now() - started) / 1000))} s`);
+}
+
+const replays = new Map<string, Promise<unknown>>();
+
+async function localRoute(request: ApiRequest): Promise<ApiResponse> {
+  const first = await routeRequest(deps, request);
+  if (request.method !== 'GET' || request.path !== '/city' || first.status !== 404) return first;
+  const date = request.query['date'];
+  if (date === undefined) {
+    await snapshotReady;
+  } else {
+    if (!replays.has(date)) replays.set(date, buildSnapshot(deps, date).catch((error: unknown) => console.error('Replay failed', error)));
+    await replays.get(date);
+  }
+  return routeRequest(deps, request);
+}
+
 createServer((request, response) => {
   const url = new URL(request.url ?? '/', `http://localhost:${String(PORT)}`);
   const chunks: Buffer[] = [];
@@ -61,7 +96,7 @@ createServer((request, response) => {
       response.writeHead(204, headers).end();
       return;
     }
-    void routeRequest(deps, {
+    void localRoute({
       method: request.method ?? 'GET',
       path: url.pathname,
       query: Object.fromEntries(url.searchParams),
@@ -73,4 +108,5 @@ createServer((request, response) => {
   });
 }).listen(PORT, () => {
   console.log(`Vellam API on http://localhost:${String(PORT)}`);
+  snapshotReady = warmUp().catch((error: unknown) => console.error('City snapshot failed', error));
 });
