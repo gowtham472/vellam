@@ -1,0 +1,25 @@
+# systemd unit for a Raspberry Pi gateway with a Meshtastic node on USB.
+# Install: see gateway/README.md, "Install on a Raspberry Pi".
+[Unit]
+Description=Vellam LoRa mesh gateway
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=vellam
+Group=dialout
+EnvironmentFile=/etc/vellam/gateway.env
+ExecStart=/opt/vellam-gateway/venv/bin/vellam-gateway run --serial
+# The outbox is on disk, so a restart loses nothing; restart whatever the cause.
+Restart=always
+RestartSec=10
+StateDirectory=vellam-gateway
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/vellam-gateway
+
+[Install]
+WantedBy=multi-user.target

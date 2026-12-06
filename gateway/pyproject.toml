@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vellam-gateway"
+version = "0.1.0"
+description = "Relays Vellam SOS requests from a LoRa (Meshtastic) mesh to the Vellam API, and rescue status back to the mesh"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+# The gateway itself uses only the standard library. The radio driver is optional so the
+# simulator and the tests run anywhere; a real gateway installs it with `[radio]`.
+dependencies = []
+
+[project.optional-dependencies]
+radio = ["meshtastic==2.7.11"]
+
+[project.scripts]
+vellam-gateway = "vellam_gateway.__main__:main"
+
+[tool.setuptools]
+packages = ["vellam_gateway"]

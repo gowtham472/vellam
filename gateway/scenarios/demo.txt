@@ -1,0 +1,7 @@
+# Demo: three households with no phone signal send SOS codes over the LoRa mesh.
+# <seconds to wait> <sender node> <text>
+2 !a1b2c3d4 VL1 #demo-velachery-01 12.97560,80.22070 D4 P4 C1 E1 X0 FR B31
+3 !0badc0de hello, is anyone on this channel?
+3 !5e1f9a20 VL1 #demo-mudichur-02 12.91530,80.07360 D5 P2 C0 E1 X0 F- B12
+4 !a1b2c3d4 VL1 #demo-velachery-01 12.97560,80.22070 D4 P4 C1 E1 X0 FR B29
+3 !77c0ffee VL1 #demo-adyar-03 13.00670,80.25750 D2 P3 C0 E0 X0 FU B64
