@@ -191,5 +191,21 @@
   "wardDesilt": "Desilting priority",
   "wardDesiltIntro": "Streets ranked by repeated flooding reported by residents, flooding in 2015, and the lasting features of the place: low ground, nearby water and land draining towards it.",
   "wardRefresh": "Refresh",
-  "footerWard": "Ward officer console"
+  "footerWard": "Ward officer console",
+  "sosTitle": "Rescue requests",
+  "sosIntro": "SOS requests from residents, by priority and then by how long they have waited. They arrive from the app, by SMS, or over the LoRa mesh from places with no phone signal.",
+  "sosNone": "No open rescue requests in this area.",
+  "sosPeople": "people",
+  "sosVulnerable": "vulnerable",
+  "sosWaiting": "waiting",
+  "sosNote": "Note for the sender",
+  "sosAcknowledge": "Acknowledge",
+  "sosDispatch": "Team on the way",
+  "sosRescued": "Rescued",
+  "sosClose": "Close",
+  "meshTitle": "LoRa mesh gateways",
+  "meshIntro": "Radio gateways that carry SOS requests from places with no phone network. A gateway reports every minute.",
+  "meshNone": "No gateway has reported yet.",
+  "meshOnline": "Online",
+  "meshOffline": "Offline"
 }

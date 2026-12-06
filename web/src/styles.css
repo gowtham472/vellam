@@ -2508,7 +2508,8 @@ body {
 
 .checkin-form input,
 .ward-controls input,
-.ward-controls select {
+.ward-controls select,
+.sos-actions input {
   min-width: 0;
   border: 2px solid var(--line);
   border-radius: var(--radius-small);
@@ -2521,7 +2522,8 @@ body {
 
 .checkin-form input:focus,
 .ward-controls input:focus,
-.ward-controls select:focus {
+.ward-controls select:focus,
+.sos-actions input:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 4px var(--brand-soft);
 }
@@ -2652,4 +2654,98 @@ body {
   .chance-bar {
     animation: none;
   }
+}
+
+/* Rescue queue in the ward console: the most urgent thing on the page, so full width. */
+.sos-card,
+.mesh-card {
+  grid-column: 1 / -1;
+}
+
+.sos-card {
+  border-top: 4px solid #b71c1c;
+}
+
+.sos-actions input {
+  padding: 8px 12px;
+}
+
+.sos-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sos-list {
+  display: grid;
+  gap: 10px;
+}
+
+.sos-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+  border-left: 5px solid #2e7d32;
+  font-size: 14px;
+}
+
+.sos-item.sos-p1 {
+  border-left-color: #b71c1c;
+}
+
+.sos-item.sos-p2 {
+  border-left-color: #e65100;
+}
+
+.sos-item.sos-p3 {
+  border-left-color: #b7791f;
+}
+
+.sos-line,
+.sos-meta,
+.sos-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sos-meta {
+  color: var(--ink-soft);
+}
+
+.sos-meta svg,
+.sos-channel svg {
+  vertical-align: -2px;
+}
+
+.sos-channel {
+  font-weight: 700;
+}
+
+.sos-flags {
+  font-weight: 700;
+  color: #b71c1c;
+}
+
+.sos-low {
+  color: #b71c1c;
+  font-weight: 700;
+}
+
+.sos-why summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+
+.sos-note {
+  font-style: italic;
+}
+
+.sos-actions input {
+  flex: 1 1 200px;
+  min-width: 0;
 }

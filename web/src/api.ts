@@ -1,8 +1,9 @@
 import type { CheckInCreated } from '../../engine/src/features/checkins.ts';
 import type { PlaceView, TrackRecordResult } from '../../engine/src/api/service.ts';
 import type { WardView } from '../../engine/src/features/ward.ts';
+import type { SosForRescuer, SosQueue, SosStatus } from '../../engine/src/core/triage.ts';
 import type { ReservoirReport } from '../../engine/src/core/reservoirs.ts';
-import type { Point, Snapshot, WaterDepth, WaterReport } from '../../engine/src/core/types.ts';
+import type { GatewayList, Point, Snapshot, WaterDepth, WaterReport } from '../../engine/src/core/types.ts';
 
 const BASE = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
 
@@ -58,6 +59,18 @@ export const api = {
   /** The ward officer console. The key travels in a header, never in the address. */
   ward: (point: Point, radiusMetres: number, key: string) =>
     request<WardView>(`/ward?${at(point)}&radius=${String(radiusMetres)}`, { headers: { 'x-ward-key': key } }),
+  /** Open rescue requests around a point, most urgent first. Ward key required. */
+  sosQueue: (point: Point, radiusMetres: number, key: string) =>
+    request<SosQueue>(`/sos?${at(point)}&radius=${String(radiusMetres)}`, { headers: { 'x-ward-key': key } }),
+  /** Moves a request forward, with an optional note the sender sees. */
+  sosStatus: (id: string, status: SosStatus, key: string, note?: string) =>
+    request<SosForRescuer>(`/sos/${encodeURIComponent(id)}/status`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-ward-key': key },
+      body: JSON.stringify(note === undefined || note.trim() === '' ? { status } : { status, note }),
+    }),
+  /** LoRa mesh gateways and whether each is reporting. */
+  gateways: (key: string) => request<GatewayList>('/mesh/gateways', { headers: { 'x-ward-key': key } }),
   /** Subscribes to city alerts, and to one street when `street` is given. */
   subscribe: (email: string, street?: { point: Point; name: string }) =>
     request<{ message: string }>('/alerts', {

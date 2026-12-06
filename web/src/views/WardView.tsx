@@ -5,6 +5,7 @@ import type { Point } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
 import { Mascot } from '../components/Mascot.tsx';
+import { RescueQueue } from '../components/RescueQueue.tsx';
 import { useText } from '../i18n.ts';
 import { LEVEL } from '../level.ts';
 
@@ -174,6 +175,8 @@ export function WardView() {
 
       {data !== undefined && (
         <div className="ward-grid">
+          <RescueQueue wardKey={key} centre={centre} />
+
           <section className="card">
             <div className="card-head">
               <h2>
