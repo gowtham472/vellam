@@ -197,8 +197,20 @@ export interface SosRecord {
   readonly radio?: RadioPath;
   /** A rescuer's note to the sender, such as "team of 4 with boat, 20 minutes". */
   readonly note?: string;
+  /** The rescue team the ward assigned, and the token its shared link carries. */
+  readonly team?: TeamAssignment;
   /** Counts updates, so a client can tell a newer answer from an older one. */
   readonly revision: number;
+}
+
+/**
+ * A rescue team sent to one or more requests. The token travels in the link the ward shares
+ * with the team, so the team can mark requests rescued without a ward key.
+ */
+export interface TeamAssignment {
+  readonly name: string;
+  readonly token: string;
+  readonly assignedAt: string;
 }
 
 /** A status can only move forward, except that any open request can be closed. */

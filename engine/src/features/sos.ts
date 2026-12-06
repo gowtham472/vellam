@@ -28,12 +28,14 @@ import {
   type SosForRescuer,
   type SosQueue,
   type SosRecord,
+  type TeamAssignment,
   type SosStatus,
 } from '../core/triage.ts';
 import type { Point } from '../core/types.ts';
 import { fieldsOf, HttpError, readPoint } from '../api/http.ts';
 import { sameSecret } from '../api/secrets.ts';
 import type { ServiceDependencies } from '../ports.ts';
+import { GROUP_RADIUS_METRES, groupRequests, TEAM_CAPACITY, type DispatchGroup } from '../core/dispatch.ts';
 
 export type { SosForRescuer, SosQueue };
 
@@ -257,7 +259,17 @@ export async function sosQueue(deps: ServiceDependencies, query: Record<string, 
 }
 
 /** POST /sos/{id}/status by a rescuer: move the request forward and leave a note for the sender. */
-export async function updateSosStatus(deps: ServiceDependencies, id: string, body: unknown): Promise<SosForRescuer> {
+function forRescuer(deps: ServiceDependencies, record: SosRecord): SosForRescuer {
+  const { token: _token, ...rest } = record;
+  return { ...rest, minutesWaiting: Math.round((deps.now().getTime() - Date.parse(record.createdAt)) / 60_000) };
+}
+
+/**
+ * POST /sos/{id}/status: a ward officer moves a request forward and leaves a note for the
+ * sender. With `teamToken`, the caller is the rescue team assigned to it instead, which may
+ * only report itself on the way or the people rescued.
+ */
+export async function updateSosStatus(deps: ServiceDependencies, id: string, body: unknown, teamToken?: string): Promise<SosForRescuer> {
   const fields = fieldsOf(body);
   const status = fields['status'];
   if (typeof status !== 'string' || !SOS_STATUSES.includes(status as SosStatus)) {
@@ -267,6 +279,12 @@ export async function updateSosStatus(deps: ServiceDependencies, id: string, bod
   if (note !== undefined && (typeof note !== 'string' || note.length > MAX_NOTE)) throw new HttpError(400, `note must be text under ${String(MAX_NOTE)} characters`);
   const record = await deps.repository.getSos(id);
   if (record === undefined) throw new HttpError(404, 'No such SOS');
+  if (teamToken !== undefined) {
+    if (record.team === undefined || !sameSecret(teamToken, record.team.token)) throw new HttpError(403, 'This link is not valid for this request');
+    if (status !== 'EN_ROUTE' && status !== 'RESCUED') throw new HttpError(403, 'A team can report itself on the way, or the people rescued');
+  }
+  // A team marking people rescued twice, from a retried offline update, is not an error.
+  if (record.status === status) return forRescuer(deps, record);
   if (!canMove(record.status, status as SosStatus)) throw new HttpError(409, `A request that is ${record.status} cannot become ${status}`);
   const updated: SosRecord = {
     ...record,
@@ -276,6 +294,55 @@ export async function updateSosStatus(deps: ServiceDependencies, id: string, bod
     ...(typeof note === 'string' && note.trim() !== '' ? { note: note.trim() } : {}),
   };
   await deps.repository.saveSos(updated);
-  const { token: _token, ...rest } = updated;
-  return { ...rest, minutesWaiting: Math.round((deps.now().getTime() - Date.parse(updated.createdAt)) / 60_000) };
+  return forRescuer(deps, updated);
+}
+
+/** GET /sos/groups: the open requests grouped into jobs for one team each, most urgent first. */
+export async function sosGroups(deps: ServiceDependencies, query: Record<string, string | undefined>): Promise<{ groups: DispatchGroup[]; requests: readonly SosForRescuer[] }> {
+  const queue = await sosQueue(deps, { ...query, all: 'false' });
+  const radius = Number(query['radius'] ?? GROUP_RADIUS_METRES);
+  const capacity = Number(query['capacity'] ?? TEAM_CAPACITY);
+  const groups = groupRequests(queue.requests, {
+    radiusMetres: Number.isFinite(radius) && radius > 0 ? Math.min(radius, 5000) : GROUP_RADIUS_METRES,
+    capacity: Number.isFinite(capacity) && capacity > 0 ? Math.min(capacity, 200) : TEAM_CAPACITY,
+  });
+  return { groups, requests: queue.requests };
+}
+
+export interface Assignment {
+  readonly team: TeamAssignment;
+  readonly requests: readonly SosForRescuer[];
+}
+
+/**
+ * POST /sos/assign: sends a named team to a set of requests. Each becomes acknowledged, with
+ * a note to the sender naming the team, and carries the team's token, which the ward shares
+ * with the team in a link.
+ */
+export async function assignTeam(deps: ServiceDependencies, body: unknown): Promise<Assignment> {
+  const fields = fieldsOf(body);
+  const ids = fields['ids'];
+  const name = typeof fields['team'] === 'string' ? fields['team'].trim().slice(0, 60) : '';
+  if (name === '') throw new HttpError(400, 'Name the team, such as "NDRF boat 2"');
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every((id) => typeof id === 'string' && ID.test(id))) {
+    throw new HttpError(400, 'ids must list 1 to 50 request ids');
+  }
+  const team: TeamAssignment = { name, token: deps.newId(), assignedAt: deps.now().toISOString() };
+  const assigned: SosForRescuer[] = [];
+  for (const id of ids as string[]) {
+    const record = await deps.repository.getSos(id);
+    if (record === undefined || record.status === 'RESCUED' || record.status === 'CLOSED') continue;
+    const updated: SosRecord = {
+      ...record,
+      status: record.status === 'OPEN' ? 'ACKNOWLEDGED' : record.status,
+      team,
+      note: `${name} is assigned to you`,
+      updatedAt: team.assignedAt,
+      revision: record.revision + 1,
+    };
+    await deps.repository.saveSos(updated);
+    assigned.push(forRescuer(deps, updated));
+  }
+  if (assigned.length === 0) throw new HttpError(409, 'None of these requests is still open');
+  return { team, requests: assigned };
 }

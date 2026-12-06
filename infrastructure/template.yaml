@@ -117,6 +117,7 @@ Resources:
           - content-type
           - x-ward-key
           - x-sos-token
+          - x-team-token
         MaxAge: 600
 
   ApiFunction:
@@ -189,6 +190,12 @@ Resources:
         SosQueue:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /sos }
+        SosGroups:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /sos/groups }
+        SosAssign:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /sos/assign }
         SosReceipt:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: GET, Path: '/sos/{id}' }

@@ -1,5 +1,5 @@
 import { createCheckIn, markSafe, removeCheckIn } from '../features/checkins.ts';
-import { cancelSos, createSos, receiveSms, sosQueue, sosReceipt, updateSosStatus } from '../features/sos.ts';
+import { assignTeam, cancelSos, createSos, receiveSms, sosGroups, sosQueue, sosReceipt, updateSosStatus } from '../features/sos.ts';
 import { gatewayHeartbeat, listGateways, relayFromMesh } from '../features/mesh.ts';
 import { wardView } from '../features/ward.ts';
 import { requireWardKey } from '../features/ward-key.ts';
@@ -87,6 +87,12 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
       case 'GET /sos':
         await requireWardKey(deps, header('x-ward-key'));
         return { status: 200, body: await sosQueue(deps, request.query), headers: NO_STORE };
+      case 'GET /sos/groups':
+        await requireWardKey(deps, header('x-ward-key'));
+        return { status: 200, body: await sosGroups(deps, request.query), headers: NO_STORE };
+      case 'POST /sos/assign':
+        await requireWardKey(deps, header('x-ward-key'));
+        return { status: 201, body: await assignTeam(deps, parseBody(request.body)), headers: NO_STORE };
       case 'POST /mesh/relay':
         return { status: 200, body: await relayFromMesh(deps, header('x-gateway-key'), parseBody(request.body)), headers: NO_STORE };
       case 'POST /mesh/heartbeat':
@@ -101,8 +107,10 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
           if (method === 'GET' && action === undefined) return { status: 200, body: await sosReceipt(deps, id, header('x-sos-token')), headers: NO_STORE };
           if (method === 'POST' && action === 'cancel') return { status: 200, body: await cancelSos(deps, id, parseBody(request.body)), headers: NO_STORE };
           if (method === 'POST' && action === 'status') {
-            await requireWardKey(deps, header('x-ward-key'));
-            return { status: 200, body: await updateSosStatus(deps, id, parseBody(request.body)), headers: NO_STORE };
+            // A rescue team updates with the token from its shared link; a ward officer with the ward key.
+            const teamToken = header('x-team-token');
+            if (teamToken === undefined) await requireWardKey(deps, header('x-ward-key'));
+            return { status: 200, body: await updateSosStatus(deps, id, parseBody(request.body), teamToken), headers: NO_STORE };
           }
         }
         const checkIn = CHECKIN_ITEM.exec(route);
