@@ -282,7 +282,7 @@ function Footer() {
           <a href="https://undraw.co">unDraw</a>.
         </p>
         <p className="footer-credits">
-          Built by team DoodleByte: Gowtham K, Jaya Suriya T R, Pranav A S and Kannan K. Code on{' '}
+          Built by team DoodleByte: Gowtham K, Jaya Suriya T R and Pranav A S. Code on{' '}
           <a href="https://github.com/gowtham472/vellam">GitHub</a>. <a href="#/ward">{t('footerWard')}</a>.
         </p>
       </div>
