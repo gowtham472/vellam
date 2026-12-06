@@ -61,9 +61,10 @@ fun SosScreen(state: UiState, vm: AppViewModel) {
             }
         }
         Counter("People here, including you", facts.people, 1) { n -> vm.updateForm { it.copy(people = n) } }
-        Counter("Children", facts.children, 0) { n -> vm.updateForm { it.copy(children = n) } }
-        Counter("Elderly", facts.elderly, 0) { n -> vm.updateForm { it.copy(elderly = n) } }
-        Counter("Disabled or bedridden", facts.disabled, 0) { n -> vm.updateForm { it.copy(disabled = n) } }
+        // Adding a child, elderly or disabled person raises the head count to them plus the sender.
+        Counter("Children", facts.children, 0) { n -> vm.updateForm { withPeople(it.copy(children = n)) } }
+        Counter("Elderly", facts.elderly, 0) { n -> vm.updateForm { withPeople(it.copy(elderly = n)) } }
+        Counter("Disabled or bedridden", facts.disabled, 0) { n -> vm.updateForm { withPeople(it.copy(disabled = n)) } }
         Toggle("Water is still rising", facts.rising) { v -> vm.updateForm { it.copy(rising = v) } }
         Toggle("We can move to a higher floor or roof", facts.canMoveUp) { v -> vm.updateForm { it.copy(canMoveUp = v) } }
         Toggle("Someone needs urgent medical care, oxygen, dialysis, or is pregnant", facts.medical) { v -> vm.updateForm { it.copy(medical = v) } }
@@ -91,6 +92,8 @@ fun SosScreen(state: UiState, vm: AppViewModel) {
         }
     }
 }
+
+private fun withPeople(facts: SosFacts): SosFacts = facts.copy(people = maxOf(facts.people, facts.vulnerable + 1))
 
 @Composable
 private fun Outcome(outcome: SendOutcome, vm: AppViewModel) {
