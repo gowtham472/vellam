@@ -5,7 +5,7 @@ reason it was made and the condition under which it should be revisited. Where s
 is not built yet, this document says so in so many words: see
 [Production readiness](#production-readiness) for the full list.
 
-Contents: [Product](#product) · [LoRa mesh](#lora-mesh) · [System overview](#system-overview) ·
+Contents: [Product](#product) · [Web app structure](#web-app-structure) · [LoRa mesh](#lora-mesh) · [System overview](#system-overview) ·
 [Engine layers](#engine-layers) · [Assessment pipeline](#assessment-pipeline) ·
 [Risk rules](#risk-rules) · [City grid](#city-grid-and-the-flood-day-read-path) ·
 [SOS and dispatch](#sos-and-dispatch) · [Connectivity ladder](#connectivity-ladder) ·
@@ -319,6 +319,30 @@ people. Before production:
 
 Already in place: reports carry no identity, photos are discarded after the model reads
 them, check-ins store no details of the person, tokens are compared in constant time.
+
+## Web app structure
+
+Each role has its own area, with its own chrome, so a screen only offers the tasks that
+belong to the person using it (`web/src/App.tsx`, `web/src/components/Shell.tsx`).
+
+| Area | Routes | Chrome | Why separate |
+| --- | --- | --- | --- |
+| Public | `#/`, `#/how` | Blue hero navigation | Explains the product and sends each visitor to their role |
+| Resident app | `#/map` (full-screen, default), `#/place/…`, `#/report/…`, `#/3d/…`, `#/prepare`, `#/replay` | Floating dock: Map, Prepare, **＋**, Storms, **SOS** | The everyday tasks; SOS one tap from every screen |
+| Emergency | `#/sos` | Resident chrome, red header | Call 112 first, then facts, then the fallbacks |
+| Volunteer | `#/volunteer` | Resident chrome | Check-ins, LoRa radio, SOS for someone else |
+| Responder | `#/ward` | Separate navy console, tabs, no resident navigation | Nothing a resident can reach by mistake, nothing a rescuer must hunt for |
+| Email link | `#/safe/…` | Bare | One task: confirm a person is safe |
+
+Quick access: the **＋** button (send SOS, report water here, check my spot, watch over
+someone, call 112) and single-key shortcuts (`S`, `M`, `R`, `P`, `V`, `/`, `?`), which never
+fire while typing.
+
+Design system (`web/src/theme.css`): blue primary with violet and cyan accents; red reserved
+for emergencies; risk levels always carry an icon as well as a colour; squircle corners
+through `corner-shape` where supported; icons from Hugeicons (`web/src/icons.tsx`); the cloud
+mascot in ten poses. The map is MapLibre GL on OpenFreeMap vector tiles (no key, no
+per-load billing), and loads only when opened so the landing and SOS pages stay small.
 
 ## Android app
 
