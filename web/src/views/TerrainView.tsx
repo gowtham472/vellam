@@ -1,6 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ArrowLeftIcon, CarProfileIcon, MountainsIcon, NavigationArrowIcon, WavesIcon } from '../icons.tsx';
-import { Map as GlMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type ImageSource } from 'maplibre-gl';
+import { Map as GlMap, Marker, NavigationControl, setWorkerUrl, type ImageSource } from 'maplibre-gl';
 import { reachLevels, shareFlooded } from '../../../engine/src/core/inundation.ts';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
@@ -27,13 +27,13 @@ setWorkerUrl(workerUrl);
 
 /** Height tiles are read at this zoom, where one pixel is about nine metres of ground. */
 const TILE_ZOOM = 14;
-const TILE_SIZE = 256;
+export const TILE_SIZE = 256;
 /** The view covers the tile holding the street and the eight around it, about 7 km across. */
 const BLOCK = 3;
-const SIZE = TILE_SIZE * BLOCK;
+export const SIZE = TILE_SIZE * BLOCK;
 /** Chennai is nearly flat, so heights are stretched to make its slopes visible at all. */
 const EXAGGERATION = 6;
-const TERRAIN_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export const TERRAIN_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 
 const SEARCH_METRES = 1200;
@@ -42,7 +42,7 @@ const MIN_GAIN_METRES = 2;
 const FLOODED_CLEARANCE_PX = 11;
 const SPOTS = 3;
 
-interface Ground {
+export interface Ground {
   /** Metres above sea level for each pixel of the block, row by row from the north-west. */
   readonly heights: Float32Array;
   readonly west: number;
@@ -77,7 +77,7 @@ function latOf(y: number): number {
 }
 
 /** Downloads the nine height tiles around a place and decodes them into metres. */
-async function loadGround(point: Point): Promise<Ground> {
+export async function loadGround(point: Point): Promise<Ground> {
   const originX = Math.floor(tileX(point.lon)) - 1;
   const originY = Math.floor(tileY(point.lat)) - 1;
   const canvas = document.createElement('canvas');
@@ -106,7 +106,7 @@ async function loadGround(point: Point): Promise<Ground> {
   return { heights, west: lonOf(originX), east: lonOf(originX + BLOCK), north: latOf(originY), south: latOf(originY + BLOCK), originX, originY };
 }
 
-function pixelOf(ground: Ground, point: Point): [number, number] {
+export function pixelOf(ground: Ground, point: Point): [number, number] {
   return [Math.round((tileX(point.lon) - ground.originX) * TILE_SIZE), Math.round((tileY(point.lat) - ground.originY) * TILE_SIZE)];
 }
 
@@ -114,20 +114,20 @@ function pointOf(ground: Ground, x: number, y: number): Point {
   return { lon: lonOf(ground.originX + x / TILE_SIZE), lat: latOf(ground.originY + y / TILE_SIZE) };
 }
 
-function heightAt(ground: Ground, point: Point): number {
+export function heightAt(ground: Ground, point: Point): number {
   const [x, y] = pixelOf(ground, point);
   return ground.heights[Math.min(SIZE - 1, Math.max(0, y)) * SIZE + Math.min(SIZE - 1, Math.max(0, x))] ?? 0;
 }
 
 /** Ground at or below this, in metres, is the sea or an estuary and is a source of water. */
 const SEA_METRES = 0.5;
-const CLEAR_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+export const CLEAR_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 /**
  * Cells of the block that hold water: rivers, lakes, canals and drains as the map's own vector
  * tiles have them, and the sea. Flooding spreads from these and from nowhere else.
  */
-function waterSources(map: GlMap, ground: Ground): { mask: Uint8Array; features: number } {
+export function waterSources(map: GlMap, ground: Ground): { mask: Uint8Array; features: number } {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
@@ -171,7 +171,7 @@ function waterSources(map: GlMap, ground: Ground): { mask: Uint8Array; features:
 }
 
 /** The water at `level` as a picture: blue where water can reach, deeper drawn more solid. */
-function waterImage(ground: Ground, reach: Float32Array, level: number): string {
+export function waterImage(ground: Ground, reach: Float32Array, level: number): string {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
@@ -274,7 +274,7 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
       container: container.current,
       style: STYLE,
       center: [point.lon, point.lat],
-      zoom: 15.4,
+      zoom: 16.2,
       pitch: 62,
       bearing: -24,
       maxPitch: 75,
@@ -303,16 +303,6 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
         { id: 'vellam-water', type: 'raster', source: 'vellam-water', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } },
         beneathBuildings,
       );
-      created.addSource('vellam-flooded', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      created.addLayer(
-        {
-          id: 'vellam-flooded',
-          type: 'circle',
-          source: 'vellam-flooded',
-          paint: { 'circle-radius': 2.2, 'circle-color': '#1c5fd6', 'circle-opacity': 0.55, 'circle-stroke-width': 0.6, 'circle-stroke-color': '#ffffff' },
-        },
-        beneathBuildings,
-      );
       new Marker({ element: marker('pin pin-home', '') }).setLngLat([point.lon, point.lat]).addTo(created);
       setReady(true);
 
@@ -321,10 +311,6 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
         const inside = (record.default.points as [number, number][]).filter(
           ([lat, lon]) => lat <= ground.north && lat >= ground.south && lon >= ground.west && lon <= ground.east,
         );
-        (created.getSource('vellam-flooded') as GeoJSONSource | undefined)?.setData({
-          type: 'FeatureCollection',
-          features: inside.map(([lat, lon]) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } })),
-        });
         const floodedMask = maskAround(
           inside.map(([lat, lon]) => pixelOf(ground, { lat, lon })),
           FLOODED_CLEARANCE_PX,
@@ -405,9 +391,6 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
         <ul className="terrain-key">
           <li>
             <i className="key-home" /> {t('keyHome')}
-          </li>
-          <li>
-            <i className="key-flooded" /> {t('keyFlooded')}
           </li>
           <li>
             <i className="key-water" /> {t('keyWater')}

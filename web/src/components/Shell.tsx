@@ -449,27 +449,25 @@ export function PublicShell({ children, shortcutsOpen, onShortcuts }: ChromeProp
 }
 
 /** The responder console has its own frame: no resident navigation, nothing to tap by mistake. */
-export function ResponderShell({ children, theme, onTheme }: ChromeProps & { children: ReactNode }) {
+export function ResponderShell({ children }: ChromeProps & { children: ReactNode }) {
   return (
     <div className="responder-shell">
       <header className="responder-bar">
-        <a className="brand brand-inverted" href="#/ward" aria-label="Vellam responder console">
-          <Mascot mood="alert" size={34} />
-          <strong>
-            Vellam <span>Responder</span>
-          </strong>
+        <a className="responder-brand" href="#/ward" aria-label="Vellam responder console">
+          <Mascot mood="look_right" tone="white" size={26} />
+          <strong>VELLAM</strong>
+          <span>Responder</span>
         </a>
         <div className="responder-bar-actions">
           <span className="responder-badge">
             <ShieldCheckIcon weight="bold" /> Ward staff only
           </span>
-          <ThemeButton theme={theme} onTheme={onTheme} />
-          <a className="round-button" href="#/" aria-label="Leave the console">
+          <a className="responder-exit" href="#/" aria-label="Leave the console">
             <CloseIcon weight="bold" />
           </a>
         </div>
       </header>
-      <main className="page page-wide responder-main">{children}</main>
+      <main className="responder-main">{children}</main>
     </div>
   );
 }

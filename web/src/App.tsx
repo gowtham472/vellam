@@ -9,12 +9,12 @@ import { PrepareView } from './views/PrepareView.tsx';
 import { ReplayView } from './views/ReplayView.tsx';
 import { SafeView } from './views/SafeView.tsx';
 import { SosView } from './views/SosView.tsx';
+import { TeamView } from './views/TeamView.tsx';
 import { VolunteerView } from './views/VolunteerView.tsx';
 import { WardView } from './views/WardView.tsx';
 
 // The map screens bring a map engine with them, so they load only when opened: the landing
 // page and the SOS screen stay small on a weak connection.
-const TerrainView = lazy(() => import('./views/TerrainView.tsx').then((module) => ({ default: module.TerrainView })));
 const MapView = lazy(() => import('./views/MapView.tsx').then((module) => ({ default: module.MapView })));
 
 /**
@@ -25,21 +25,23 @@ const MapView = lazy(() => import('./views/MapView.tsx').then((module) => ({ def
  *
  *   public     #/  #/how
  *   resident   #/map  #/replay  #/replay/<date>  #/place/<lat,lon>[/<date>]  #/report/<lat,lon>
- *              #/3d/<lat,lon>  #/prepare  #/volunteer  #/sos
+ *              #/3d/<lat,lon>[/<date>] (the map, tilted to 3D at that spot)  #/prepare  #/volunteer  #/sos
  *   responder  #/ward
  *   link       #/safe/<id>/<token>, from a check-in email
+ *   team       #/team/<job>, the rescue job a ward officer shared with a team
  */
 export type Route =
   | { view: 'home' }
   | { view: 'how' }
-  | { view: 'map'; date?: string }
+  | { view: 'map'; date?: string; start3d?: { lat: number; lon: number } }
   | { view: 'replay' }
-  | { view: 'place' | 'terrain'; lat: number; lon: number; date?: string; focus?: 'report' }
+  | { view: 'place'; lat: number; lon: number; date?: string; focus?: 'report' }
   | { view: 'prepare' }
   | { view: 'sos' }
   | { view: 'volunteer' }
   | { view: 'ward' }
-  | { view: 'safe'; id?: string; token?: string };
+  | { view: 'safe'; id?: string; token?: string }
+  | { view: 'team'; code: string };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -57,6 +59,8 @@ export function parseRoute(hash: string): Route {
       return { view: 'volunteer' };
     case 'ward':
       return { view: 'ward' };
+    case 'team':
+      return { view: 'team', code: parts[1] ?? '' };
     case 'safe':
       return { view: 'safe', ...(parts[1] === undefined ? {} : { id: parts[1] }), ...(parts[2] === undefined ? {} : { token: parts[2] }) };
     case 'how':
@@ -67,8 +71,9 @@ export function parseRoute(hash: string): Route {
     case '3d': {
       const [lat, lon] = (parts[1] ?? '').split(',').map(Number);
       if (lat !== undefined && lon !== undefined && Number.isFinite(lat) && Number.isFinite(lon)) {
+        if (parts[0] === '3d') return { view: 'map', start3d: { lat, lon }, ...(parts[2] === undefined ? {} : { date: parts[2] }) };
         return {
-          view: parts[0] === '3d' ? 'terrain' : 'place',
+          view: 'place',
           lat,
           lon,
           ...(parts[2] === undefined ? {} : { date: parts[2] }),
@@ -89,7 +94,6 @@ function sectionOf(route: Route): Section {
     case 'replay':
       return 'storms';
     case 'place':
-    case 'terrain':
       return route.date === undefined ? 'map' : 'storms';
     case 'prepare':
       return 'prepare';
@@ -141,7 +145,6 @@ const TITLES: Partial<Record<Route['view'], string>> = {
   volunteer: 'Volunteer',
   sos: 'Emergency',
   place: 'Your street',
-  terrain: 'Street in 3D',
 };
 
 export function App() {
@@ -187,7 +190,7 @@ export function App() {
   }, [theme]);
 
   // The responder console and the links in emails do not take the resident shortcuts.
-  useShortcuts(route.view !== 'ward' && route.view !== 'safe', () => {
+  useShortcuts(route.view !== 'ward' && route.view !== 'safe' && route.view !== 'team', () => {
     setShortcutsOpen(true);
   });
 
@@ -218,6 +221,9 @@ export function App() {
             <WardView />
           </ResponderShell>
         );
+      case 'team':
+        // A rescue team's job, opened from a shared link: its own page, no resident chrome.
+        return <TeamView code={route.code} />;
       case 'safe':
         return (
           <BareShell>
@@ -227,25 +233,20 @@ export function App() {
       default: {
         const immersive = route.view === 'map';
         return (
-          <AppShell {...chrome} section={sectionOf(route)} immersive={immersive} wide={route.view === 'place' || route.view === 'terrain'} title={TITLES[route.view] ?? ''}>
+          <AppShell {...chrome} section={sectionOf(route)} immersive={immersive} wide={route.view === 'place'} title={TITLES[route.view] ?? ''}>
             {route.view === 'map' && (
               <Suspense fallback={<p className="loading">Loading the map…</p>}>
-                <MapView key={route.date ?? 'live'} {...(route.date === undefined ? {} : { date: route.date })} />
+                <MapView
+                  key={`${route.date ?? 'live'},${route.start3d === undefined ? '' : `${String(route.start3d.lat)},${String(route.start3d.lon)}`}`}
+                  {...(route.date === undefined ? {} : { date: route.date })}
+                  {...(route.start3d === undefined ? {} : { start3d: route.start3d })}
+                />
               </Suspense>
             )}
             {route.view === 'replay' && <ReplayView />}
             {route.view === 'prepare' && <PrepareView />}
             {route.view === 'sos' && <SosView />}
             {route.view === 'volunteer' && <VolunteerView />}
-            {route.view === 'terrain' && (
-              <Suspense fallback={<p className="loading">…</p>}>
-                <TerrainView
-                  key={`3d,${String(route.lat)},${String(route.lon)},${route.date ?? ''}`}
-                  point={{ lat: route.lat, lon: route.lon }}
-                  {...(route.date === undefined ? {} : { date: route.date })}
-                />
-              </Suspense>
-            )}
             {route.view === 'place' && (
               <PlaceView
                 key={`${String(route.lat)},${String(route.lon)},${route.date ?? ''},${route.focus ?? ''}`}

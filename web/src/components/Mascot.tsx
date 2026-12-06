@@ -49,13 +49,19 @@ function spiral(cx: number, cy: number, r: number, turns = 2.4): string {
   return `M${points.join(' L')}`;
 }
 
-/** Body colours: blue for the app, red for emergencies, white on a coloured background. */
-export type Tone = 'blue' | 'red' | 'white';
+/**
+ * Body colours, matched to the text beside the mascot: blue for the app, red for
+ * emergencies, violet for volunteers, ink for responders, white on a coloured background.
+ * The glass highlight is white on every body but blue, so it never tints the body grey.
+ */
+export type Tone = 'blue' | 'red' | 'violet' | 'ink' | 'white';
 
-const TONES: Record<Tone, { body: readonly [string, string, string]; glass: string; eye: string }> = {
-  blue: { body: ['#0B5BBA', '#2581EE', '#00ACFF'], glass: '#88ECFC', eye: '#fff' },
-  red: { body: ['#8E0B1F', '#D81E3A', '#FF5D78'], glass: '#FFC2CD', eye: '#fff' },
-  white: { body: ['#DCE6F7', '#F4F7FD', '#FFFFFF'], glass: '#FFFFFF', eye: '#14305E' },
+const TONES: Record<Tone, { body: readonly [string, string, string]; glass: string; glassMid: string; eye: string }> = {
+  blue: { body: ['#0B5BBA', '#2581EE', '#00ACFF'], glass: '#88ECFC', glassMid: '#00DCFF', eye: '#fff' },
+  red: { body: ['#9A0C22', '#E0243F', '#FF6B82'], glass: '#FFFFFF', glassMid: '#FFFFFF', eye: '#fff' },
+  violet: { body: ['#3F25C4', '#7A5CFF', '#A895FF'], glass: '#FFFFFF', glassMid: '#FFFFFF', eye: '#fff' },
+  ink: { body: ['#05070D', '#1C2333', '#3B465E'], glass: '#FFFFFF', glassMid: '#FFFFFF', eye: '#fff' },
+  white: { body: ['#DCE6F7', '#F4F7FD', '#FFFFFF'], glass: '#FFFFFF', glassMid: '#FFFFFF', eye: '#14305E' },
 };
 
 function Eye({ x1, y1, x2, y2, w = 46, c }: { x1: number; y1: number; x2: number; y2: number; w?: number; c: string }) {
@@ -234,7 +240,7 @@ export function Mascot({ mood, size = 96, interactive = false, tone = 'blue', cl
         </linearGradient>
         <linearGradient id={`g${id}`} x1="365" y1="93" x2="365" y2="595" gradientUnits="userSpaceOnUse">
           <stop offset="0.1" stopColor={colours.glass} />
-          <stop offset="0.53" stopColor="#00DCFF" stopOpacity="0.3" />
+          <stop offset="0.53" stopColor={colours.glassMid} stopOpacity="0.3" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <filter id={`f${id}`} x="-20%" y="-20%" width="140%" height="140%">

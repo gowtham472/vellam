@@ -1,9 +1,11 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { AttributionControl, Map as GlMap, Marker, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, Map as GlMap, Marker, setWorkerUrl, type ImageSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef } from 'react';
 import type { Level, PlaceSummary, Point } from '../../../engine/src/core/types.ts';
+import { reachLevels } from '../../../engine/src/core/inundation.ts';
 import { LEVEL } from '../level.ts';
+import { CLEAR_PIXEL, heightAt, loadGround, pixelOf, SIZE, TERRAIN_TILES, waterImage, waterSources, type Ground } from '../views/TerrainView.tsx';
 
 // The map engine parses tiles in a worker; a bundler cannot find that file by itself.
 setWorkerUrl(workerUrl);
@@ -29,7 +31,23 @@ const STYLES = {
 export interface MapControl {
   flyTo(point: Point, zoom?: number): void;
   zoom(): number;
+  centre(): Point;
 }
+
+/** What the 3D water model found around the place in focus. */
+export interface WaterInfo {
+  /** The lowest ground in the area modelled, where the slider starts. */
+  readonly lowest: number;
+  /** Ground height at the place in focus. */
+  readonly here: number;
+  /** The water level at which water from mapped rivers, lakes or the sea first reaches the place. */
+  readonly reachesHere: number;
+  /** Mapped water features the flood spreads from. */
+  readonly sources: number;
+}
+
+/** Heights are stretched in 3D, or Chennai's few metres of relief would not show at all. */
+const EXAGGERATION = 4;
 
 interface Props {
   readonly places: readonly PlaceSummary[];
@@ -46,6 +64,12 @@ interface Props {
   /** Where on screen the selected point is, for the card that points at it. */
   readonly onAnchor: (anchor: { x: number; y: number } | undefined) => void;
   readonly onReady?: (control: MapControl) => void;
+  /** Tilted 3D view with terrain, buildings and the water model around `focus`. */
+  readonly threeD?: boolean;
+  readonly focus?: Point;
+  /** Water level in metres for the 3D water model; undefined hides the water. */
+  readonly waterLevel?: number;
+  readonly onWater?: (info: WaterInfo | undefined) => void;
 }
 
 export function levelAt(place: PlaceSummary, frame: number | undefined): Level {
@@ -72,7 +96,7 @@ function same(a: Point, b: Point): boolean {
  * The full-screen map, on MapLibre GL. Places are HTML markers, so each pin is a real
  * button a keyboard can reach and a screen reader can name.
  */
-export function FloodMap({ places, frame, selected, user, region, regionNonce, dark, onSelectPlace, onPickPoint, onAnchor, onReady }: Props) {
+export function FloodMap({ places, frame, selected, user, region, regionNonce, dark, onSelectPlace, onPickPoint, onAnchor, onReady, threeD = false, focus, waterLevel, onWater }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<GlMap | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -110,6 +134,10 @@ export function FloodMap({ places, frame, selected, user, region, regionNonce, d
     onReady?.({
       flyTo: (point, zoom) => created.flyTo({ center: [point.lon, point.lat], zoom: zoom ?? Math.max(created.getZoom(), 12.5), duration: 700, essential: true }),
       zoom: () => created.getZoom(),
+      centre: () => {
+        const centre = created.getCenter();
+        return { lat: centre.lat, lon: centre.lng };
+      },
     });
     return () => {
       created.remove();
@@ -174,6 +202,119 @@ export function FloodMap({ places, frame, selected, user, region, regionNonce, d
       handlers.current.onAnchor({ x: xy.x, y: xy.y });
     }
   }, [places, frame, selected, user]);
+
+  // 3D: terrain from the same height tiles the water model reads, 3D buildings from the map's
+  // own vector tiles, and a tilted camera. Turning it off lays the map flat again.
+  useEffect(() => {
+    const current = map.current;
+    if (current === null) return;
+    const apply = () => {
+      if (threeD) {
+        if (current.getSource('vellam-dem') === undefined) {
+          current.addSource('vellam-dem', { type: 'raster-dem', tiles: [TERRAIN_TILES], tileSize: 256, maxzoom: 15, encoding: 'terrarium' });
+        }
+        current.setTerrain({ source: 'vellam-dem', exaggeration: EXAGGERATION });
+        if (current.getLayer('vellam-buildings') === undefined && current.getSource('openmaptiles') !== undefined) {
+          current.addLayer({
+            id: 'vellam-buildings',
+            type: 'fill-extrusion',
+            source: 'openmaptiles',
+            'source-layer': 'building',
+            minzoom: 13,
+            paint: {
+              'fill-extrusion-color': dark ? '#2a3550' : '#dfe4ee',
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.9,
+            },
+          });
+        }
+        current.dragRotate.enable();
+        const at = focusRef.current ?? { lat: current.getCenter().lat, lon: current.getCenter().lng };
+        current.easeTo({ center: [at.lon, at.lat], zoom: Math.max(current.getZoom(), 15), pitch: 62, bearing: -20, duration: 900 });
+      } else {
+        current.setTerrain(null);
+        for (const layer of ['vellam-water', 'vellam-buildings']) if (current.getLayer(layer) !== undefined) current.removeLayer(layer);
+        if (current.getSource('vellam-water') !== undefined) current.removeSource('vellam-water');
+        current.dragRotate.disable();
+        current.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+      }
+    };
+    if (current.isStyleLoaded()) apply();
+    else current.once('style.load', apply);
+  }, [threeD, dark]);
+
+  const focusRef = useRef(focus);
+  focusRef.current = focus;
+  const ground = useRef<Ground | undefined>(undefined);
+  const reach = useRef<Float32Array | undefined>(undefined);
+  const levelRef = useRef(waterLevel);
+  levelRef.current = waterLevel;
+  const onWaterRef = useRef(onWater);
+  onWaterRef.current = onWater;
+  const focusKey = focus === undefined ? '' : `${focus.lat.toFixed(4)},${focus.lon.toFixed(4)}`;
+
+  const drawWater = () => {
+    const current = map.current;
+    const block = ground.current;
+    const levels = reach.current;
+    if (current === null || block === undefined || levels === undefined) return;
+    const level = levelRef.current;
+    const source = current.getSource('vellam-water') as ImageSource | undefined;
+    source?.updateImage({ url: level === undefined ? CLEAR_PIXEL : waterImage(block, levels, level) });
+  };
+
+  // The water model for the area around the place in focus: where water from mapped rivers,
+  // lakes and the sea can reach at each level (engine/src/core/inundation.ts).
+  useEffect(() => {
+    const current = map.current;
+    if (current === null || !threeD) {
+      onWaterRef.current?.(undefined);
+      return;
+    }
+    const at = focusRef.current ?? { lat: current.getCenter().lat, lon: current.getCenter().lng };
+    let cancelled = false;
+    loadGround(at).then(
+      (block) => {
+        if (cancelled) return;
+        const compute = () => {
+          if (cancelled) return;
+          const sources = waterSources(current, block);
+          const levels = reachLevels(block.heights, SIZE, SIZE, sources.mask);
+          ground.current = block;
+          reach.current = levels;
+          const coordinates: [[number, number], [number, number], [number, number], [number, number]] = [
+            [block.west, block.north],
+            [block.east, block.north],
+            [block.east, block.south],
+            [block.west, block.south],
+          ];
+          if (current.getLayer('vellam-water') !== undefined) current.removeLayer('vellam-water');
+          if (current.getSource('vellam-water') !== undefined) current.removeSource('vellam-water');
+          current.addSource('vellam-water', { type: 'image', url: CLEAR_PIXEL, coordinates });
+          current.addLayer(
+            { id: 'vellam-water', type: 'raster', source: 'vellam-water', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } },
+            current.getLayer('vellam-buildings') === undefined ? undefined : 'vellam-buildings',
+          );
+          const [x, y] = pixelOf(block, at);
+          const index = Math.min(SIZE - 1, Math.max(0, y)) * SIZE + Math.min(SIZE - 1, Math.max(0, x));
+          let lowest = Number.POSITIVE_INFINITY;
+          for (const height of block.heights) if (height < lowest) lowest = height;
+          onWaterRef.current?.({ lowest: Math.max(0, Math.floor(lowest)), here: heightAt(block, at), reachesHere: levels[index] ?? Number.POSITIVE_INFINITY, sources: sources.features });
+          drawWater();
+        };
+        // The water features come from the map's tiles, so wait until the camera has settled there.
+        current.once('idle', compute);
+      },
+      () => onWaterRef.current?.(undefined),
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threeD, focusKey, dark]);
+
+  useEffect(drawWater, [waterLevel]);
 
   return <div ref={container} className="flood-map" role="region" aria-label="Flood risk map" />;
 }

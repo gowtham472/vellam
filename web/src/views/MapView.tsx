@@ -3,7 +3,7 @@ import { formatHour } from '../../../engine/src/core/assess.ts';
 import type { Level, PlaceSummary, Point, Snapshot } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
-import { FloodMap, levelAt, REGIONS, type MapControl, type Region } from '../components/FloodMap.tsx';
+import { FloodMap, levelAt, REGIONS, type MapControl, type Region, type WaterInfo } from '../components/FloodMap.tsx';
 import { Finder } from '../components/Finder.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { locateThen, SEARCH_EVENT } from '../components/Shell.tsx';
@@ -59,14 +59,17 @@ function MiniTimeline({ timeline, frame }: { timeline: readonly Level[]; frame: 
  * picked, and the places at risk in a row along the bottom, most urgent first. With a
  * date it replays a past storm instead.
  */
-export function MapView({ date }: { date?: string }) {
+export function MapView({ date, start3d }: { date?: string; start3d?: Point }) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState<string>();
   const [region, setRegion] = useState<Region>('CHENNAI');
   const [regionNonce, setRegionNonce] = useState(0);
   const [frame, setFrame] = useState<number>();
   const [playing, setPlaying] = useState(false);
-  const [selection, setSelection] = useState<Selection>();
+  const [selection, setSelection] = useState<Selection | undefined>(() => (start3d === undefined ? undefined : { kind: 'point', point: start3d, label: 'This spot' }));
+  const [threeD, setThreeD] = useState(start3d !== undefined);
+  const [water, setWater] = useState<WaterInfo>();
+  const [waterLevel, setWaterLevel] = useState<number>();
   const [anchor, setAnchor] = useState<{ x: number; y: number }>();
   const [user, setUser] = useState<Point>();
   const [notice, setNotice] = useState<string>();
@@ -141,6 +144,7 @@ export function MapView({ date }: { date?: string }) {
   }, [places, frame]);
 
   const selectedPoint = selection === undefined ? undefined : selection.kind === 'place' ? selection.place.point : selection.point;
+  const focusPoint = selectedPoint ?? user;
 
   const focusPlace = (place: PlaceSummary) => {
     setSelection({ kind: 'place', place });
@@ -188,7 +192,17 @@ export function MapView({ date }: { date?: string }) {
         onReady={(created) => {
           map.current = created;
         }}
+        threeD={threeD}
+        {...(focusPoint === undefined ? {} : { focus: focusPoint })}
+        {...(waterLevel === undefined ? {} : { waterLevel })}
+        onWater={(info) => {
+          setWater(info);
+          // Start the slider where water first reaches the spot, or a little above the lowest ground.
+          setWaterLevel(info === undefined ? undefined : Number.isFinite(info.reachesHere) ? Math.ceil(info.reachesHere) : info.lowest + 2);
+        }}
       />
+
+      {threeD && <WaterRail water={water} level={waterLevel} onLevel={setWaterLevel} />}
 
       <div className="map-top">
         <button type="button" className="map-pill" onClick={() => setPanel('search')} aria-label="Search for a place">
@@ -202,6 +216,16 @@ export function MapView({ date }: { date?: string }) {
           </button>
           <button type="button" className="round-button round-float" onClick={locate} aria-label="Where am I" title="Where am I">
             <LocateIcon weight="bold" />
+          </button>
+          <button
+            type="button"
+            className={threeD ? 'round-button round-float round-active' : 'round-button round-float'}
+            onClick={() => setThreeD((on) => !on)}
+            aria-pressed={threeD}
+            aria-label={threeD ? 'Back to the flat map' : 'Show in 3D with water'}
+            title={threeD ? 'Flat map' : '3D with water'}
+          >
+            <CubeIcon weight="bold" />
           </button>
           <button type="button" className="round-button round-float" onClick={() => setPanel('layers')} aria-label="Time and layers" title="Time and layers">
             <FilterIcon weight="bold" />
@@ -238,6 +262,8 @@ export function MapView({ date }: { date?: string }) {
           frame={frame}
           anchor={anchor}
           {...(date === undefined ? {} : { date })}
+          threeD={threeD}
+          onThreeD={() => setThreeD(true)}
           onClose={() => setSelection(undefined)}
         />
       )}
@@ -388,7 +414,28 @@ const LEGEND: Record<Level, string> = {
 };
 
 /** The card that points at the place picked, like a speech bubble from its pin. */
-function PlaceCard({ selection, frame, anchor, date, onClose }: { selection: Selection; frame: number | undefined; anchor: { x: number; y: number }; date?: string; onClose: () => void }) {
+function PlaceCard({
+  selection,
+  frame,
+  anchor,
+  date,
+  threeD,
+  onThreeD,
+  onClose,
+}: {
+  selection: Selection;
+  frame: number | undefined;
+  anchor: { x: number; y: number };
+  date?: string;
+  threeD: boolean;
+  onThreeD: () => void;
+  onClose: () => void;
+}) {
+  const threeDButton = threeD ? null : (
+    <button type="button" className="button button-outline" onClick={onThreeD}>
+      <CubeIcon weight="bold" /> 3D street
+    </button>
+  );
   const point = selection.kind === 'place' ? selection.place.point : selection.point;
   // Above its pin like a speech bubble; below it when the pin is near the top of the screen.
   const width = Math.min(340, window.innerWidth - 32);
@@ -416,9 +463,7 @@ function PlaceCard({ selection, frame, anchor, date, onClose }: { selection: Sel
           </button>
         </div>
         <div className="place-card-actions">
-          <a className="button button-outline" href={`#/3d/${point.lat.toFixed(5)},${point.lon.toFixed(5)}${date === undefined ? '' : `/${date}`}`}>
-            <CubeIcon weight="bold" /> 3D street
-          </a>
+          {threeDButton}
           <a className="button button-solid" href={placeLink(point.lat, point.lon, date)}>
             Check this spot <ArrowRightIcon weight="bold" />
           </a>
@@ -453,14 +498,51 @@ function PlaceCard({ selection, frame, anchor, date, onClose }: { selection: Sel
       </div>
       <MiniTimeline timeline={place.timeline} frame={frame} />
       <div className="place-card-actions">
-        <a className="button button-outline" href={`#/3d/${place.point.lat.toFixed(5)},${place.point.lon.toFixed(5)}${date === undefined ? '' : `/${date}`}`}>
-          <CubeIcon weight="bold" /> 3D street
-        </a>
+        {threeDButton}
         <a className="button button-solid" href={placeLink(place.point.lat, place.point.lon, date)}>
           Full outlook <ArrowRightIcon weight="bold" />
         </a>
       </div>
       <span className="place-card-tip" style={tip} />
     </div>
+  );
+}
+
+/**
+ * The water level for the 3D view: a vertical slider on the right edge, in metres above
+ * sea level. Raising it floods, from mapped rivers, lakes and the sea, every low cell those
+ * waters can reach without crossing higher ground.
+ */
+function WaterRail({ water, level, onLevel }: { water: WaterInfo | undefined; level: number | undefined; onLevel: (value: number) => void }) {
+  if (water === undefined || level === undefined) {
+    return (
+      <aside className="water-rail water-rail-loading" aria-live="polite">
+        <span>Reading the ground…</span>
+      </aside>
+    );
+  }
+  const min = water.lowest;
+  const max = water.lowest + 25;
+  const depth = level - water.here;
+  return (
+    <aside className="water-rail" aria-label="Water level">
+      <strong className="water-rail-value">{level.toFixed(1)} m</strong>
+      <input
+        type="range"
+        className="water-rail-input"
+        min={min}
+        max={max}
+        step={0.5}
+        value={level}
+        onChange={(event) => onLevel(Number(event.target.value))}
+        aria-label="Water level, metres above sea level"
+        aria-valuetext={`${level.toFixed(1)} metres above sea level`}
+      />
+      <span className="water-rail-scale">{min} m</span>
+      <p className="water-rail-note">
+        {Number.isFinite(water.reachesHere) ? `Water first reaches this spot at ${water.reachesHere.toFixed(1)} m.` : 'No mapped water reaches this spot in this range.'}
+        {depth > 0 ? ` About ${depth.toFixed(1)} m deep here.` : ' Dry here.'}
+      </p>
+    </aside>
   );
 }

@@ -262,7 +262,7 @@ export function SosView() {
       <NotchCard
         mood="alert"
         tone="red"
-        mascotSize={150}
+        mascotSize={108}
         className="sos-notch"
         action={
           <>

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Level, PlaceSummary } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
-import { Mascot, type Mood } from '../components/Mascot.tsx';
+import { Mascot, type Mood, type Tone } from '../components/Mascot.tsx';
 import { NotchCard } from '../components/NotchCard.tsx';
 import { PublicNav, SHORTCUTS, ShortcutsSheet, SiteFooter, type ChromeProps } from '../components/Shell.tsx';
 import {
@@ -30,6 +30,9 @@ import {
   type Icon,
 } from '../icons.tsx';
 import { LEVEL } from '../level.ts';
+
+/** Each role's mascot takes the colour of the role's heading. */
+const ROLE_TONE: Record<string, Tone> = { blue: 'blue', red: 'red', violet: 'violet', navy: 'ink' };
 
 const RANK: Record<Level, number> = { LOW: 0, WATCH: 1, HIGH: 2, SEVERE: 3 };
 
@@ -352,8 +355,8 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
               <NotchCard
                 key={role.title}
                 mood={role.mood}
-                tone={role.tone === 'red' ? 'red' : 'blue'}
-                mascotSize={118}
+                tone={ROLE_TONE[role.tone] ?? 'blue'}
+                mascotSize={96}
                 className={`role-notch tone-${role.tone}`}
                 action={
                   <a className="button button-solid role-cta" href={role.href}>

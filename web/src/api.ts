@@ -1,11 +1,12 @@
 import type { CheckInCreated } from '../../engine/src/features/checkins.ts';
 import type { PlaceView, TrackRecordResult } from '../../engine/src/api/service.ts';
 import type { WardView } from '../../engine/src/features/ward.ts';
-import type { SosFacts, SosForRescuer, SosQueue, SosStatus } from '../../engine/src/core/triage.ts';
+import type { SosFacts, SosForRescuer, SosQueue, SosStatus, TeamAssignment } from '../../engine/src/core/triage.ts';
+import type { DispatchGroup } from '../../engine/src/core/dispatch.ts';
 import type { ReservoirReport } from '../../engine/src/core/reservoirs.ts';
 import type { GatewayList, Point, Snapshot, WaterDepth, WaterReport } from '../../engine/src/core/types.ts';
 
-const BASE = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
+export const BASE = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
 
 /** What the sender's phone learns about its own request. */
 export interface SosReceipt {
@@ -99,6 +100,19 @@ export const api = {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-ward-key': key },
       body: JSON.stringify(note === undefined || note.trim() === '' ? { status } : { status, note }),
+    }),
+  /** Open requests grouped into one job per team, most urgent first. */
+  sosGroups: (key: string, radiusMetres?: number, capacity?: number) =>
+    request<{ groups: DispatchGroup[]; requests: SosForRescuer[] }>(
+      `/sos/groups?${new URLSearchParams({ ...(radiusMetres === undefined ? {} : { radius: String(radiusMetres) }), ...(capacity === undefined ? {} : { capacity: String(capacity) }) }).toString()}`,
+      { headers: { 'x-ward-key': key } },
+    ),
+  /** Sends a named team to requests; the answer carries the token for the team's link. */
+  assignTeam: (ids: readonly string[], team: string, key: string) =>
+    request<{ team: TeamAssignment; requests: SosForRescuer[] }>('/sos/assign', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-ward-key': key },
+      body: JSON.stringify({ ids, team }),
     }),
   /** LoRa mesh gateways and whether each is reporting. */
   gateways: (key: string) => request<GatewayList>('/mesh/gateways', { headers: { 'x-ward-key': key } }),
