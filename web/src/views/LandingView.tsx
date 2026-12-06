@@ -3,10 +3,11 @@ import type { Level, PlaceSummary } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
 import { Mascot, type Mood } from '../components/Mascot.tsx';
+import { NotchCard } from '../components/NotchCard.tsx';
 import { PublicNav, SHORTCUTS, ShortcutsSheet, SiteFooter, type ChromeProps } from '../components/Shell.tsx';
 import {
   ArrowRightIcon,
-  ArrowUpRightIcon,
+  CheckCircleIcon,
   BroadcastIcon,
   ChatTextIcon,
   ClockCounterClockwiseIcon,
@@ -32,25 +33,96 @@ import { LEVEL } from '../level.ts';
 
 const RANK: Record<Level, number> = { LOW: 0, WATCH: 1, HIGH: 2, SEVERE: 3 };
 
-interface Feature {
-  readonly icon: Icon;
+interface Phase {
+  readonly id: string;
+  readonly step: string;
   readonly title: string;
-  readonly body: string;
   readonly tone: string;
-  readonly wide?: boolean;
+  readonly mood: Mood;
+  readonly items: readonly { icon: Icon; title: string; body: string }[];
 }
 
-const FEATURES: readonly Feature[] = [
-  { icon: CloudRainIcon, tone: 'blue', wide: true, title: '48 hours, street by street', body: 'LOW, WATCH, HIGH or SEVERE in six-hour windows from rain, terrain, the 2015 flood record, reservoirs and the tide. Every level shows its evidence.' },
-  { icon: MapTrifoldIcon, tone: 'cyan', title: 'A live city map', body: 'Every locality as a coloured pin, the most urgent first, with the next 48 hours played through.' },
-  { icon: CubeIcon, tone: 'violet', title: 'Your street in 3D', body: 'Real ground heights and buildings, so you can see where water collects and where higher ground is.' },
-  { icon: LifebuoyIcon, tone: 'red', wide: true, title: 'SOS that gets through', body: 'Facts in, priority out. By app, by SMS, or by LoRa radio when there is no phone network at all, and the rescue team’s reply comes back the same way.' },
-  { icon: DropIcon, tone: 'blue', title: 'Neighbours’ reports', body: 'How deep the water is where people stand. Two reports that agree raise the level for the street.' },
-  { icon: HandHeartIcon, tone: 'violet', title: 'Check-ins', body: 'A volunteer is asked to check on an elderly or sick person when their street is at risk, with a backup if nobody answers.' },
-  { icon: DashboardIcon, tone: 'cyan', title: 'Responder console', body: 'Rescue requests by priority, gateway health, report clusters and which drains to clear first.' },
-  { icon: ClockCounterClockwiseIcon, tone: 'green', title: 'Storm replays', body: 'Cyclone Michaung, December 2015 and three more, replayed through the same rules.' },
-  { icon: TranslateIcon, tone: 'blue', title: '13 languages', body: 'Tamil, Hindi, Telugu, Bengali and nine more, with Urdu right to left.' },
+/** The features, told as a storm unfolds: what Vellam does before the rain, during the flood and after. */
+const PHASES: readonly Phase[] = [
+  {
+    id: 'before',
+    step: '48 hours out',
+    title: 'Before the rain',
+    tone: 'blue',
+    mood: 'watch',
+    items: [
+      { icon: CloudRainIcon, title: 'Street-level outlook', body: 'LOW to SEVERE in six-hour windows, with every reason shown.' },
+      { icon: MapTrifoldIcon, title: 'Live city map', body: 'Every locality as a pin, most urgent first.' },
+      { icon: CubeIcon, title: 'Your street in 3D', body: 'Where water can reach, and higher ground for your car.' },
+      { icon: HandHeartIcon, title: 'Check-ins', body: 'A volunteer is asked to check on someone vulnerable.' },
+    ],
+  },
+  {
+    id: 'during',
+    step: 'Water rising',
+    title: 'During the flood',
+    tone: 'red',
+    mood: 'alert',
+    items: [
+      { icon: LifebuoyIcon, title: 'SOS that gets through', body: 'By app, SMS, or LoRa radio with no network at all.' },
+      { icon: DropIcon, title: 'Neighbours’ reports', body: 'Depth where people stand; two that agree raise the level.' },
+      { icon: DashboardIcon, title: 'Responder console', body: 'One rescue queue by priority, whatever channel it came by.' },
+      { icon: BroadcastIcon, title: 'Status back to the radio', body: '“Team on the way” reaches someone with no signal.' },
+    ],
+  },
+  {
+    id: 'after',
+    step: 'Water gone',
+    title: 'After, and to learn',
+    tone: 'green',
+    mood: 'happy',
+    items: [
+      { icon: ClockCounterClockwiseIcon, title: 'Storm replays', body: 'Michaung 2023 and four more through the same rules.' },
+      { icon: ScalesIcon, title: 'Every decision recorded', body: 'Rain model, data cell and each rule, on every answer.' },
+      { icon: TranslateIcon, title: '13 languages', body: 'Tamil, Hindi, Telugu and ten more.' },
+      { icon: FirstAidKitIcon, title: 'Prepare', body: 'What to do at each level, before you need it.' },
+    ],
+  },
 ];
+
+/** A small piece of the product inside each phase, so the features show rather than tell. */
+function PhaseWidget({ id }: { id: string }) {
+  if (id === 'before') {
+    const levels: Level[] = ['LOW', 'WATCH', 'WATCH', 'HIGH', 'SEVERE', 'SEVERE', 'HIGH', 'WATCH'];
+    return (
+      <div className="phase-widget" aria-hidden="true">
+        <span className="phase-widget-label">Velachery · next 48 h</span>
+        <div className="phase-bars">
+          {levels.map((level, index) => (
+            <i key={index} style={{ background: LEVEL[level].colour, height: `${String(30 + RANK[level] * 22)}%` }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (id === 'during') {
+    return (
+      <div className="phase-widget" aria-hidden="true">
+        <span className="phase-widget-label">Rescue queue</span>
+        <div className="phase-sos">
+          <b>P1</b>
+          <span>Waist deep · 4 people · water rising</span>
+        </div>
+        <div className="phase-sos phase-sos-ok">
+          <LifebuoyIcon weight="bold" />
+          <span>Team on the way · boat 2, 15 min</span>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="phase-widget" aria-hidden="true">
+      <span className="phase-widget-label">Replay · Cyclone Michaung</span>
+      <strong className="phase-stat">16 of 17</strong>
+      <span className="phase-widget-label">documented flooded localities rated HIGH or SEVERE</span>
+    </div>
+  );
+}
 
 interface Role {
   readonly icon: Icon;
@@ -186,7 +258,7 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
         <div className="hero-art" aria-hidden="true">
           <div className="hero-rain" />
           <div className="hero-mascot">
-            <Mascot mood="happy" size={560} interactive />
+            <Mascot mood="happy" size={360} interactive />
           </div>
           <FloatChip className="chip-a">
             {top === undefined ? (
@@ -235,20 +307,34 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
           <h2>Before the rain, during the flood, and after</h2>
           <p>One app for the whole storm: what is coming to your street, what to do about it, and how to get help.</p>
         </div>
-        <div className="feature-grid">
-          {FEATURES.map((feature) => {
-            const FeatureIcon = feature.icon;
-            return (
-              <article key={feature.title} className={['feature', `tone-${feature.tone}`, feature.wide === true ? 'feature-wide' : ''].join(' ').trim()}>
-                <span className="feature-icon">
-                  <FeatureIcon weight="bold" size={24} />
-                </span>
-                <h3>{feature.title}</h3>
-                <p>{feature.body}</p>
-              </article>
-            );
-          })}
-        </div>
+        <ol className="phases">
+          {PHASES.map((phase) => (
+            <li key={phase.id} className={`phase tone-${phase.tone}`}>
+              <div className="phase-head">
+                <span className="phase-step">{phase.step}</span>
+                <h3>{phase.title}</h3>
+                <Mascot mood={phase.mood} tone={phase.tone === 'red' ? 'red' : 'blue'} size={84} />
+              </div>
+              <ul className="phase-items">
+                {phase.items.map((item) => {
+                  const ItemIcon = item.icon;
+                  return (
+                    <li key={item.title}>
+                      <span className="feature-icon">
+                        <ItemIcon weight="bold" size={20} />
+                      </span>
+                      <div>
+                        <strong>{item.title}</strong>
+                        <p>{item.body}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <PhaseWidget id={phase.id} />
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="landing-section landing-tint" id="roles">
@@ -263,23 +349,35 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
           {ROLES.map((role) => {
             const RoleIcon = role.icon;
             return (
-              <a key={role.title} className={`role-card tone-${role.tone}`} href={role.href}>
-                <span className="role-card-art">
-                  <Mascot mood={role.mood} size={88} />
-                </span>
-                <span className="role-card-title">
-                  <RoleIcon weight="bold" /> {role.title}
-                </span>
-                <span className="muted">{role.who}</span>
-                <ul>
+              <NotchCard
+                key={role.title}
+                mood={role.mood}
+                tone={role.tone === 'red' ? 'red' : 'blue'}
+                mascotSize={118}
+                className={`role-notch tone-${role.tone}`}
+                action={
+                  <a className="button button-solid role-cta" href={role.href}>
+                    {role.cta} <ArrowRightIcon weight="bold" />
+                  </a>
+                }
+              >
+                <div className="role-head">
+                  <span className="feature-icon">
+                    <RoleIcon weight="bold" size={22} />
+                  </span>
+                  <div>
+                    <h3>{role.title}</h3>
+                    <span className="muted">{role.who}</span>
+                  </div>
+                </div>
+                <ul className="role-does">
                   {role.does.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}>
+                      <CheckCircleIcon weight="bold" /> {item}
+                    </li>
                   ))}
                 </ul>
-                <span className="role-card-cta">
-                  {role.cta} <ArrowUpRightIcon weight="bold" />
-                </span>
-              </a>
+              </NotchCard>
             );
           })}
         </div>

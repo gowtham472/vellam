@@ -141,6 +141,7 @@ const TITLES: Partial<Record<Route['view'], string>> = {
   volunteer: 'Volunteer',
   sos: 'Emergency',
   place: 'Your street',
+  terrain: 'Street in 3D',
 };
 
 export function App() {
@@ -224,9 +225,9 @@ export function App() {
           </BareShell>
         );
       default: {
-        const immersive = route.view === 'map' || route.view === 'terrain';
+        const immersive = route.view === 'map';
         return (
-          <AppShell {...chrome} section={sectionOf(route)} immersive={immersive} wide={route.view === 'place'} title={TITLES[route.view] ?? ''}>
+          <AppShell {...chrome} section={sectionOf(route)} immersive={immersive} wide={route.view === 'place' || route.view === 'terrain'} title={TITLES[route.view] ?? ''}>
             {route.view === 'map' && (
               <Suspense fallback={<p className="loading">Loading the map…</p>}>
                 <MapView key={route.date ?? 'live'} {...(route.date === undefined ? {} : { date: route.date })} />

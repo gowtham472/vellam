@@ -49,25 +49,35 @@ function spiral(cx: number, cy: number, r: number, turns = 2.4): string {
   return `M${points.join(' L')}`;
 }
 
-function Eye({ x1, y1, x2, y2, w = 46 }: { x1: number; y1: number; x2: number; y2: number; w?: number }) {
-  return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff" strokeWidth={w} strokeLinecap="round" />;
+/** Body colours: blue for the app, red for emergencies, white on a coloured background. */
+export type Tone = 'blue' | 'red' | 'white';
+
+const TONES: Record<Tone, { body: readonly [string, string, string]; glass: string; eye: string }> = {
+  blue: { body: ['#0B5BBA', '#2581EE', '#00ACFF'], glass: '#88ECFC', eye: '#fff' },
+  red: { body: ['#8E0B1F', '#D81E3A', '#FF5D78'], glass: '#FFC2CD', eye: '#fff' },
+  white: { body: ['#DCE6F7', '#F4F7FD', '#FFFFFF'], glass: '#FFFFFF', eye: '#14305E' },
+};
+
+function Eye({ x1, y1, x2, y2, w = 46, c }: { x1: number; y1: number; x2: number; y2: number; w?: number; c: string }) {
+  return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={w} strokeLinecap="round" />;
 }
 
-function FaceArt({ face }: { face: Face }) {
+/** The face; `eyeColour` is white on a coloured body and dark on a white one. */
+function FaceArt({ face, eyeColour }: { face: Face; eyeColour: string }) {
   switch (face) {
     case 'happy':
       return (
         <g className="mascot-blink">
-          <Eye x1={300} y1={205} x2={262} y2={350} />
-          <Eye x1={410} y1={205} x2={372} y2={350} />
+          <Eye x1={300} y1={205} x2={262} y2={350} c={eyeColour} />
+          <Eye x1={410} y1={205} x2={372} y2={350} c={eyeColour} />
         </g>
       );
     case 'glance':
       return (
         <g className="mascot-look">
           <g className="mascot-blink">
-            <Eye x1={455} y1={205} x2={490} y2={325} w={36} />
-            <Eye x1={530} y1={205} x2={565} y2={325} w={36} />
+            <Eye x1={455} y1={205} x2={490} y2={325} w={36} c={eyeColour} />
+            <Eye x1={530} y1={205} x2={565} y2={325} w={36} c={eyeColour} />
           </g>
         </g>
       );
@@ -75,38 +85,38 @@ function FaceArt({ face }: { face: Face }) {
       return (
         <g className="mascot-lookup">
           <g className="mascot-blink">
-            <Eye x1={395} y1={180} x2={395} y2={270} w={36} />
-            <Eye x1={470} y1={180} x2={470} y2={270} w={36} />
+            <Eye x1={395} y1={180} x2={395} y2={270} w={36} c={eyeColour} />
+            <Eye x1={470} y1={180} x2={470} y2={270} w={36} c={eyeColour} />
           </g>
         </g>
       );
     case 'shy':
       return (
         <g className="mascot-blink">
-          <Eye x1={245} y1={465} x2={245} y2={515} w={30} />
-          <Eye x1={305} y1={465} x2={305} y2={515} w={30} />
+          <Eye x1={245} y1={465} x2={245} y2={515} w={30} c={eyeColour} />
+          <Eye x1={305} y1={465} x2={305} y2={515} w={30} c={eyeColour} />
         </g>
       );
     case 'resting':
       return (
         <g className="mascot-blink">
-          <circle cx={300} cy={430} r={22} fill="#fff" />
-          <circle cx={372} cy={430} r={22} fill="#fff" />
+          <circle cx={300} cy={430} r={22} fill={eyeColour} />
+          <circle cx={372} cy={430} r={22} fill={eyeColour} />
         </g>
       );
     case 'surprised':
       return (
         <g className="mascot-blink">
-          <Eye x1={345} y1={285} x2={345} y2={410} w={40} />
-          <Eye x1={420} y1={285} x2={420} y2={410} w={40} />
+          <Eye x1={345} y1={285} x2={345} y2={410} w={40} c={eyeColour} />
+          <Eye x1={420} y1={285} x2={420} y2={410} w={40} c={eyeColour} />
         </g>
       );
     case 'mail':
       return (
         <>
           <g className="mascot-blink">
-            <Eye x1={340} y1={235} x2={340} y2={325} w={34} />
-            <Eye x1={415} y1={235} x2={415} y2={325} w={34} />
+            <Eye x1={340} y1={235} x2={340} y2={325} w={34} c={eyeColour} />
+            <Eye x1={415} y1={235} x2={415} y2={325} w={34} c={eyeColour} />
           </g>
           <g className="mascot-wobble">
             <rect x={215} y={385} width={320} height={185} rx={22} fill="#A9DEFF" />
@@ -116,7 +126,7 @@ function FaceArt({ face }: { face: Face }) {
       );
     case 'code':
       return (
-        <g className="mascot-type" fill="none" stroke="#fff" strokeWidth={34} strokeLinecap="round" strokeLinejoin="round">
+        <g className="mascot-type" fill="none" stroke={eyeColour} strokeWidth={34} strokeLinecap="round" strokeLinejoin="round">
           <path d="M330 265 L268 330 L330 395" />
           <path d="M452 248 L392 412" />
           <path d="M512 265 L574 330 L512 395" />
@@ -124,14 +134,14 @@ function FaceArt({ face }: { face: Face }) {
       );
     case 'dizzy':
       return (
-        <g fill="none" stroke="#fff" strokeWidth={17} strokeLinecap="round">
+        <g fill="none" stroke={eyeColour} strokeWidth={17} strokeLinecap="round">
           <path className="mascot-spin" d={spiral(300, 335, 52)} />
           <path className="mascot-spin rev" d={spiral(440, 355, 58)} />
         </g>
       );
     case 'overwhelmed':
       return (
-        <g fill="none" stroke="#fff" strokeWidth={16} strokeLinecap="round">
+        <g fill="none" stroke={eyeColour} strokeWidth={16} strokeLinecap="round">
           <path className="mascot-spin" d={spiral(255, 390, 44)} />
           <path className="mascot-spin rev" d={spiral(375, 430, 54)} />
         </g>
@@ -139,8 +149,8 @@ function FaceArt({ face }: { face: Face }) {
     default:
       return (
         <g className="mascot-blink">
-          <Eye x1={279} y1={236} x2={243} y2={390} />
-          <Eye x1={388} y1={236} x2={352} y2={390} />
+          <Eye x1={279} y1={236} x2={243} y2={390} c={eyeColour} />
+          <Eye x1={388} y1={236} x2={352} y2={390} c={eyeColour} />
         </g>
       );
   }
@@ -159,10 +169,12 @@ interface Props {
   readonly size?: number;
   /** Float, and follow the pointer with the eyes and a lean. Meant for the one large mascot on a page. */
   readonly interactive?: boolean;
+  readonly tone?: Tone;
   readonly className?: string;
 }
 
-export function Mascot({ mood, size = 96, interactive = false, className }: Props) {
+export function Mascot({ mood, size = 96, interactive = false, tone = 'blue', className }: Props) {
+  const colours = TONES[tone];
   const id = useId().replace(/:/g, '');
   const face = FACE[mood];
   const svg = useRef<SVGSVGElement>(null);
@@ -216,12 +228,12 @@ export function Mascot({ mood, size = 96, interactive = false, className }: Prop
     >
       <defs>
         <linearGradient id={`b${id}`} x1="422" y1="0" x2="422" y2="737" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#0B5BBA" />
-          <stop offset="0.47" stopColor="#2581EE" />
-          <stop offset="1" stopColor="#00ACFF" />
+          <stop stopColor={colours.body[0]} />
+          <stop offset="0.47" stopColor={colours.body[1]} />
+          <stop offset="1" stopColor={colours.body[2]} />
         </linearGradient>
         <linearGradient id={`g${id}`} x1="365" y1="93" x2="365" y2="595" gradientUnits="userSpaceOnUse">
-          <stop offset="0.1" stopColor="#88ECFC" />
+          <stop offset="0.1" stopColor={colours.glass} />
           <stop offset="0.53" stopColor="#00DCFF" stopOpacity="0.3" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
@@ -241,7 +253,7 @@ export function Mascot({ mood, size = 96, interactive = false, className }: Prop
             </g>
           </g>
           <g ref={eyes} className="mascot-track">
-            <FaceArt face={face} />
+            <FaceArt face={face} eyeColour={colours.eye} />
           </g>
         </g>
       </g>

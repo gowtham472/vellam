@@ -3,7 +3,7 @@ import { formatSosCode } from '../../../engine/src/core/sos-code.ts';
 import { PRIORITY_LABEL, SOS_DEPTHS, triage, type Priority, type SosDepth, type SosFacts } from '../../../engine/src/core/triage.ts';
 import type { Point } from '../../../engine/src/core/types.ts';
 import { api, UnreachableError, type SosReceipt } from '../api.ts';
-import { Mascot } from '../components/Mascot.tsx';
+import { NotchCard } from '../components/NotchCard.tsx';
 import { locateThen } from '../components/Shell.tsx';
 import {
   ArrowClockwiseIcon,
@@ -246,24 +246,40 @@ export function SosView() {
 
   const last = saved.find((entry) => entry.id === lastId);
   const set = (patch: Partial<SosFacts>) => setFacts((current) => ({ ...current, ...patch }));
+  /**
+   * Children, elderly and disabled people are people too: adding one raises the head count to
+   * at least them plus the sender, so nobody has to count twice. A sender who is one of them
+   * can lower it by one; it cannot go below the people listed.
+   */
+  const setGroup = (patch: Partial<Pick<SosFacts, 'children' | 'elderly' | 'disabled'>>) =>
+    setFacts((current) => {
+      const next = { ...current, ...patch };
+      return { ...next, people: Math.max(next.people, next.children + next.elderly + next.disabled + 1) };
+    });
 
   return (
     <div className="sos-page">
-      <section className="sos-hero">
-        <Mascot mood="alert" size={84} />
-        <div>
+      <NotchCard
+        mood="alert"
+        tone="red"
+        mascotSize={150}
+        className="sos-notch"
+        action={
+          <>
+            <a className="button button-call" href="tel:112">
+              <PhoneCallIcon weight="bold" /> Call 112
+            </a>
+            <a className="sos-secondary" href="tel:1070">
+              or 1070, the state control room
+            </a>
+          </>
+        }
+      >
+        <div className="sos-notch-copy">
           <h1>Need rescue now?</h1>
-          <p>If you can make a call, call 112 first. Then send this, so rescue teams see where you are and who is with you.</p>
+          <p>If you can make a call, call 112 first. Then send the form below, so rescue teams see where you are and who is with you.</p>
         </div>
-        <div className="sos-calls">
-          <a className="button button-call" href="tel:112">
-            <PhoneCallIcon weight="bold" /> Call 112
-          </a>
-          <a className="button button-hero-outline" href="tel:1070">
-            1070 control room
-          </a>
-        </div>
-      </section>
+      </NotchCard>
 
       <section className="card sos-location">
         <LocateIcon weight="bold" size={22} />
@@ -294,9 +310,9 @@ export function SosView() {
         <h2>Who is with you?</h2>
         <div className="counter-grid">
           <Counter label="People, including you" value={facts.people} min={1} max={200} onChange={(people) => set({ people })} />
-          <Counter label="Children" value={facts.children} min={0} max={200} onChange={(children) => set({ children })} />
-          <Counter label="Elderly" value={facts.elderly} min={0} max={200} onChange={(elderly) => set({ elderly })} />
-          <Counter label="Disabled or bedridden" value={facts.disabled} min={0} max={200} onChange={(disabled) => set({ disabled })} />
+          <Counter label="Children" value={facts.children} min={0} max={200} onChange={(children) => setGroup({ children })} />
+          <Counter label="Elderly" value={facts.elderly} min={0} max={200} onChange={(elderly) => setGroup({ elderly })} />
+          <Counter label="Disabled or bedridden" value={facts.disabled} min={0} max={200} onChange={(disabled) => setGroup({ disabled })} />
         </div>
 
         <h2>Right now</h2>

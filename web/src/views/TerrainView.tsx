@@ -1,6 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ArrowLeftIcon, CarProfileIcon, MountainsIcon, NavigationArrowIcon, WavesIcon } from '../icons.tsx';
-import { addProtocol, Map as GlMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type RasterTileSource } from 'maplibre-gl';
+import { Map as GlMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type ImageSource } from 'maplibre-gl';
+import { reachLevels, shareFlooded } from '../../../engine/src/core/inundation.ts';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import type { PlaceView as PlaceData } from '../../../engine/src/api/service.ts';
@@ -118,58 +119,75 @@ function heightAt(ground: Ground, point: Point): number {
   return ground.heights[Math.min(SIZE - 1, Math.max(0, y)) * SIZE + Math.min(SIZE - 1, Math.max(0, x))] ?? 0;
 }
 
-/** The share of the block that lies at or below `level`. */
-function shareBelow(ground: Ground, level: number | undefined): number {
-  if (level === undefined) return 0;
-  let covered = 0;
-  for (const height of ground.heights) if (height <= level) covered += 1;
-  return covered / ground.heights.length;
-}
-
-const WATER_SCHEME = 'vellamwater';
+/** Ground at or below this, in metres, is the sea or an estuary and is a source of water. */
+const SEA_METRES = 0.5;
+const CLEAR_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 /**
- * Draws the water as map tiles, made in the browser. A request for
- * `vellamwater://<level>/<z>/<x>/<y>` loads the height tile for that square and returns a
- * picture with every pixel at or below the level painted blue. Being ordinary tiles, the
- * map drapes them over the terrain and asks for more as the visitor pans, which a single
- * picture laid over the map would not do.
+ * Cells of the block that hold water: rivers, lakes, canals and drains as the map's own vector
+ * tiles have them, and the sea. Flooding spreads from these and from nowhere else.
  */
-function registerWaterTiles(): void {
-  addProtocol(WATER_SCHEME, async (request) => {
-    const [level = '0', z = '0', x = '0', y = '0'] = request.url.slice(`${WATER_SCHEME}://`.length).split('/');
-    const response = await fetch(TERRAIN_TILES.replace('{z}', z).replace('{x}', x).replace('{y}', y));
-    const canvas = document.createElement('canvas');
-    canvas.width = TILE_SIZE;
-    canvas.height = TILE_SIZE;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!response.ok || context === null) throw new Error('The height tile could not be read');
-    context.drawImage(await createImageBitmap(await response.blob()), 0, 0);
-    const image = context.getImageData(0, 0, TILE_SIZE, TILE_SIZE);
-    const pixels = image.data;
-    const water = Number(level);
-    for (let i = 0; i < pixels.length; i += 4) {
-      // Terrarium encoding: height in metres is red * 256 + green + blue / 256, less 32768.
-      const depth = water - ((pixels[i] ?? 0) * 256 + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0) / 256 - 32768);
-      pixels[i] = 28;
-      pixels[i + 1] = 110;
-      pixels[i + 2] = 214;
-      // Deeper water is drawn more solid, up to three metres. Dry ground is left clear.
-      pixels[i + 3] = depth < 0 ? 0 : 120 + Math.min(1, depth / 3) * 110;
-    }
-    context.putImageData(image, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, 'image/png');
+function waterSources(map: GlMap, ground: Ground): { mask: Uint8Array; features: number } {
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const mask = new Uint8Array(SIZE * SIZE);
+  if (context === null) return { mask, features: 0 };
+  context.fillStyle = '#000';
+  context.strokeStyle = '#000';
+  context.lineWidth = 3;
+  const trace = (ring: readonly (readonly number[])[]) => {
+    ring.forEach(([lon = 0, lat = 0], index) => {
+      const [x, y] = pixelOf(ground, { lat, lon });
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
     });
-    if (blob === null) throw new Error('The water tile could not be drawn');
-    return { data: await blob.arrayBuffer() };
-  });
+  };
+  let features = 0;
+  for (const feature of map.querySourceFeatures('openmaptiles', { sourceLayer: 'water' })) {
+    const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.type === 'MultiPolygon' ? feature.geometry.coordinates : [];
+    for (const polygon of polygons) {
+      context.beginPath();
+      for (const ring of polygon) trace(ring);
+      context.fill('evenodd');
+      features += 1;
+    }
+  }
+  for (const feature of map.querySourceFeatures('openmaptiles', { sourceLayer: 'waterway' })) {
+    const lines = feature.geometry.type === 'LineString' ? [feature.geometry.coordinates] : feature.geometry.type === 'MultiLineString' ? feature.geometry.coordinates : [];
+    for (const line of lines) {
+      context.beginPath();
+      trace(line);
+      context.stroke();
+      features += 1;
+    }
+  }
+  const pixels = context.getImageData(0, 0, SIZE, SIZE).data;
+  for (let i = 0; i < mask.length; i += 1) {
+    if ((pixels[i * 4 + 3] ?? 0) > 0 || (ground.heights[i] ?? 1) <= SEA_METRES) mask[i] = 1;
+  }
+  return { mask, features };
 }
 
-registerWaterTiles();
-
-function waterTiles(level: number): string[] {
-  return [`${WATER_SCHEME}://${level.toFixed(1)}/{z}/{x}/{y}`];
+/** The water at `level` as a picture: blue where water can reach, deeper drawn more solid. */
+function waterImage(ground: Ground, reach: Float32Array, level: number): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const context = canvas.getContext('2d');
+  if (context === null) return CLEAR_PIXEL;
+  const image = context.createImageData(SIZE, SIZE);
+  for (let i = 0; i < reach.length; i += 1) {
+    if ((reach[i] ?? Number.POSITIVE_INFINITY) > level) continue;
+    const depth = level - (ground.heights[i] ?? 0);
+    image.data[i * 4] = 28;
+    image.data[i * 4 + 1] = 110;
+    image.data[i * 4 + 2] = 214;
+    image.data[i * 4 + 3] = 110 + Math.min(1, Math.max(0, depth) / 3) * 120;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas.toDataURL('image/png');
 }
 
 /** Marks every pixel within `radius` pixels of one of the given points. */
@@ -238,6 +256,9 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
   const [error, setError] = useState<string>();
   /** Set once the map has its water layer, so a level chosen earlier is drawn then. */
   const [ready, setReady] = useState(false);
+  /** For each pixel, the lowest water level at which water from a river, lake or the sea reaches it. */
+  const [reach, setReach] = useState<Float32Array>();
+  const [sourceCount, setSourceCount] = useState(0);
 
   useEffect(() => {
     loadGround(point).then(setGround, (reason: unknown) => {
@@ -268,7 +289,16 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
       created.setTerrain({ source: 'vellam-ground', exaggeration: EXAGGERATION });
       const beneathBuildings = created.getLayer('building-3d') === undefined ? undefined : 'building-3d';
       // Height tiles stop at zoom 14 here, so the water is drawn at that detail and stretched closer in.
-      created.addSource('vellam-water', { type: 'raster', tiles: waterTiles(0), tileSize: TILE_SIZE, minzoom: 10, maxzoom: TILE_ZOOM });
+      created.addSource('vellam-water', {
+        type: 'image',
+        url: CLEAR_PIXEL,
+        coordinates: [
+          [ground.west, ground.north],
+          [ground.east, ground.north],
+          [ground.east, ground.south],
+          [ground.west, ground.south],
+        ],
+      });
       created.addLayer(
         { id: 'vellam-water', type: 'raster', source: 'vellam-water', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } },
         beneathBuildings,
@@ -279,7 +309,7 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
           id: 'vellam-flooded',
           type: 'circle',
           source: 'vellam-flooded',
-          paint: { 'circle-radius': 3.2, 'circle-color': '#1c5fd6', 'circle-opacity': 0.9, 'circle-stroke-width': 1, 'circle-stroke-color': '#ffffff' },
+          paint: { 'circle-radius': 2.2, 'circle-color': '#1c5fd6', 'circle-opacity': 0.55, 'circle-stroke-width': 0.6, 'circle-stroke-color': '#ffffff' },
         },
         beneathBuildings,
       );
@@ -302,6 +332,10 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
         // Roads come from the map's own tiles once they have loaded. Without them no spot
         // is suggested, since a high pixel off the road network is usually a roof.
         created.once('idle', () => {
+          // Water spreads from mapped water and the sea only: see engine/src/core/inundation.ts.
+          const sources = waterSources(created, ground);
+          setSourceCount(sources.features);
+          setReach(reachLevels(ground.heights, SIZE, SIZE, sources.mask));
           const roadPixels: [number, number][] = [];
           for (const feature of created.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation' })) {
             const lines = feature.geometry.type === 'LineString' ? [feature.geometry.coordinates] : feature.geometry.type === 'MultiLineString' ? feature.geometry.coordinates : [];
@@ -322,13 +356,15 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ground]);
 
-  // A new level means a new set of tiles; with the water off, the layer is simply hidden.
+  // A new level redraws the water picture: a comparison per pixel against its reach level.
   useEffect(() => {
     const target = map.current;
     if (target === null || !ready) return;
-    if (level !== undefined) (target.getSource('vellam-water') as RasterTileSource | undefined)?.setTiles(waterTiles(level));
-    target.setLayoutProperty('vellam-water', 'visibility', level === undefined ? 'none' : 'visible');
-  }, [level, ready]);
+    if (level !== undefined && reach !== undefined && ground !== undefined) {
+      (target.getSource('vellam-water') as ImageSource | undefined)?.updateImage({ url: waterImage(ground, reach, level) });
+    }
+    target.setLayoutProperty('vellam-water', 'visibility', level === undefined || reach === undefined ? 'none' : 'visible');
+  }, [level, ready, reach, ground]);
 
   // Markers for higher ground and for neighbours' reports.
   useEffect(() => {
@@ -352,6 +388,12 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
   }, [spots, reports, ready]);
 
   const here = ground === undefined ? undefined : heightAt(ground, point);
+  const homeIndex = ground === undefined ? -1 : (() => {
+    const [x, y] = pixelOf(ground, point);
+    return Math.min(SIZE - 1, Math.max(0, y)) * SIZE + Math.min(SIZE - 1, Math.max(0, x));
+  })();
+  /** The water level at which water from a river, lake or the sea first reaches this spot. */
+  const reachesHome = reach === undefined || homeIndex < 0 ? undefined : reach[homeIndex];
   const lowest = ground === undefined ? 0 : Math.floor(Math.max(0, ground.heights.reduce((min, h) => Math.min(min, h), Infinity)));
 
   return (
@@ -394,12 +436,20 @@ export function TerrainScene({ point, reports }: { point: Point; reports: readon
             setLevel(value <= lowest ? undefined : value);
           }}
         />
-        {level !== undefined && here !== undefined && (
+        {level !== undefined && here !== undefined && reach !== undefined && (
           <p className="terrain-readout">
-            {here > level
-              ? `${t('spotDry')} ${(here - level).toFixed(1)} m.`
-              : `${t('spotUnder')} ${(level - here).toFixed(1)} m.`}{' '}
-            {Math.round(shareBelow(ground ?? EMPTY, level) * 100)}% {t('shareUnder')}
+            {reachesHome === undefined || !Number.isFinite(reachesHome)
+              ? 'No mapped water connects to this spot within the view.'
+              : level >= reachesHome
+                ? `Water reaches this spot: about ${Math.max(0, level - here).toFixed(1)} m deep here.`
+                : `Dry here: water from the nearest river, lake or the sea has to rise to ${reachesHome.toFixed(1)} m to get here, ${(reachesHome - level).toFixed(1)} m more.`}{' '}
+            {Math.round(shareFlooded(reach, level) * 100)}% {t('shareUnder')}
+          </p>
+        )}
+        {reach !== undefined && (
+          <p className="muted terrain-method">
+            Water spreads only from {sourceCount} mapped rivers, lakes, canals and the sea, across ground lower than the level: a low spot sealed off by higher ground stays dry.
+            {reachesHome !== undefined && Number.isFinite(reachesHome) ? ` Water first reaches this spot at ${reachesHome.toFixed(1)} m.` : ''}
           </p>
         )}
         <p className="notice notice-warn">{t('waterCaveat')}</p>

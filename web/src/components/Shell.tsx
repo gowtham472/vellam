@@ -306,7 +306,7 @@ export function AppShell({ section, immersive, title, wide = false, children, ..
             <ArrowLeftIcon weight="bold" />
           </a>
           <div className="app-bar-title">
-            <Mascot mood={section === 'sos' ? 'alert' : 'happy'} size={30} />
+            <Mascot mood={section === 'sos' ? 'alert' : 'happy'} tone={section === 'sos' ? 'red' : 'blue'} size={30} />
             <strong>{title}</strong>
           </div>
           <div className="app-bar-actions">
@@ -319,7 +319,8 @@ export function AppShell({ section, immersive, title, wide = false, children, ..
         </header>
       )}
       <main className={immersive ? 'app-main app-main-full' : wide ? 'app-main page page-full' : 'app-main page'}>{children}</main>
-      <Dock section={section} onQuick={() => setQuick(true)} />
+      {/* The emergency screen keeps nothing that could pull someone away from asking for help. */}
+      {section !== 'sos' && <Dock section={section} onQuick={() => setQuick(true)} />}
       {quick && <QuickSheet onClose={() => setQuick(false)} />}
       {chrome.shortcutsOpen && <ShortcutsSheet onClose={() => chrome.onShortcuts(false)} />}
     </div>

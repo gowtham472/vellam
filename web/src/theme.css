@@ -1159,8 +1159,8 @@ svg.mascot {
 .hero-mascot {
   position: absolute;
   left: 50%;
-  bottom: -30%;
-  width: min(440px, 72vw);
+  bottom: -8%;
+  width: min(330px, 60vw);
   translate: -50% 0;
   filter: drop-shadow(0 30px 60px rgb(10 30 100 / 0.45)) saturate(1.08);
   animation: hero-rise 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
@@ -2960,4 +2960,363 @@ svg.mascot {
   background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.18));
   border: 1px solid rgb(255 255 255 / 0.35);
   backdrop-filter: blur(6px);
+}
+
+/* Notch card: the top edge dips to cradle the mascot; content on a grid; one action at the bottom. */
+.notch-card {
+  --notch-w: 250px;
+  --notch-h: 66px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  margin-top: 60px;
+  padding: calc(var(--notch-h) + 18px) 24px 24px;
+  color: var(--ink);
+}
+
+.notch-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 66'%3E%3Cpath d='M0 0H250C206 0 184 62 125 62C66 62 44 0 0 0Z'/%3E%3C/svg%3E") top center / var(--notch-w) var(--notch-h) no-repeat,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 66'%3E%3Cpath d='M0 0H250C206 0 184 62 125 62C66 62 44 0 0 0Z'/%3E%3C/svg%3E") top center / var(--notch-w) var(--notch-h) no-repeat,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.notch-mascot {
+  position: absolute;
+  top: calc(var(--notch-h) * -0.95);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.notch-body {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.notch-action {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.notch-action .button {
+  min-width: min(240px, 100%);
+  min-height: 54px;
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+/* The resident dock: a full pill. */
+.dock {
+  border-radius: 999px;
+  corner-shape: round;
+  padding: 0 10px;
+}
+
+.dock-item {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+/* Scrollbars: thin, rounded, in the page's own colours. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--brand) 45%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--brand) 45%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand) padding-box;
+}
+
+/* Emergency page: a red-tinted page, the notch hero, and no dock. */
+.app-emergency {
+  background:
+    radial-gradient(80% 50% at 50% 0%, color-mix(in oklab, var(--red) 16%, transparent), transparent 70%),
+    var(--bg);
+}
+
+.app-emergency .app-main.page {
+  padding-bottom: 40px;
+}
+
+.app-emergency .sos-send {
+  bottom: 16px;
+}
+
+.sos-notch .notch-body {
+  text-align: center;
+  justify-items: center;
+}
+
+.sos-notch h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: -0.03em;
+  color: var(--red-strong);
+}
+
+.sos-notch p {
+  margin: 0;
+  max-width: 520px;
+  color: var(--ink-soft);
+}
+
+.sos-notch .button-call {
+  min-width: min(280px, 100%);
+  min-height: 60px;
+  font-size: 19px;
+}
+
+.sos-secondary {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Features as a storm unfolds: three phases joined by a rain line. */
+.phases {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.phases::before {
+  content: '';
+  position: absolute;
+  top: 58px;
+  left: 8%;
+  right: 8%;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue-400), var(--red), var(--green));
+  opacity: 0.35;
+}
+
+.phase {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.phase:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+}
+
+.phase-head {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 16px 104px 16px 18px;
+  min-height: 116px;
+  align-content: center;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--tone-soft), color-mix(in oklab, var(--tone-soft) 30%, var(--surface)));
+}
+
+.phase-head h3 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.phase-step {
+  font: 700 12px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tone);
+}
+
+.phase-head svg.mascot {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.phase-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.phase-items li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.phase-items .feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+
+.phase-items p {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.phase-widget {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px dashed color-mix(in oklab, var(--tone) 40%, var(--line));
+}
+
+.phase-widget-label {
+  color: var(--ink-faint);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.phase-bars {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  align-items: end;
+  gap: 5px;
+  height: 46px;
+}
+
+.phase-bars i {
+  border-radius: 6px;
+}
+
+.phase-sos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.phase-sos b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.phase-sos-ok {
+  color: var(--green);
+}
+
+.phase-stat {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  color: var(--tone);
+  line-height: 1;
+}
+
+@media (max-width: 960px) {
+  .phases {
+    grid-template-columns: 1fr;
+  }
+  .phases::before {
+    display: none;
+  }
+}
+
+/* Role cards: notch cards with a grid inside and one identical link at the bottom. */
+.role-cards {
+  align-items: stretch;
+}
+
+.role-notch {
+  --notch-w: 210px;
+  --notch-h: 56px;
+  margin-top: 52px;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.role-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.role-head h3 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--tone);
+}
+
+.role-does {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.role-does li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.role-does svg {
+  color: var(--tone);
+  margin-top: 3px;
+}
+
+.role-cta {
+  width: 100%;
 }

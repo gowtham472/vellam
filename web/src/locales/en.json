@@ -74,7 +74,7 @@
   "spotDry": "This spot would stay above the water by",
   "spotUnder": "This spot would be under water by",
   "shareUnder": "of this view would be under.",
-  "waterCaveat": "This shows the shape of the ground. It is not a forecast. It floods everything below one height, as if the area were a bathtub; real floods follow drains, walls and rivers. Heights come from a satellite survey about 30 m across that includes rooftops.",
+  "waterCaveat": "This shows where water standing at one level could reach, spreading only from mapped rivers, lakes, canals and the sea. It is not a forecast: drains, walls and pumps are not modelled, and heights come from a satellite survey about 30 m across that includes rooftops.",
   "stretch": "Heights are stretched",
   "higherTitle": "Where to move a vehicle",
   "higherIntro": "Roads within 1.2 km that are at least 2 m higher than this spot and clear of streets that flooded in 2015.",
