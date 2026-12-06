@@ -12,6 +12,50 @@ recorded as such.
 
 ## Decisions
 
+### D-008 · 2026-12-06 · The 3D water spreads from water, not from every low pixel
+
+**Decided.** The 3D view's water slider used to paint every pixel below the level blue (a
+"bathtub"), flooding sealed hollows no water can enter. It now floods only cells joined to a
+mapped river, lake, canal or the sea by ground at or below the level
+(`engine/src/core/inundation.ts`): priority-flood outward from the water, which gives each cell
+the lowest level at which water reaches it, in O(n log n) for the 768 by 768 pixel view.
+
+**Why.** A sealed low spot is not under water just because it is low; showing it so would tell
+someone to move a car out of a street that stays dry, or to leave one in a street that does not.
+
+**Effect.** Velachery (12.9756, 80.2207): water from mapped water first reaches the spot at 6.0 m;
+209 mapped water features seed the flood. The page says the slider is geometry, not a forecast.
+
+### D-007 · 2026-12-06 · Terrain cells summarise all their pixels · rules 2026.12.3
+
+**Decided.** Each 300 m cell of the catchment grid was the height of the one 38 m pixel at its
+centre. It is now the 25th percentile of every pixel in the cell (about 64).
+
+**Why.** The elevation is a surface model: roofs and trees only ever raise it, so one pixel can be
+a rooftop, and a low percentile of many pixels is nearer street level.
+
+**Effect.** Measured over the 65 localities: 24 reach the 1.5 km² upstream threshold (21 before).
+21 localities crossed the threshold one way or the other, which shows how sensitive drainage
+traced on a 30 m surface model is in a city this flat. Backtests: Michaung 2023 53 SEVERE, 10 HIGH,
+2 WATCH (was 55, 8, 2), still 16 of 17 documented localities caught; October 2024 37 HIGH, 24
+WATCH, 4 LOW (was 36, 26, 3). Treat the upstream factor as the least certain factor until A-5.
+
+### D-006 · 2026-12-06 · D8 drainage can no longer loop · rules 2026.12.3
+
+**Decided.** Shallow hollows (up to 3 m, elevation noise) are filled and deep ones kept, by running
+priority-flood a second time with each deep hollow's bottom as an outlet; every cell is then
+routed down the steepest of its eight neighbours on that one surface (Barnes, Lehman and Mulla
+2014).
+
+**Why.** A cell in a shallow hollow was routed on the filled surface while its neighbours followed
+the real ground, so a pit and the cell beside it could drain into each other forever, and land
+upstream of the loop was counted as not reaching the place. A property test on 40 random rough
+terrains fails on the old code and passes on the new.
+
+**Effect.** With the same heights, the upstream area grows where loops were losing land (for
+example Vyasarpadi 0.81 to 3.78 km², Pulianthope 1.17 to 5.31 km²); 23 localities reach the
+threshold (21 before).
+
 ### D-005 · 2026-12-06 · Record every rule decision and its data · rules 2026.12.2
 
 **Decided.** Each assessment carries `provenance` (rain provider, dataset, model, model cell,

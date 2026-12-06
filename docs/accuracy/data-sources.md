@@ -35,7 +35,8 @@ IMD station data is task A-1 in the decision log.
 | Use | Source | What it is | Resolution | Known limits |
 | --- | --- | --- | --- | --- |
 | Height, low ground, depressions | [Open-Meteo elevation API](https://open-meteo.com/en/docs/elevation-api) | Copernicus DEM GLO-90 | 90 m | A **surface** model: rooftops count as ground in built-up areas, so height differences under a few metres are noise. The thresholds are 5 and 10 m for that reason |
-| Land draining to a place | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen Terrarium) | A blend; over India mostly SRTM | about 30 m source, read at zoom 14 | Traces drainage over the surface, not through drains or canals |
+| Land draining to a place | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen Terrarium) | A blend; over India mostly SRTM | about 30 m source, read at zoom 12; each 300 m cell is the 25th percentile of its ~64 pixels | Traces drainage over the surface, not through drains or canals; results are sensitive to rooftop noise (decision D-007) |
+| Where water can reach in 3D | Same tiles at zoom 14, and water features from the OpenFreeMap vector tiles | Priority-flood from mapped water (decision D-008) | about 9 m pixels over a 30 m source | Water features only where the map tiles have loaded; drains, walls and pumps not modelled |
 | Water bodies, Chennai | OpenStreetMap, bundled (`engine/src/data/chennai-water.json`, built by `scripts/fetch-water.py`) | Lakes, rivers, canals, drains as mapped | Vector | As complete as OSM volunteers made it; dated by the build |
 | Water bodies elsewhere | [Overpass API](https://overpass-api.de) | OpenStreetMap, live | Vector | Same; rate-limited |
 | Sea level for tide lock | [Open-Meteo marine API](https://open-meteo.com/en/docs/marine-weather-api) | Modelled sea level including tide | Ocean model cell | A model, not a tide gauge |
