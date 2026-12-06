@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowsOutIcon, CameraIcon, CarProfileIcon, ChartBarIcon, CheckCircleIcon, ClockIcon, CloudSlashIcon, CubeIcon, MapTrifoldIcon, UsersThreeIcon, DropIcon, MapPinIcon, MountainsIcon, PhoneIcon, RoadHorizonIcon, TreeEvergreenIcon, WavesIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowsOutIcon, CameraIcon, CarProfileIcon, ChartBarIcon, CheckCircleIcon, ClockIcon, CloudSlashIcon, CubeIcon, MapTrifoldIcon, UsersThreeIcon, DropIcon, MapPinIcon, MountainsIcon, PhoneIcon, RoadHorizonIcon, TreeEvergreenIcon, WavesIcon, WhatsappLogoIcon } from '../icons.tsx';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { PlaceView as PlaceData, TrackRecordResult } from '../../../engine/src/api/service.ts';
 import { formatHour } from '../../../engine/src/core/assess.ts';
@@ -133,7 +133,7 @@ function ago(iso: string): string {
   return minutes < 60 ? `${String(minutes)} min ago` : `${String(Math.round(minutes / 60))} h ago`;
 }
 
-export function PlaceView({ point, date }: { point: Point; date?: string }) {
+export function PlaceView({ point, date, focus }: { point: Point; date?: string; focus?: 'report' }) {
   const { t, language, levelName, depthName, helplineName, advice: adviceFor } = useText();
   const [data, setData] = useState<PlaceData>();
   const [error, setError] = useState<string>();
@@ -146,6 +146,12 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
   const [sending, setSending] = useState(false);
   const [flat, setFlat] = useState(false);
   const [offline, setOffline] = useState<{ savedAt: string; spots?: readonly HigherSpot[] }>();
+
+  // Opened from "Report water here": go straight to the report form once the page is drawn.
+  useEffect(() => {
+    if (focus !== 'report' || data === undefined) return;
+    window.setTimeout(() => document.getElementById('report')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  }, [focus, data]);
 
   useEffect(() => {
     api.assess(point, date).then(
@@ -477,7 +483,7 @@ export function PlaceView({ point, date }: { point: Point; date?: string }) {
 
         <div className="place-more">
         {date === undefined && (
-          <section className="card">
+          <section className={['card', focus === 'report' ? 'card-focus' : ''].join(' ').trim()} id="report">
             <div className="card-head">
               <h2>
                 <DropIcon weight="fill" aria-hidden="true" /> {t('reportTitle')}

@@ -674,27 +674,6 @@ img {
   text-wrap: balance;
 }
 
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
-  align-items: center;
-}
-
-.hero-copy {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-}
-
-.hero h1 {
-  font-size: clamp(36px, 4.6vw, 58px);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-  font-weight: 800;
-  text-wrap: balance;
-}
-
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -1047,28 +1026,6 @@ img {
 
 :root[data-theme='dark'] .map .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.92) contrast(0.92);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  font-size: 14px;
-  color: var(--ink-soft);
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend svg {
-  font-size: 18px;
-}
-
-.legend strong {
-  color: var(--ink);
 }
 
 .hint {
@@ -1778,10 +1735,6 @@ img {
     padding-bottom: 28px;
   }
 
-  .hero {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 56px;
-  }
 
   .dial-mascot {
     width: 300px;
@@ -2256,15 +2209,6 @@ img {
 }
 
 /* Motion. Every rule here is switched off by the reduced-motion block above it in the cascade. */
-.hero {
-  position: relative;
-}
-
-.hero > :not(.hero-waves) {
-  position: relative;
-  z-index: 1;
-}
-
 /*
  * The waves run the full width of the window behind the hero and fade out at its edges.
  * 100vw includes the scrollbar, so the page clips the few pixels that would overhang.

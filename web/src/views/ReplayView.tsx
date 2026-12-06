@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CloudLightningIcon, WarningDiamondIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CloudLightningIcon, WarningDiamondIcon } from '../icons.tsx';
 import { useText } from '../i18n.ts';
 import { STORMS } from '../storms.ts';
 

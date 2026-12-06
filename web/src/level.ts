@@ -1,4 +1,4 @@
-import { CheckCircleIcon, EyeIcon, SirenIcon, WarningIcon, type Icon } from '@phosphor-icons/react';
+import { CheckCircleIcon, EyeIcon, SirenIcon, WarningIcon, type Icon } from './icons.tsx';
 import type { EvidenceSource, Level } from '../../engine/src/core/types.ts';
 import type { Mood } from './components/Mascot.tsx';
 

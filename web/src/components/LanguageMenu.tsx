@@ -1,4 +1,4 @@
-import { CaretDownIcon, CheckIcon, TranslateIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CheckIcon, TranslateIcon } from '../icons.tsx';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { LANGUAGES, useText, type Language } from '../i18n.ts';
 

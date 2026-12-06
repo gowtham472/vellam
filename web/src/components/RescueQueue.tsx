@@ -1,4 +1,4 @@
-import { BatteryLowIcon, BroadcastIcon, ChatTextIcon, DeviceMobileIcon, LifebuoyIcon, PhoneIcon, WifiHighIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { BatteryLowIcon, BroadcastIcon, ChatTextIcon, DeviceMobileIcon, LifebuoyIcon, PhoneIcon, WifiHighIcon, WifiSlashIcon } from '../icons.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import type { SosChannel, SosForRescuer, SosQueue, SosStatus } from '../../../engine/src/core/triage.ts';
 import type { GatewayList, Point } from '../../../engine/src/core/types.ts';
@@ -121,7 +121,7 @@ export function RescueQueue({ wardKey, centre }: { wardKey: string; centre: Poin
 
   return (
     <>
-      <section className="card sos-card">
+      <section className="card sos-card" data-panel="queue">
         <div className="card-head">
           <h2>
             <LifebuoyIcon weight="fill" aria-hidden="true" /> {t('sosTitle')}
@@ -222,7 +222,7 @@ export function RescueQueue({ wardKey, centre }: { wardKey: string; centre: Poin
         </ul>
       </section>
 
-      <section className="card mesh-card">
+      <section className="card mesh-card" data-panel="mesh">
         <div className="card-head">
           <h2>
             <BroadcastIcon weight="fill" aria-hidden="true" /> {t('meshTitle')}

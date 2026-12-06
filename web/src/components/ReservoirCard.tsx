@@ -1,4 +1,4 @@
-import { DropHalfBottomIcon } from '@phosphor-icons/react';
+import { DropHalfBottomIcon } from '../icons.tsx';
 import { useEffect, useState } from 'react';
 import { HEAVY_RELEASE_CUSECS, NEARLY_FULL_PERCENT, RESERVOIR_SOURCE, type ReservoirReport } from '../../../engine/src/core/reservoirs.ts';
 import { api } from '../api.ts';

@@ -1,4 +1,4 @@
-import { CrosshairSimpleIcon, MagnifyingGlassIcon, MapPinIcon } from '@phosphor-icons/react';
+import { CrosshairSimpleIcon, MagnifyingGlassIcon, MapPinIcon } from '../icons.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import type { Point } from '../../../engine/src/core/types.ts';
 import { api, type Place } from '../api.ts';

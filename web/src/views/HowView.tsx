@@ -1,4 +1,4 @@
-import { ChartBarIcon, CloudRainIcon, DatabaseIcon, HandHeartIcon, MapTrifoldIcon, ScalesIcon, SealCheckIcon, UsersThreeIcon, WarningDiamondIcon } from '@phosphor-icons/react';
+import { ChartBarIcon, CloudRainIcon, DatabaseIcon, HandHeartIcon, MapTrifoldIcon, ScalesIcon, SealCheckIcon, UsersThreeIcon, WarningDiamondIcon } from '../icons.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { useText } from '../i18n.ts';
 import { LEVEL } from '../level.ts';

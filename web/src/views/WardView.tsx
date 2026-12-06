@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, BroomIcon, CrosshairIcon, DropIcon, HandHeartIcon, KeyIcon, ShieldCheckIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, BroadcastIcon, BroomIcon, CrosshairIcon, DropIcon, HandHeartIcon, KeyIcon, LifebuoyIcon, ShieldCheckIcon, WarningIcon, type Icon } from '../icons.tsx';
 import { useState, type FormEvent } from 'react';
 import type { WardView as WardData } from '../../../engine/src/features/ward.ts';
 import type { Point } from '../../../engine/src/core/types.ts';
@@ -8,6 +8,18 @@ import { Mascot } from '../components/Mascot.tsx';
 import { RescueQueue } from '../components/RescueQueue.tsx';
 import { useText } from '../i18n.ts';
 import { LEVEL } from '../level.ts';
+
+type WardTab = 'queue' | 'mesh' | 'risk' | 'reports' | 'checkins' | 'desilt';
+
+/** One job per tab: the rescue queue first, because that is where lives are. */
+const WARD_TABS: readonly { id: WardTab; label: string; icon: Icon }[] = [
+  { id: 'queue', label: 'Rescue queue', icon: LifebuoyIcon },
+  { id: 'mesh', label: 'Mesh gateways', icon: BroadcastIcon },
+  { id: 'risk', label: 'At risk', icon: WarningIcon },
+  { id: 'reports', label: 'Reports', icon: DropIcon },
+  { id: 'checkins', label: 'Check-ins', icon: HandHeartIcon },
+  { id: 'desilt', label: 'Desilting', icon: BroomIcon },
+];
 
 /** Central Chennai, where the console opens until the officer picks their own zone. */
 const CHENNAI: Point = { lat: 13.0827, lon: 80.2707 };
@@ -58,6 +70,7 @@ export function WardView() {
   const [data, setData] = useState<WardData>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<WardTab>('queue');
 
   const load = (at: Point, metres: number) => {
     setLoading(true);
@@ -108,7 +121,7 @@ export function WardView() {
         </div>
       </header>
 
-      <form className="card ward-controls" onSubmit={submit}>
+      <form className={['card', 'ward-controls', data === undefined ? '' : 'ward-controls-open'].join(' ').trim()} onSubmit={submit}>
         <label>
           <span>
             <KeyIcon weight="bold" aria-hidden="true" /> {t('wardKey')}
@@ -174,10 +187,23 @@ export function WardView() {
       )}
 
       {data !== undefined && (
-        <div className="ward-grid">
+        <nav className="ward-tabs" role="tablist" aria-label="Console">
+          {WARD_TABS.map((item) => {
+            const TabIcon = item.icon;
+            return (
+              <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
+                <TabIcon weight={tab === item.id ? 'fill' : 'regular'} /> {item.label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {data !== undefined && (
+        <div className="ward-grid" data-tab={tab}>
           <RescueQueue wardKey={key} centre={centre} />
 
-          <section className="card">
+          <section className="card" data-panel="risk">
             <div className="card-head">
               <h2>
                 <WarningIcon weight="fill" aria-hidden="true" /> {t('wardAtRisk')}
@@ -220,7 +246,7 @@ export function WardView() {
             )}
           </section>
 
-          <section className="card">
+          <section className="card" data-panel="reports">
             <div className="card-head">
               <h2>
                 <DropIcon weight="fill" aria-hidden="true" /> {t('wardReports')}
@@ -246,7 +272,7 @@ export function WardView() {
             )}
           </section>
 
-          <section className="card">
+          <section className="card" data-panel="checkins">
             <div className="card-head">
               <h2>
                 <HandHeartIcon weight="fill" aria-hidden="true" /> {t('wardCheckIns')}
@@ -272,7 +298,7 @@ export function WardView() {
             </p>
           </section>
 
-          <section className="card">
+          <section className="card" data-panel="desilt">
             <div className="card-head">
               <h2>
                 <BroomIcon weight="fill" aria-hidden="true" /> {t('wardDesilt')}

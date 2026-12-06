@@ -1,4 +1,4 @@
-import { HandHeartIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react';
+import { HandHeartIcon, PaperPlaneTiltIcon } from '../icons.tsx';
 import { useState, type FormEvent } from 'react';
 import type { Point } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';

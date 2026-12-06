@@ -1,4 +1,4 @@
-import { CheckCircleIcon, TrashIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, TrashIcon } from '../icons.tsx';
 import { useState } from 'react';
 import { api } from '../api.ts';
 import { Mascot } from '../components/Mascot.tsx';

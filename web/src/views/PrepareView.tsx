@@ -1,4 +1,4 @@
-import { CheckCircleIcon, DeviceMobileIcon, PhoneCallIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, DeviceMobileIcon, PhoneCallIcon } from '../icons.tsx';
 import { GUIDANCE_SOURCE, guidanceFor, HELPLINE_SOURCE, HELPLINES } from '../../../engine/src/core/guidance.ts';
 import type { Level } from '../../../engine/src/core/types.ts';
 import { AlertsForm } from '../components/AlertsForm.tsx';

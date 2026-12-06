@@ -1,11 +1,23 @@
 import type { CheckInCreated } from '../../engine/src/features/checkins.ts';
 import type { PlaceView, TrackRecordResult } from '../../engine/src/api/service.ts';
 import type { WardView } from '../../engine/src/features/ward.ts';
-import type { SosForRescuer, SosQueue, SosStatus } from '../../engine/src/core/triage.ts';
+import type { SosFacts, SosForRescuer, SosQueue, SosStatus } from '../../engine/src/core/triage.ts';
 import type { ReservoirReport } from '../../engine/src/core/reservoirs.ts';
 import type { GatewayList, Point, Snapshot, WaterDepth, WaterReport } from '../../engine/src/core/types.ts';
 
 const BASE = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
+
+/** What the sender's phone learns about its own request. */
+export interface SosReceipt {
+  readonly id: string;
+  readonly priority: string;
+  readonly priorityLabel: string;
+  readonly status: SosStatus;
+  readonly updatedAt: string;
+  readonly revision: number;
+  readonly note?: string;
+  readonly token?: string;
+}
 
 export interface Place {
   readonly name: string;
@@ -14,14 +26,18 @@ export interface Place {
   readonly lon: number;
 }
 
+/** The request never reached the server, or the server could not answer: worth trying again later. */
+export class UnreachableError extends Error {}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${BASE}${path}`, init);
   } catch {
-    throw new Error('Could not reach Vellam. Check your connection and try again.');
+    throw new UnreachableError('Could not reach Vellam. Check your connection and try again.');
   }
   const body = (await response.json().catch(() => ({}))) as T & { message?: string };
+  if (response.status >= 500 || response.status === 429) throw new UnreachableError(body.message ?? `Vellam is busy (${String(response.status)})`);
   if (!response.ok) throw new Error(body.message ?? `The request failed (${String(response.status)})`);
   return body;
 }
@@ -59,6 +75,21 @@ export const api = {
   /** The ward officer console. The key travels in a header, never in the address. */
   ward: (point: Point, radiusMetres: number, key: string) =>
     request<WardView>(`/ward?${at(point)}&radius=${String(radiusMetres)}`, { headers: { 'x-ward-key': key } }),
+  /** Sends an SOS. `token` proves a later update comes from the same phone. */
+  sendSos: (id: string, point: Point, facts: SosFacts, token?: string) =>
+    request<SosReceipt>('/sos', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, ...point, ...facts, ...(token === undefined ? {} : { token }) }),
+    }),
+  /** How a request this phone sent stands. The token travels in a header. */
+  sosReceipt: (id: string, token: string) => request<SosReceipt>(`/sos/${encodeURIComponent(id)}`, { headers: { 'x-sos-token': token } }),
+  cancelSos: (id: string, token: string) =>
+    request<SosReceipt>(`/sos/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    }),
   /** Open rescue requests around a point, most urgent first. Ward key required. */
   sosQueue: (point: Point, radiusMetres: number, key: string) =>
     request<SosQueue>(`/sos?${at(point)}&radius=${String(radiusMetres)}`, { headers: { 'x-ward-key': key } }),

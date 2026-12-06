@@ -207,5 +207,9 @@
   "meshIntro": "Radio gateways that carry SOS requests from places with no phone network. A gateway reports every minute.",
   "meshNone": "No gateway has reported yet.",
   "meshOnline": "Online",
-  "meshOffline": "Offline"
+  "meshOffline": "Offline",
+  "navMap": "Map",
+  "navStorms": "Storms",
+  "navSos": "SOS",
+  "navVolunteer": "Volunteer"
 }

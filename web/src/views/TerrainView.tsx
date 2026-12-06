@@ -1,5 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ArrowLeftIcon, CarProfileIcon, MountainsIcon, NavigationArrowIcon, WavesIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CarProfileIcon, MountainsIcon, NavigationArrowIcon, WavesIcon } from '../icons.tsx';
 import { addProtocol, Map as GlMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type RasterTileSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
