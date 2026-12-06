@@ -42,6 +42,10 @@ Globals:
         CLOUDFLARE_TOKEN_PARAMETER: /vellam/cloudflare-token
         # The ward console's access key, a SecureString created by hand like the token.
         WARD_KEY_PARAMETER: /vellam/ward-key
+        # The key the SMS gateway sends with inbound messages, a SecureString created by hand.
+        SMS_GATEWAY_KEY_PARAMETER: /vellam/sms-gateway-key
+        # The key LoRa mesh gateways (gateway/) send with each relay and heartbeat.
+        MESH_GATEWAY_KEY_PARAMETER: /vellam/mesh-gateway-key
         NODE_OPTIONS: --enable-source-maps
 
 Resources:
@@ -84,6 +88,25 @@ Resources:
       DefaultRouteSettings:
         ThrottlingBurstLimit: 10
         ThrottlingRateLimit: 2
+      # Routes that must survive a flood-day surge get their own limits. The grid is one
+      # cached document (put CloudFront in front of it, see docs/production-architecture.md);
+      # an SOS must never be refused because residents are checking the forecast.
+      RouteSettings:
+        'GET /grid':
+          ThrottlingBurstLimit: 200
+          ThrottlingRateLimit: 100
+        'POST /sos':
+          ThrottlingBurstLimit: 100
+          ThrottlingRateLimit: 50
+        'POST /sos/sms':
+          ThrottlingBurstLimit: 100
+          ThrottlingRateLimit: 50
+        'POST /mesh/relay':
+          ThrottlingBurstLimit: 100
+          ThrottlingRateLimit: 50
+        'POST /mesh/heartbeat':
+          ThrottlingBurstLimit: 50
+          ThrottlingRateLimit: 20
       CorsConfiguration:
         AllowOrigins:
           - !Ref AllowedOrigin
@@ -93,6 +116,7 @@ Resources:
         AllowHeaders:
           - content-type
           - x-ward-key
+          - x-sos-token
         MaxAge: 600
 
   ApiFunction:
@@ -104,10 +128,13 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table
         - Statement:
-            - Sid: ReadWardKey
+            - Sid: ReadWardAndGatewayKeys
               Effect: Allow
               Action: ssm:GetParameter
-              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/vellam/ward-key
+              Resource:
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/vellam/ward-key
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/vellam/sms-gateway-key
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/vellam/mesh-gateway-key
             - Sid: SubscribeToAlerts
               Effect: Allow
               Action: sns:Subscribe
@@ -150,6 +177,33 @@ Resources:
         Ward:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /ward }
+        Grid:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /grid }
+        CreateSos:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /sos }
+        SmsSos:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /sos/sms }
+        SosQueue:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /sos }
+        SosReceipt:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: '/sos/{id}' }
+        SosAction:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: '/sos/{id}/{action}' }
+        MeshRelay:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /mesh/relay }
+        MeshHeartbeat:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /mesh/heartbeat }
+        MeshGateways:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /mesh/gateways }
 
   # Assesses every watched place every three hours. The forecast is refreshed more often than
   # that, but a resident deciding whether to move a car does not need more, and three hours
@@ -178,6 +232,24 @@ Resources:
           Properties:
             ScheduleExpression: rate(3 hours)
             Description: Refreshes the Vellam city snapshot and raises an alert when risk appears
+
+  # Assesses a grid over the city every hour and stores it as one document, the read path
+  # for a flood-day surge. Rain is fetched once per weather-model cell, so a run costs a
+  # few dozen weather calls; the first runs also fetch terrain for new cells, capped per run.
+  GridFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../engine/dist/handlers/grid
+      Timeout: 840
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Hourly:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(1 hour)
+            Description: Rebuilds the Vellam city grid from the latest forecast
 
   DashboardApp:
     Type: AWS::Amplify::App

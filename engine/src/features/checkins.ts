@@ -1,5 +1,8 @@
 import type { CheckIn, CheckInState } from '../core/types.ts';
-import { ALERT_LEVELS, assessPlace, HttpError, readPoint, type ServiceDependencies } from './service.ts';
+import { fieldsOf, HttpError, readPoint } from '../api/http.ts';
+import type { ServiceDependencies } from '../ports.ts';
+import { assessPlace } from '../pipeline/assess-place.ts';
+import { ALERT_LEVELS } from '../pipeline/snapshot.ts';
 
 /**
  * Vulnerable-person check-ins. A family member or volunteer names the street where an
@@ -20,11 +23,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function readEmail(value: unknown, field: string): string {
   if (typeof value !== 'string' || !EMAIL.test(value) || value.length > 254) throw new HttpError(400, `Enter a valid email address for ${field}`);
   return value.trim();
-}
-
-function fieldsOf(body: unknown): Record<string, unknown> {
-  if (typeof body !== 'object' || body === null) throw new HttpError(400, 'Send a JSON object');
-  return body as Record<string, unknown>;
 }
 
 export function volunteerTopic(id: string): string {

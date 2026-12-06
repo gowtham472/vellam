@@ -1,12 +1,32 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { DeleteCommand, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { ReservoirReport } from '../core/reservoirs.ts';
-import type { Assessment, Catchment, CheckIn, FloodMemory, NearestWater, Point, Snapshot, Terrain, Watch, WaterDepth, WaterReport } from '../core/types.ts';
+import type { SosRecord } from '../core/triage.ts';
+import type {
+  Assessment,
+  Catchment,
+  CheckIn,
+  FloodMemory,
+  GatewayStatus,
+  Grid,
+  NearestWater,
+  Point,
+  Snapshot,
+  StoredForecast,
+  Terrain,
+  Watch,
+  WaterDepth,
+  WaterReport,
+} from '../core/types.ts';
 
 /** How long a resident's report stays on the map. Floodwater in a street is news for hours, not days. */
 export const REPORT_LIFETIME_HOURS = 48;
 
 const REPORT_CELL_DEGREES = 0.02;
+/** A kept forecast is useful as a fallback for half a day; the item lives a little longer. */
+const FORECAST_LIFETIME_HOURS = 18;
+/** An SOS is kept a week after its last change, for follow-up and review, then removed. */
+export const SOS_LIFETIME_HOURS = 24 * 7;
 
 export interface Repository {
   /** Ground heights never change, so they are kept for good and fetched once per place. */
@@ -43,6 +63,18 @@ export interface Repository {
   getReservoirs(key: string): Promise<ReservoirReport | undefined>;
   /** Today's bulletin is kept for `hours`; a past one never changes and is kept for good. */
   saveReservoirs(key: string, report: ReservoirReport, now: Date, hours?: number): Promise<void>;
+  /** The last forecast fetched for a place, the fallback when the weather source is down. */
+  getForecast(point: Point): Promise<StoredForecast | undefined>;
+  saveForecast(point: Point, forecast: StoredForecast): Promise<void>;
+  /** `key` is `LIVE` for the current hourly grid. */
+  getGrid(key: string): Promise<Grid | undefined>;
+  saveGrid(key: string, grid: Grid): Promise<void>;
+  saveSos(record: SosRecord): Promise<void>;
+  getSos(id: string): Promise<SosRecord | undefined>;
+  /** Every stored request, newest first, up to `limit`. */
+  listSos(limit: number): Promise<SosRecord[]>;
+  saveGateway(status: GatewayStatus): Promise<void>;
+  listGateways(): Promise<GatewayStatus[]>;
 }
 
 /** Places are keyed to about 110 m, a little coarser than the 90 m elevation grid. */
@@ -94,6 +126,51 @@ export function rememberFlooding(previous: FloodMemory | undefined, report: Wate
 
 export class MemoryRepository implements Repository {
   private readonly terrain = new Map<string, Terrain>();
+  readonly forecasts = new Map<string, StoredForecast>();
+  readonly grids = new Map<string, Grid>();
+  readonly sos = new Map<string, SosRecord>();
+  readonly gateways = new Map<string, GatewayStatus>();
+
+  saveGateway(status: GatewayStatus): Promise<void> {
+    this.gateways.set(status.id, status);
+    return Promise.resolve();
+  }
+
+  listGateways(): Promise<GatewayStatus[]> {
+    return Promise.resolve([...this.gateways.values()]);
+  }
+
+  getForecast(point: Point): Promise<StoredForecast | undefined> {
+    return Promise.resolve(this.forecasts.get(placeKey(point)));
+  }
+
+  saveForecast(point: Point, forecast: StoredForecast): Promise<void> {
+    this.forecasts.set(placeKey(point), forecast);
+    return Promise.resolve();
+  }
+
+  getGrid(key: string): Promise<Grid | undefined> {
+    return Promise.resolve(this.grids.get(key));
+  }
+
+  saveGrid(key: string, grid: Grid): Promise<void> {
+    this.grids.set(key, grid);
+    return Promise.resolve();
+  }
+
+  saveSos(record: SosRecord): Promise<void> {
+    this.sos.set(record.id, record);
+    return Promise.resolve();
+  }
+
+  getSos(id: string): Promise<SosRecord | undefined> {
+    return Promise.resolve(this.sos.get(id));
+  }
+
+  listSos(limit: number): Promise<SosRecord[]> {
+    return Promise.resolve([...this.sos.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit));
+  }
+
   private readonly catchments = new Map<string, Catchment>();
   readonly memory = new Map<string, FloodMemory>();
   readonly checkIns = new Map<string, CheckIn>();
@@ -358,6 +435,75 @@ export class DynamoRepository implements Repository {
 
   async deleteCheckIn(id: string): Promise<void> {
     await this.client.send(new DeleteCommand({ TableName: this.table, Key: { pk: 'CHECKIN', sk: id } }));
+  }
+
+  async getForecast(point: Point): Promise<StoredForecast | undefined> {
+    return (await this.get('FORECAST', placeKey(point)))?.['forecast'] as StoredForecast | undefined;
+  }
+
+  async saveForecast(point: Point, forecast: StoredForecast): Promise<void> {
+    await this.client.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { pk: 'FORECAST', sk: placeKey(point), forecast, expiresAt: epochSeconds(new Date(forecast.fetchedAt), FORECAST_LIFETIME_HOURS) },
+      }),
+    );
+  }
+
+  async getGrid(key: string): Promise<Grid | undefined> {
+    return (await this.get('GRID', key))?.['grid'] as Grid | undefined;
+  }
+
+  /** A grid of the city is about 150 KB, inside DynamoDB's 400 KB item limit up to roughly 2,500 cells. */
+  async saveGrid(key: string, grid: Grid): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'GRID', sk: key, grid } }));
+  }
+
+  /**
+   * Requests share one partition: a city in a flood produces hundreds or a few thousand,
+   * well inside what one partition serves. Dispatch at state scale, with assignment and
+   * routing, belongs in PostGIS (docs/production-architecture.md, "SOS and dispatch").
+   */
+  async saveSos(record: SosRecord): Promise<void> {
+    await this.client.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { pk: 'SOS', sk: record.id, record, createdAt: record.createdAt, expiresAt: epochSeconds(new Date(record.updatedAt), SOS_LIFETIME_HOURS) },
+      }),
+    );
+  }
+
+  async getSos(id: string): Promise<SosRecord | undefined> {
+    return (await this.get('SOS', id))?.['record'] as SosRecord | undefined;
+  }
+
+  async listSos(limit: number): Promise<SosRecord[]> {
+    const records: SosRecord[] = [];
+    let start: Record<string, unknown> | undefined;
+    do {
+      const page = await this.client.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'pk = :pk',
+          ExpressionAttributeValues: { ':pk': 'SOS' },
+          ...(start === undefined ? {} : { ExclusiveStartKey: start }),
+        }),
+      );
+      records.push(...(page.Items ?? []).map((item) => item['record'] as SosRecord));
+      start = page.LastEvaluatedKey;
+    } while (start !== undefined && records.length < limit);
+    return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+  }
+
+  /** Gateways are few, one per rooftop or ward office; a gateway silent for 30 days drops out. */
+  async saveGateway(status: GatewayStatus): Promise<void> {
+    await this.client.send(
+      new PutCommand({ TableName: this.table, Item: { pk: 'GATEWAY', sk: status.id, status, expiresAt: epochSeconds(new Date(status.lastSeen), 24 * 30) } }),
+    );
+  }
+
+  async listGateways(): Promise<GatewayStatus[]> {
+    return (await this.query('GATEWAY', 500)).map((item) => item['status'] as GatewayStatus);
   }
 
   private async query(pk: string, limit: number): Promise<Record<string, unknown>[]> {

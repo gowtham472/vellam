@@ -1,6 +1,9 @@
 import { distanceMetres } from '../core/geo.ts';
 import type { CheckInState, FloodMemory, Level, Point, WaterDepth, WaterReport } from '../core/types.ts';
-import { citySnapshot, floodedStreetNear, readPoint, type ServiceDependencies } from './service.ts';
+import { readPoint } from '../api/http.ts';
+import { floodedStreetNear } from '../data/reference.ts';
+import type { ServiceDependencies } from '../ports.ts';
+import { citySnapshot } from '../pipeline/snapshot.ts';
 
 /**
  * The ward officer console: what ward and municipal staff need to send pumps, teams and

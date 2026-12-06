@@ -1,6 +1,6 @@
-import type { CheckInCreated } from '../../engine/src/api/checkins.ts';
+import type { CheckInCreated } from '../../engine/src/features/checkins.ts';
 import type { PlaceView, TrackRecordResult } from '../../engine/src/api/service.ts';
-import type { WardView } from '../../engine/src/api/ward.ts';
+import type { WardView } from '../../engine/src/features/ward.ts';
 import type { ReservoirReport } from '../../engine/src/core/reservoirs.ts';
 import type { Point, Snapshot, WaterDepth, WaterReport } from '../../engine/src/core/types.ts';
 

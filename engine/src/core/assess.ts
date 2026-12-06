@@ -1,6 +1,6 @@
 import { millionLitres, UPSTREAM_KM2 } from './catchment.ts';
 import { median } from './geo.ts';
-import { classifyDailyRain, describeRainClass, IMD_CLASSIFICATION_URL, rainBefore, rankOfRainClass, roundMm } from './rain.ts';
+import { burstWithin, classifyDailyRain, describeRainClass, IMD_CLASSIFICATION_URL, rainBefore, rankOfRainClass, roundMm } from './rain.ts';
 import { reservoirFactor, reservoirFloor, type RiverExposure } from './reservoirs.ts';
 import { highestSea, highTideMark } from './tide.ts';
 import type {
@@ -46,6 +46,15 @@ export const SATURATION_HOURS = 72;
  * locality as soaked after one wet day and rated 47 of 65 HIGH.
  */
 export const SATURATION_MM = 115.6;
+
+/**
+ * Rain in three hours at which street drains are taken to overflow whatever the day's total.
+ * A judgement, like the other thresholds: 50 mm in three hours is well past what city storm
+ * drains are generally built to carry. A window with such a burst counts as heavy rain at
+ * least. Change it here and rerun the backtest.
+ */
+export const BURST_3H_MM = 50;
+const BURST_HOURS = 3;
 
 const WINDOW_HOURS = 6;
 const WINDOW_COUNT = 8;
@@ -113,11 +122,13 @@ export function assess(input: AssessmentInput): Assessment {
   const highTide = input.seaLevel === undefined ? undefined : highTideMark(input.seaLevel);
   const windows: RainWindow[] = rainOnly.map((window) => {
     const sea = input.seaLevel === undefined ? undefined : highestSea(input.seaLevel, window.start, window.end);
+    const rainClass = effectiveClass(window);
     const tideLocked =
-      highTide !== undefined && sea !== undefined && sea >= highTide && rankOfRainClass(window.rainClass) >= rankOfRainClass('HEAVY');
-    const fromRain = levelFor(window.rainClass, susceptibilityFromWeight(baseWeight + (tideLocked ? 1 : 0)));
+      highTide !== undefined && sea !== undefined && sea >= highTide && rankOfRainClass(rainClass) >= rankOfRainClass('HEAVY');
+    const fromRain = levelFor(rainClass, susceptibilityFromWeight(baseWeight + (tideLocked ? 1 : 0)));
     const level = floor !== undefined && rank(floor.level) > rank(fromRain) ? floor.level : fromRain;
-    return { ...window, level, ...(tideLocked ? { tideLocked: true } : {}) };
+    const burst = rainClass !== window.rainClass;
+    return { ...window, level, ...(tideLocked ? { tideLocked: true } : {}), ...(burst ? { burst: true as const } : {}) };
   });
   const locked = windows.find((window) => window.tideLocked === true);
   if (locked !== undefined) factors.push(tideFactor(locked, windows.filter((window) => window.tideLocked === true).length));
@@ -127,6 +138,8 @@ export function assess(input: AssessmentInput): Assessment {
 
   const evidence: Evidence[] = [];
   if (wettest !== undefined) evidence.push(rainEvidence(wettest, basis));
+  const bursting = windows.find((window) => window.burst === true);
+  if (bursting !== undefined) evidence.push(burstEvidence(bursting, basis));
   evidence.push(...factors.map((factor) => factor.evidence));
   if (!mapped) {
     evidence.push({
@@ -294,7 +307,19 @@ function tideFactor(first: RainWindow, count: number): Factor {
   };
 }
 
-type RawWindow = Omit<RainWindow, 'level' | 'tideLocked'>;
+type RawWindow = Omit<RainWindow, 'level' | 'tideLocked' | 'burst'>;
+
+/** The IMD class of a window's 24 hours, raised to heavy when a burst would overflow the drains. */
+function effectiveClass(window: RawWindow): RainClass {
+  return window.burst3hMm >= BURST_3H_MM && rankOfRainClass(window.rainClass) < rankOfRainClass('HEAVY') ? 'HEAVY' : window.rainClass;
+}
+
+function burstEvidence(window: RainWindow, basis: 'FORECAST' | 'REPLAY'): Evidence {
+  return {
+    source: basis === 'FORECAST' ? 'FORECAST' : 'OBSERVED',
+    statement: `${String(window.burst3hMm)} mm ${basis === 'FORECAST' ? 'is forecast' : 'fell'} within three hours in the window starting ${formatHour(window.start)}. Drains overflow on bursts like this, so Vellam treats it as heavy rain although the 24 hour total is lower`,
+  };
+}
 
 function rainWindows(series: readonly HourlyRain[], nowIndex: number): RawWindow[] {
   const windows: RawWindow[] = [];
@@ -310,6 +335,7 @@ function rainWindows(series: readonly HourlyRain[], nowIndex: number): RawWindow
       end: addHours(first.time, WINDOW_HOURS),
       rainMm: roundMm(hours.reduce((sum, hour) => sum + hour.mm, 0)),
       peakMmPerHour: roundMm(Math.max(...hours.map((hour) => hour.mm))),
+      burst3hMm: burstWithin(series, startIndex, startIndex + WINDOW_HOURS, BURST_HOURS),
       trailing24hMm,
       rainClass,
     });

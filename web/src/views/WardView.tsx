@@ -1,6 +1,6 @@
 import { ArrowClockwiseIcon, BroomIcon, CrosshairIcon, DropIcon, HandHeartIcon, KeyIcon, ShieldCheckIcon, WarningIcon } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
-import type { WardView as WardData } from '../../../engine/src/api/ward.ts';
+import type { WardView as WardData } from '../../../engine/src/features/ward.ts';
 import type { Point } from '../../../engine/src/core/types.ts';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';

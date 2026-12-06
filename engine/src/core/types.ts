@@ -92,6 +92,13 @@ export interface RainWindow {
   readonly end: string;
   readonly rainMm: number;
   readonly peakMmPerHour: number;
+  /** The most rain in any three hours ending inside this window. */
+  readonly burst3hMm: number;
+  /**
+   * True when a burst of rain treated this window as heavy although its 24 hour total was
+   * lower: drains overflow on intensity, whatever the day's total.
+   */
+  readonly burst?: true;
   /** Rain in the 24 hours ending when this window ends, which is what IMD's classes measure. */
   readonly trailing24hMm: number;
   readonly rainClass: RainClass;
@@ -147,6 +154,29 @@ export interface Assessment {
   readonly tidal?: boolean;
   /** How likely each level is across a weather ensemble. Live forecasts only. */
   readonly outlook?: Outlook;
+  /** Present only when the answer rests on less than every source: what was stale or missing. */
+  readonly quality?: DataQuality;
+}
+
+/** Inputs an assessment can do without. Each is named when its source failed. */
+export type OptionalInput = 'ENSEMBLE' | 'SEA_LEVEL' | 'CATCHMENT' | 'RESERVOIR' | 'WATER';
+
+/**
+ * How complete the data behind an answer was. A stale forecast is the last one fetched for
+ * the place, used because the weather source could not be reached; the answer says so
+ * instead of failing when people need it most.
+ */
+export interface DataQuality {
+  readonly forecast: 'LIVE' | 'STALE';
+  /** When the forecast in use was fetched, for a stale one. */
+  readonly forecastFetchedAt?: string;
+  readonly missing: readonly OptionalInput[];
+}
+
+/** A forecast kept so a later request can fall back on it when the source is down. */
+export interface StoredForecast {
+  readonly series: readonly HourlyRain[];
+  readonly fetchedAt: string;
 }
 
 export type RainVerdict = 'MATCHED' | 'UNDER_FORECAST' | 'OVER_FORECAST';
@@ -257,4 +287,56 @@ export interface FloodMemory {
   readonly days: readonly string[];
   readonly reports: number;
   readonly deepest: WaterDepth;
+}
+
+/** One cell of the precomputed city grid: the level and its timeline, without the evidence. */
+export interface GridCell {
+  readonly lat: number;
+  readonly lon: number;
+  readonly level: Level;
+  readonly timeline: readonly Level[];
+  readonly factors: readonly FactorId[];
+}
+
+/**
+ * Every cell of a regular grid over a city, assessed together once an hour and served as
+ * one cacheable file. Rain is fetched once per weather-model cell, not once per grid cell:
+ * the model cannot tell streets a kilometre apart, the terrain can.
+ */
+export interface Grid {
+  readonly from: string;
+  readonly generatedAt: string;
+  readonly stepDegrees: number;
+  readonly windowStarts: readonly string[];
+  readonly cells: readonly GridCell[];
+  /** Cells left for a later run because their terrain has not been fetched yet. */
+  readonly pending: number;
+  /** Cells that failed, most often because the weather for their area could not be read. */
+  readonly failed: number;
+  /** True when any cell used a kept forecast because the weather source was down. */
+  readonly stale: boolean;
+}
+
+/**
+ * A LoRa mesh gateway as it last reported itself: a Meshtastic node attached to a computer
+ * with internet, usually a Raspberry Pi on a rooftop or in a ward office.
+ */
+export interface GatewayStatus {
+  readonly id: string;
+  readonly name: string;
+  readonly point?: Point;
+  readonly firstSeen: string;
+  readonly lastSeen: string;
+  /** Requests heard on the radio and not yet delivered to the API, held on the gateway's disk. */
+  readonly queued: number;
+  /** Mesh nodes the gateway's radio has heard recently: a rough measure of mesh coverage. */
+  readonly nodesHeard: number;
+  readonly radioConnected: boolean;
+  readonly batteryPercent?: number;
+  readonly version?: string;
+}
+
+/** The gateways as the ward console lists them. */
+export interface GatewayList {
+  readonly gateways: readonly (GatewayStatus & { readonly online: boolean; readonly secondsSinceSeen: number })[];
 }

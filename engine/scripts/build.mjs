@@ -5,7 +5,7 @@
 import { rmSync } from 'node:fs';
 import { build } from 'esbuild';
 
-const HANDLERS = ['api', 'snapshot'];
+const HANDLERS = ['api', 'snapshot', 'grid'];
 
 rmSync(new URL('../dist', import.meta.url), { recursive: true, force: true });
 

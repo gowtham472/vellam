@@ -5,3 +5,25 @@ dist/
 *.log
 /data/
 docs/private/
+
+# Film workspace: installed packages, renders and the voice and music files stay out of git
+videos/node_modules/
+videos/out/
+videos/public/voice.mp3
+videos/public/music.mp3
+
+# Android build output and machine-specific settings
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+
+# LoRa gateway local state
+gateway/.venv/
+gateway/*.db
+gateway/*.db-*
+**/__pycache__/
+*.egg-info/

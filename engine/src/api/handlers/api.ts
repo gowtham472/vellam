@@ -14,7 +14,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   });
   return {
     statusCode: response.status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...response.headers },
     body: JSON.stringify(response.body),
   };
 }

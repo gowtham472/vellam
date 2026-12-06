@@ -1,6 +1,7 @@
 import { awsDependencies } from '../dependencies.ts';
-import { checkOnPeople } from '../checkins.ts';
-import { buildSnapshot, readDate } from '../service.ts';
+import { checkOnPeople } from '../../features/checkins.ts';
+import { readDate } from '../http.ts';
+import { buildSnapshot } from '../../pipeline/snapshot.ts';
 
 /**
  * Open-Meteo counts requests per minute. A snapshot asks about every locality in a row, so

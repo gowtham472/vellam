@@ -43,6 +43,19 @@ export function rainBefore(series: readonly HourlyRain[], endIndex: number, hour
   return roundMm(total);
 }
 
+/**
+ * The most rain in any `hours` consecutive hours that end inside `[startIndex, endIndex)`.
+ * Hours before the series count as dry. Urban drains fail on bursts, not daily totals, so
+ * this is read next to the 24 hour class.
+ */
+export function burstWithin(series: readonly HourlyRain[], startIndex: number, endIndex: number, hours: number): number {
+  let most = 0;
+  for (let end = startIndex + 1; end <= Math.min(endIndex, series.length); end += 1) {
+    most = Math.max(most, rainBefore(series, end, hours));
+  }
+  return roundMm(most);
+}
+
 export function roundMm(mm: number): number {
   return Math.round(mm * 10) / 10;
 }

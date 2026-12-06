@@ -9,7 +9,8 @@ import { fetchCatchment } from '../sources/terrain-tiles.ts';
 import { fetchNearbyWater } from '../sources/overpass.ts';
 import { fetchReservoirs } from '../sources/reservoirs.ts';
 import { DynamoRepository } from './repository.ts';
-import type { ServiceDependencies } from './service.ts';
+import type { ServiceDependencies } from '../ports.ts';
+import { CircuitBreaker, guarded } from '../sources/resilience.ts';
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -47,17 +48,17 @@ function clefConfigLoader(): () => Promise<ClefConfig> {
  * Reads the ward console's access key from Parameter Store, kept for the life of the
  * instance. A missing parameter means the console is not set up, which it then says.
  */
-function wardKeyLoader(): () => Promise<string | undefined> {
+function secretLoader(variable: string, label: string): () => Promise<string | undefined> {
   const ssm = new SSMClient({});
   let loaded: Promise<string | undefined> | undefined;
   return () => {
-    const name = process.env['WARD_KEY_PARAMETER'];
+    const name = process.env[variable];
     if (name === undefined || name === '') return Promise.resolve(undefined);
     loaded ??= ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true })).then(
       (result) => result.Parameter?.Value,
       (error: unknown) => {
         loaded = undefined;
-        console.error('The ward key could not be read', { error });
+        console.error(`The ${label} could not be read`, { error });
         return undefined;
       },
     );
@@ -65,24 +66,35 @@ function wardKeyLoader(): () => Promise<string | undefined> {
   };
 }
 
-/** The dependencies both Lambda functions run with: DynamoDB, SNS and the live sources. */
+/** The dependencies every Lambda function runs with: DynamoDB, SNS and the live sources. */
 export function awsDependencies(options: { pauseMs?: number } = {}): ServiceDependencies {
   const sns = new SNSClient({});
   const topicArn = requiredEnv('ALERT_TOPIC_ARN');
   const pauseMs = options.pauseMs;
   const clefConfig = clefConfigLoader();
+  // One breaker per service, shared by every call to it, so one outage is learnt once.
+  // Open-Meteo's endpoints fail independently: a slow ensemble must not block the forecast.
+  const forecast = new CircuitBreaker('Open-Meteo forecast');
+  const archive = new CircuitBreaker('Open-Meteo archive');
+  const elevation = new CircuitBreaker('Open-Meteo elevation');
+  const ensemble = new CircuitBreaker('Open-Meteo ensemble');
+  const marine = new CircuitBreaker('Open-Meteo marine');
+  const tiles = new CircuitBreaker('Terrain tiles');
+  const overpass = new CircuitBreaker('Overpass');
+  const bulletin = new CircuitBreaker('Reservoir bulletin');
+  const workersAi = new CircuitBreaker('Photo model');
   return {
     repository: new DynamoRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), requiredEnv('TABLE_NAME')),
-    fetchForecast,
-    fetchReplay,
-    fetchTerrain,
-    fetchCatchment,
-    fetchEnsemble,
-    fetchSeaLevel,
-    fetchNearbyWater,
-    judgePhoto: async (photo) => fetchPhotoJudgement(await clefConfig(), photo),
-    fetchForecastHistory,
-    fetchReservoirs,
+    fetchForecast: guarded(forecast, fetchForecast),
+    fetchReplay: guarded(archive, fetchReplay),
+    fetchTerrain: guarded(elevation, fetchTerrain),
+    fetchCatchment: guarded(tiles, fetchCatchment),
+    fetchEnsemble: guarded(ensemble, fetchEnsemble),
+    fetchSeaLevel: guarded(marine, fetchSeaLevel),
+    fetchNearbyWater: guarded(overpass, fetchNearbyWater),
+    judgePhoto: guarded(workersAi, async (photo) => fetchPhotoJudgement(await clefConfig(), photo)),
+    fetchForecastHistory: guarded(archive, fetchForecastHistory),
+    fetchReservoirs: guarded(bulletin, fetchReservoirs),
     publishAlert: async (topic, subject, message) => {
       await sns.send(
         new PublishCommand({
@@ -124,7 +136,9 @@ export function awsDependencies(options: { pauseMs?: number } = {}): ServiceDepe
         throw error;
       }
     },
-    wardKey: wardKeyLoader(),
+    wardKey: secretLoader('WARD_KEY_PARAMETER', 'ward key'),
+    smsGatewayKey: secretLoader('SMS_GATEWAY_KEY_PARAMETER', 'SMS gateway key'),
+    meshGatewayKey: secretLoader('MESH_GATEWAY_KEY_PARAMETER', 'mesh gateway key'),
     ...(process.env['PUBLIC_URL'] === undefined ? {} : { publicUrl: process.env['PUBLIC_URL'] }),
     ...(pauseMs === undefined ? {} : { pause: () => new Promise<void>((resolve) => setTimeout(resolve, pauseMs)) }),
     now: () => new Date(),

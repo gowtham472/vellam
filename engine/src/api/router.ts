@@ -1,20 +1,18 @@
-import { createCheckIn, markSafe, removeCheckIn } from './checkins.ts';
-import { wardView } from './ward.ts';
-import { requireWardKey } from './ward-key.ts';
-import {
-  citySnapshot,
-  createReport,
-  HttpError,
-  listPlaces,
-  readDate,
-  readPoint,
-  reportsAround,
-  reservoirsFor,
-  subscribe,
-  trackRecord,
-  viewPlace,
-  type ServiceDependencies,
-} from './service.ts';
+import { createCheckIn, markSafe, removeCheckIn } from '../features/checkins.ts';
+import { cancelSos, createSos, receiveSms, sosQueue, sosReceipt, updateSosStatus } from '../features/sos.ts';
+import { gatewayHeartbeat, listGateways, relayFromMesh } from '../features/mesh.ts';
+import { wardView } from '../features/ward.ts';
+import { requireWardKey } from '../features/ward-key.ts';
+import { subscribe } from '../features/alerts.ts';
+import { trackRecord, viewPlace } from '../features/place.ts';
+import { createReport, reportsAround } from '../features/reports.ts';
+import { listPlaces } from '../data/reference.ts';
+import { reservoirsFor } from '../pipeline/context.ts';
+import { LIVE_GRID } from '../pipeline/grid.ts';
+import { citySnapshot } from '../pipeline/snapshot.ts';
+import { SourceUnavailableError } from '../sources/resilience.ts';
+import type { ServiceDependencies } from '../ports.ts';
+import { HttpError, readDate, readPoint } from './http.ts';
 
 export interface ApiRequest {
   readonly method: string;
@@ -28,7 +26,16 @@ export interface ApiRequest {
 export interface ApiResponse {
   readonly status: number;
   readonly body: unknown;
+  /** Extra response headers, such as caching for the grid. */
+  readonly headers?: Record<string, string>;
 }
+
+/**
+ * Responses a CDN may keep. The grid changes hourly and the snapshot every three hours;
+ * five minutes keeps a city-wide surge off the API while a new grid still shows promptly.
+ */
+const SHARED_CACHE = { 'cache-control': 'public, max-age=300, stale-if-error=86400' };
+const NO_STORE = { 'cache-control': 'no-store' };
 
 function parseBody(body: string | undefined): unknown {
   try {
@@ -38,13 +45,17 @@ function parseBody(body: string | undefined): unknown {
   }
 }
 
-/** Maps a request to the service and turns failures into responses a browser can show. */
+const SOS_ITEM = /^(GET|POST) \/sos\/([A-Za-z0-9-]{8,36})(?:\/(cancel|status))?$/;
+const CHECKIN_ITEM = /^POST \/checkins\/([A-Za-z0-9-]{1,64})\/(safe|remove)$/;
+
+/** Maps a request to a feature and turns failures into responses a browser can show. */
 export async function routeRequest(deps: ServiceDependencies, request: ApiRequest): Promise<ApiResponse> {
+  const header = (name: string): string | undefined => request.headers?.[name];
   try {
     const route = `${request.method} ${request.path}`;
     switch (route) {
       case 'GET /places':
-        return { status: 200, body: listPlaces() };
+        return { status: 200, body: listPlaces(), headers: SHARED_CACHE };
       case 'GET /assess':
         return { status: 200, body: await viewPlace(deps, readPoint(request.query), readDate(request.query['date'])) };
       case 'GET /track-record':
@@ -56,16 +67,45 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
       case 'GET /reservoirs':
         return { status: 200, body: await reservoirsFor(deps, readDate(request.query['date'])) };
       case 'GET /city':
-        return { status: 200, body: await citySnapshot(deps, readDate(request.query['date'])) };
+        return { status: 200, body: await citySnapshot(deps, readDate(request.query['date'])), headers: SHARED_CACHE };
+      case 'GET /grid': {
+        const grid = await deps.repository.getGrid(LIVE_GRID);
+        if (grid === undefined) throw new HttpError(404, 'The city grid has not been built yet');
+        return { status: 200, body: grid, headers: SHARED_CACHE };
+      }
       case 'POST /alerts':
         return { status: 202, body: await subscribe(deps, parseBody(request.body)) };
       case 'POST /checkins':
         return { status: 201, body: await createCheckIn(deps, parseBody(request.body)) };
       case 'GET /ward':
-        await requireWardKey(deps, request.headers?.['x-ward-key']);
-        return { status: 200, body: await wardView(deps, request.query) };
+        await requireWardKey(deps, header('x-ward-key'));
+        return { status: 200, body: await wardView(deps, request.query), headers: NO_STORE };
+      case 'POST /sos':
+        return { status: 201, body: await createSos(deps, parseBody(request.body)), headers: NO_STORE };
+      case 'POST /sos/sms':
+        return { status: 200, body: await receiveSms(deps, header('x-gateway-key'), parseBody(request.body)), headers: NO_STORE };
+      case 'GET /sos':
+        await requireWardKey(deps, header('x-ward-key'));
+        return { status: 200, body: await sosQueue(deps, request.query), headers: NO_STORE };
+      case 'POST /mesh/relay':
+        return { status: 200, body: await relayFromMesh(deps, header('x-gateway-key'), parseBody(request.body)), headers: NO_STORE };
+      case 'POST /mesh/heartbeat':
+        return { status: 200, body: await gatewayHeartbeat(deps, header('x-gateway-key'), parseBody(request.body)), headers: NO_STORE };
+      case 'GET /mesh/gateways':
+        await requireWardKey(deps, header('x-ward-key'));
+        return { status: 200, body: await listGateways(deps), headers: NO_STORE };
       default: {
-        const checkIn = /^POST \/checkins\/([A-Za-z0-9-]{1,64})\/(safe|remove)$/.exec(route);
+        const sos = SOS_ITEM.exec(route);
+        if (sos?.[2] !== undefined) {
+          const [, method, id, action] = sos;
+          if (method === 'GET' && action === undefined) return { status: 200, body: await sosReceipt(deps, id, header('x-sos-token')), headers: NO_STORE };
+          if (method === 'POST' && action === 'cancel') return { status: 200, body: await cancelSos(deps, id, parseBody(request.body)), headers: NO_STORE };
+          if (method === 'POST' && action === 'status') {
+            await requireWardKey(deps, header('x-ward-key'));
+            return { status: 200, body: await updateSosStatus(deps, id, parseBody(request.body)), headers: NO_STORE };
+          }
+        }
+        const checkIn = CHECKIN_ITEM.exec(route);
         if (checkIn?.[1] !== undefined) {
           const body = parseBody(request.body);
           return { status: 200, body: checkIn[2] === 'safe' ? await markSafe(deps, checkIn[1], body) : await removeCheckIn(deps, checkIn[1], body) };
@@ -78,6 +118,11 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
     // Upstream errors can quote URLs and internal names; the caller gets a plain message
     // and the detail goes to the log.
     console.error('Request failed', { path: request.path, error });
-    return { status: 502, body: { message: 'Vellam could not reach its weather or terrain source. Try again in a minute.' } };
+    const down = error instanceof SourceUnavailableError;
+    return {
+      status: down ? 503 : 502,
+      body: { message: 'Vellam could not reach its weather or terrain source. Try again in a minute.' },
+      headers: down ? { 'retry-after': '60' } : {},
+    };
   }
 }

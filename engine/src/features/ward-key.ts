@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { HttpError, type ServiceDependencies } from './service.ts';
+import { HttpError } from '../api/http.ts';
+import type { ServiceDependencies } from '../ports.ts';
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();

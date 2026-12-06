@@ -1,10 +1,10 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { checkOnPeople, nextState } from '../engine/src/api/checkins.ts';
+import { checkOnPeople, nextState } from '../engine/src/features/checkins.ts';
 import { MemoryRepository, rememberFlooding } from '../engine/src/api/repository.ts';
 import { routeRequest } from '../engine/src/api/router.ts';
 import { assessPlace, type ServiceDependencies } from '../engine/src/api/service.ts';
-import { clusterReports, memoryPriority } from '../engine/src/api/ward.ts';
+import { clusterReports, memoryPriority } from '../engine/src/features/ward.ts';
 import { addHours, assess, type AssessmentInput } from '../engine/src/core/assess.ts';
 import { CATCHMENT_SAMPLES, catchmentGrid, fillHollows, millionLitres, traceCatchment } from '../engine/src/core/catchment.ts';
 import { chanceWithin, memberSeries, outlookFrom, withOutlook } from '../engine/src/core/outlook.ts';
