@@ -1,4 +1,24 @@
-import { ArrowLeftIcon, ArrowsOutIcon, CameraIcon, CarProfileIcon, ChartBarIcon, CheckCircleIcon, ClockIcon, CloudSlashIcon, CubeIcon, MapTrifoldIcon, UsersThreeIcon, DropIcon, MapPinIcon, MountainsIcon, PhoneIcon, RoadHorizonIcon, TreeEvergreenIcon, WavesIcon, WhatsappLogoIcon } from '../icons.tsx';
+import {
+  ArrowLeftIcon,
+  ArrowsOutIcon,
+  CameraIcon,
+  CarProfileIcon,
+  ChartBarIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  CloudSlashIcon,
+  CubeIcon,
+  MapTrifoldIcon,
+  UsersThreeIcon,
+  DropIcon,
+  MapPinIcon,
+  MountainsIcon,
+  PhoneIcon,
+  RoadHorizonIcon,
+  TreeEvergreenIcon,
+  WavesIcon,
+  WhatsappLogoIcon,
+} from '../icons.tsx';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { PlaceView as PlaceData, TrackRecordResult } from '../../../engine/src/api/service.ts';
 import { formatHour } from '../../../engine/src/core/assess.ts';
@@ -18,7 +38,11 @@ import { LEVEL, SOURCE_LABEL } from '../level.ts';
 import { stormName } from '../storms.ts';
 
 // The 3D map brings a large library with it, so it is fetched after the answer is on screen.
-const TerrainScene = lazy(() => import('./TerrainView.tsx').then((module) => ({ default: module.TerrainScene })));
+const TerrainScene = lazy(() =>
+  import('./TerrainView.tsx').then((module) => ({
+    default: module.TerrainScene,
+  })),
+);
 
 const PHOTO_EDGE = 1024;
 
@@ -54,7 +78,10 @@ function Timeline({ windows, outlook }: { windows: readonly RainWindow[]; outloo
           <span className="bar-track">
             <span
               className="bar"
-              style={{ height: `${String(Math.max(4, (window.rainMm / tallest) * 100))}%`, background: LEVEL[window.level].colour }}
+              style={{
+                height: `${String(Math.max(4, (window.rainMm / tallest) * 100))}%`,
+                background: LEVEL[window.level].colour,
+              }}
             />
           </span>
           <span className="when">{formatHour(window.start).replace(/^(\w+) \d+ \w+, /, '$1 ')}</span>
@@ -88,7 +115,13 @@ function OutlookCard({ outlook }: { outlook: Outlook }) {
           <li key={level}>
             <span className="chance-label">{t(level === 'WATCH' ? 'chanceWatch' : level === 'HIGH' ? 'chanceHigh' : 'chanceSevere')}</span>
             <span className="chance-track">
-              <span className="chance-bar" style={{ width: `${String(Math.round(outlook.overall[level] * 100))}%`, background: LEVEL[level].colour }} />
+              <span
+                className="chance-bar"
+                style={{
+                  width: `${String(Math.round(outlook.overall[level] * 100))}%`,
+                  background: LEVEL[level].colour,
+                }}
+              />
             </span>
             <strong>{percentOf(outlook.overall[level])}</strong>
           </li>
@@ -133,6 +166,9 @@ function ago(iso: string): string {
   return minutes < 60 ? `${String(minutes)} min ago` : `${String(Math.round(minutes / 60))} h ago`;
 }
 
+/** The place page in four parts, so no part is buried under the others. */
+type PlaceTab = 'now' | 'ground' | 'why' | 'help';
+
 export function PlaceView({ point, date, focus }: { point: Point; date?: string; focus?: 'report' }) {
   const { t, language, levelName, depthName, helplineName, advice: adviceFor } = useText();
   const [data, setData] = useState<PlaceData>();
@@ -145,7 +181,11 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
   const [photoError, setPhotoError] = useState(false);
   const [sending, setSending] = useState(false);
   const [flat, setFlat] = useState(false);
-  const [offline, setOffline] = useState<{ savedAt: string; spots?: readonly HigherSpot[] }>();
+  const [tab, setTab] = useState<PlaceTab>(focus === 'report' && date === undefined ? 'help' : 'now');
+  const [offline, setOffline] = useState<{
+    savedAt: string;
+    spots?: readonly HigherSpot[];
+  }>();
 
   // Opened from "Report water here": go straight to the report form once the page is drawn.
   useEffect(() => {
@@ -165,7 +205,10 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
         if (saved !== undefined) {
           setData(saved.view);
           setReports([...saved.view.reports]);
-          setOffline({ savedAt: saved.savedAt, ...(saved.spots === undefined ? {} : { spots: saved.spots }) });
+          setOffline({
+            savedAt: saved.savedAt,
+            ...(saved.spots === undefined ? {} : { spots: saved.spots }),
+          });
           return;
         }
         setError(reason instanceof Error ? reason.message : String(reason));
@@ -186,8 +229,7 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
     return best;
   }, [places, point]);
 
-  const title =
-    near?.place.name ?? pickedName(point) ?? `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
+  const title = near?.place.name ?? pickedName(point) ?? `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
   const backHref = date === undefined ? '#/check' : `#/replay/${date}`;
 
   useEffect(() => {
@@ -230,6 +272,17 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
   ]
     .filter(Boolean)
     .join(' ');
+
+  const tabs: readonly {
+    id: PlaceTab;
+    label: string;
+    icon: typeof CheckCircleIcon;
+  }[] = [
+    { id: 'now', label: t('tabNow'), icon: CheckCircleIcon },
+    { id: 'ground', label: t('tabGround'), icon: MountainsIcon },
+    { id: 'why', label: t('why'), icon: ChartBarIcon },
+    ...(date === undefined ? [{ id: 'help' as const, label: t('tabHelp'), icon: DropIcon }] : []),
+  ];
 
   const sendReport = (depth: WaterDepth) => {
     setSending(true);
@@ -287,202 +340,224 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
         </div>
       </section>
 
-      <div className="place-grid">
-        <div className="place-now">
-        <section className="card">
-          <div className="card-head">
-            <h2>{t('whatToDo')}</h2>
-          </div>
-          <ul className="actions">
-            {advice.actions.map((action) => (
-              <li key={action}>
-                <CheckCircleIcon weight="fill" aria-hidden="true" style={{ color: look.colour }} />
-                {action}
-              </li>
-            ))}
-          </ul>
-          <a className="button button-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">
-            <WhatsappLogoIcon weight="fill" aria-hidden="true" /> {t('share')}
-          </a>
-          <div className="helplines helplines-compact">
-            {helplines.map((line) => (
-              <a key={line.number} className="helpline" href={`tel:${line.number}`}>
-                <PhoneIcon weight="fill" aria-hidden="true" />
-                <strong>{line.number}</strong>
-                <span>{helplineName(line)}</span>
-              </a>
-            ))}
-          </div>
-        </section>
+      <div className="place-tabs" role="tablist" aria-label={title}>
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`place-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`place-panel-${item.id}`}
+            className={tab === item.id ? 'place-tab place-tab-on' : 'place-tab'}
+            onClick={() => setTab(item.id)}
+          >
+            <item.icon weight={tab === item.id ? 'fill' : 'bold'} aria-hidden="true" /> {item.label}
+          </button>
+        ))}
+      </div>
 
-        <section className="card">
-          <div className="card-head">
-            <h2>{date === undefined ? t('next48') : `${t('hoursFrom')} ${formatHour(assessment.from)}`}</h2>
-            <span className="muted">mm / 6 h</span>
-          </div>
-          <Timeline windows={assessment.windows} {...(assessment.outlook === undefined ? {} : { outlook: assessment.outlook })} />
-          {assessment.outlook !== undefined && <p className="muted timeline-note">{t('chanceRow')} {t('next48').toLowerCase()}</p>}
-        </section>
-
-        {assessment.outlook !== undefined && <OutlookCard outlook={assessment.outlook} />}
-
-        {offline?.spots !== undefined && offline.spots.length > 0 && <SavedSpots spots={offline.spots} />}
-
-        </div>
-
-        <div className="place-main">
-        <section className="card">
-          <div className="card-head">
-            <h2>{t('thisSpot')}</h2>
-            <div className="switch" role="group" aria-label={t('thisSpot')}>
-              <button type="button" aria-pressed={!flat} onClick={() => setFlat(false)}>
-                <CubeIcon weight="fill" aria-hidden="true" /> 3D
-              </button>
-              <button type="button" aria-pressed={flat} onClick={() => setFlat(true)}>
-                <MapTrifoldIcon weight="fill" aria-hidden="true" /> 2D
-              </button>
-            </div>
-          </div>
-          <dl className="facts facts-strip">
-            <div>
-              <MountainsIcon weight="duotone" aria-hidden="true" />
-              <dt>{t('groundHeight')}</dt>
-              <dd>{assessment.terrain.elevation} m</dd>
-            </div>
-            <div>
-              <WavesIcon weight="duotone" aria-hidden="true" />
-              <dt>{t('nearestWater')}</dt>
-              <dd>
-                {assessment.nearestWater !== undefined
-                  ? `${assessment.nearestWater.name || assessment.nearestWater.kind}, ${String(assessment.nearestWater.distanceMetres)} m`
-                  : assessment.mapped || assessment.waterSearched === true
-                    ? t('noneWithinKm')
-                    : t('notMapped')}
-              </dd>
-            </div>
-            <div>
-              <RoadHorizonIcon weight="duotone" aria-hidden="true" />
-              <dt>{t('flooded2015')}</dt>
-              <dd>
-                {!assessment.mapped
-                  ? t('notMapped')
-                  : assessment.floodedStreetMetres === undefined
-                    ? t('noneWithinKm')
-                    : `${String(assessment.floodedStreetMetres)} m`}
-              </dd>
-            </div>
-            {assessment.catchment !== undefined && (
-              <div>
-                <TreeEvergreenIcon weight="duotone" aria-hidden="true" />
-                <dt>{t('catchmentFact')}</dt>
-                <dd>{assessment.catchment.areaKm2} km²</dd>
-              </div>
-            )}
-            {assessment.tidal === true && (
-              <div>
-                <WavesIcon weight="duotone" aria-hidden="true" />
-                <dt>{t('tideFact')}</dt>
-                <dd>{assessment.windows.some((window) => window.tideLocked === true) ? t('tideLocked') : t('tideCoastal')}</dd>
-              </div>
-            )}
-          </dl>
-          {offline !== undefined ? null : flat ? (
-            <CityMap focus={{ point, level: assessment.level }} reports={reports} onPick={(picked) => (location.hash = placeLink(picked.lat, picked.lon, date))} />
-          ) : (
-            <Suspense fallback={<p className="scene-loading">{t('loading')}…</p>}>
-              <TerrainScene point={point} reports={reports} />
-            </Suspense>
-          )}
-          <a className="button button-outline" href={`#/3d/${point.lat.toFixed(5)},${point.lon.toFixed(5)}${date === undefined ? '' : `/${date}`}`}>
-            <ArrowsOutIcon weight="bold" aria-hidden="true" /> {t('see3d')}
-          </a>
-        </section>
-        </div>
-
-        <div className="place-more">
-        <section className="card">
-          <div className="card-head">
-            <h2>{t('why')}</h2>
-          </div>
-          {language !== 'en' && <p className="muted">{t('whyNote')}</p>}
-          <ul className="evidence">
-            {assessment.evidence.map((item) => (
-              <li key={item.statement}>
-                <span className={`source source-${item.source.toLowerCase()}`}>{SOURCE_LABEL[item.source]}</span>
-                <span>
-                  {item.statement}.{' '}
-                  {item.link !== undefined && (
-                    <a href={item.link} target="_blank" rel="noreferrer">
-                      Source
-                    </a>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {record !== undefined && (
+      {tab === 'now' && (
+        <div className="place-panel place-panel-columns" role="tabpanel" id="place-panel-now" aria-labelledby="place-tab-now">
           <section className="card">
             <div className="card-head">
-              <h2>{t('trackTitle')}</h2>
+              <h2>{t('whatToDo')}</h2>
             </div>
-            <p className="muted">{t('trackIntro')}</p>
-            <ul className="scores">
-              <li>
-                <strong>
-                  {record.record.matched}/{record.record.days}
-                </strong>
-                {t('days')} {t('matched')}
-              </li>
-              <li>
-                <strong>
-                  <CountUp to={record.record.underForecast} duration={0.8} />
-                </strong>
-                {t('under')}
-              </li>
-              <li>
-                <strong>
-                  <CountUp to={record.record.overForecast} duration={0.8} />
-                </strong>
-                {t('over')}
-              </li>
+            <ul className="actions">
+              {advice.actions.map((action) => (
+                <li key={action}>
+                  <CheckCircleIcon weight="fill" aria-hidden="true" style={{ color: look.colour }} />
+                  {action}
+                </li>
+              ))}
             </ul>
-            <p className="muted">
-              {record.record.heavyDays === 0
-                ? t('heavyNone')
-                : `${t('heavyDays')}: ${String(record.record.heavyDays)}, forecast as heavy: ${String(record.record.heavyDaysForecast)}.`}
-            </p>
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>{t('dateCol')}</th>
-                    <th>{t('forecastCol')}</th>
-                    <th>{t('fellCol')}</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...record.checks]
-                    .reverse()
-                    .slice(0, 8)
-                    .map((check) => (
-                      <tr key={check.date}>
-                        <td>{check.date}</td>
-                        <td>{check.forecastMm} mm</td>
-                        <td>{check.observedMm} mm</td>
-                        <td className={`verdict-${check.verdict.toLowerCase()}`}>
-                          {check.verdict === 'MATCHED' ? t('matched') : check.verdict === 'UNDER_FORECAST' ? t('under') : t('over')}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
+            <a className="button button-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">
+              <WhatsappLogoIcon weight="fill" aria-hidden="true" /> {t('share')}
+            </a>
+            <div className="helplines helplines-compact">
+              {helplines.map((line) => (
+                <a key={line.number} className="helpline" href={`tel:${line.number}`}>
+                  <PhoneIcon weight="fill" aria-hidden="true" />
+                  <strong>{line.number}</strong>
+                  <span>{helplineName(line)}</span>
+                </a>
+              ))}
             </div>
           </section>
-        )}
-        {date === undefined && (
+
+          <section className="card">
+            <div className="card-head">
+              <h2>{date === undefined ? t('next48') : `${t('hoursFrom')} ${formatHour(assessment.from)}`}</h2>
+              <span className="muted">mm / 6 h</span>
+            </div>
+            <Timeline windows={assessment.windows} {...(assessment.outlook === undefined ? {} : { outlook: assessment.outlook })} />
+            {assessment.outlook !== undefined && (
+              <p className="muted timeline-note">
+                {t('chanceRow')} {t('next48').toLowerCase()}
+              </p>
+            )}
+          </section>
+
+          {assessment.outlook !== undefined && <OutlookCard outlook={assessment.outlook} />}
+
+          {offline?.spots !== undefined && offline.spots.length > 0 && <SavedSpots spots={offline.spots} />}
+        </div>
+      )}
+
+      {tab === 'ground' && (
+        <div className="place-panel" role="tabpanel" id="place-panel-ground" aria-labelledby="place-tab-ground">
+          <section className="card">
+            <div className="card-head">
+              <h2>{t('thisSpot')}</h2>
+              <div className="switch" role="group" aria-label={t('thisSpot')}>
+                <button type="button" aria-pressed={!flat} onClick={() => setFlat(false)}>
+                  <CubeIcon weight="fill" aria-hidden="true" /> 3D
+                </button>
+                <button type="button" aria-pressed={flat} onClick={() => setFlat(true)}>
+                  <MapTrifoldIcon weight="fill" aria-hidden="true" /> 2D
+                </button>
+              </div>
+            </div>
+            <dl className="facts facts-strip">
+              <div>
+                <MountainsIcon weight="duotone" aria-hidden="true" />
+                <dt>{t('groundHeight')}</dt>
+                <dd>{assessment.terrain.elevation} m</dd>
+              </div>
+              <div>
+                <WavesIcon weight="duotone" aria-hidden="true" />
+                <dt>{t('nearestWater')}</dt>
+                <dd>
+                  {assessment.nearestWater !== undefined
+                    ? `${assessment.nearestWater.name || assessment.nearestWater.kind}, ${String(assessment.nearestWater.distanceMetres)} m`
+                    : assessment.mapped || assessment.waterSearched === true
+                      ? t('noneWithinKm')
+                      : t('notMapped')}
+                </dd>
+              </div>
+              <div>
+                <RoadHorizonIcon weight="duotone" aria-hidden="true" />
+                <dt>{t('flooded2015')}</dt>
+                <dd>{!assessment.mapped ? t('notMapped') : assessment.floodedStreetMetres === undefined ? t('noneWithinKm') : `${String(assessment.floodedStreetMetres)} m`}</dd>
+              </div>
+              {assessment.catchment !== undefined && (
+                <div>
+                  <TreeEvergreenIcon weight="duotone" aria-hidden="true" />
+                  <dt>{t('catchmentFact')}</dt>
+                  <dd>{assessment.catchment.areaKm2} km²</dd>
+                </div>
+              )}
+              {assessment.tidal === true && (
+                <div>
+                  <WavesIcon weight="duotone" aria-hidden="true" />
+                  <dt>{t('tideFact')}</dt>
+                  <dd>{assessment.windows.some((window) => window.tideLocked === true) ? t('tideLocked') : t('tideCoastal')}</dd>
+                </div>
+              )}
+            </dl>
+            {offline !== undefined ? null : flat ? (
+              <CityMap focus={{ point, level: assessment.level }} reports={reports} onPick={(picked) => (location.hash = placeLink(picked.lat, picked.lon, date))} />
+            ) : (
+              <Suspense fallback={<p className="scene-loading">{t('loading')}…</p>}>
+                <TerrainScene point={point} reports={reports} />
+              </Suspense>
+            )}
+            <a className="button button-outline" href={`#/3d/${point.lat.toFixed(5)},${point.lon.toFixed(5)}${date === undefined ? '' : `/${date}`}`}>
+              <ArrowsOutIcon weight="bold" aria-hidden="true" /> {t('see3d')}
+            </a>
+          </section>
+        </div>
+      )}
+
+      {tab === 'why' && (
+        <div className="place-panel place-panel-columns" role="tabpanel" id="place-panel-why" aria-labelledby="place-tab-why">
+          <section className="card">
+            <div className="card-head">
+              <h2>{t('why')}</h2>
+            </div>
+            {language !== 'en' && <p className="muted">{t('whyNote')}</p>}
+            <ul className="evidence">
+              {assessment.evidence.map((item) => (
+                <li key={item.statement}>
+                  <span className={`source source-${item.source.toLowerCase()}`}>{SOURCE_LABEL[item.source]}</span>
+                  <span>
+                    {item.statement}.{' '}
+                    {item.link !== undefined && (
+                      <a href={item.link} target="_blank" rel="noreferrer">
+                        Source
+                      </a>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {record !== undefined && (
+            <section className="card">
+              <div className="card-head">
+                <h2>{t('trackTitle')}</h2>
+              </div>
+              <p className="muted">{t('trackIntro')}</p>
+              <ul className="scores">
+                <li>
+                  <strong>
+                    {record.record.matched}/{record.record.days}
+                  </strong>
+                  {t('days')} {t('matched')}
+                </li>
+                <li>
+                  <strong>
+                    <CountUp to={record.record.underForecast} duration={0.8} />
+                  </strong>
+                  {t('under')}
+                </li>
+                <li>
+                  <strong>
+                    <CountUp to={record.record.overForecast} duration={0.8} />
+                  </strong>
+                  {t('over')}
+                </li>
+              </ul>
+              <p className="muted">
+                {record.record.heavyDays === 0
+                  ? t('heavyNone')
+                  : `${t('heavyDays')}: ${String(record.record.heavyDays)}, forecast as heavy: ${String(record.record.heavyDaysForecast)}.`}
+              </p>
+              <div className="table-scroll">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{t('dateCol')}</th>
+                      <th>{t('forecastCol')}</th>
+                      <th>{t('fellCol')}</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...record.checks]
+                      .reverse()
+                      .slice(0, 8)
+                      .map((check) => (
+                        <tr key={check.date}>
+                          <td>{check.date}</td>
+                          <td>{check.forecastMm} mm</td>
+                          <td>{check.observedMm} mm</td>
+                          <td className={`verdict-${check.verdict.toLowerCase()}`}>
+                            {check.verdict === 'MATCHED' ? t('matched') : check.verdict === 'UNDER_FORECAST' ? t('under') : t('over')}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === 'help' && (
+        <div className="place-panel place-panel-columns" role="tabpanel" id="place-panel-help" aria-labelledby="place-tab-help">
           <section className={['card', focus === 'report' ? 'card-focus' : ''].join(' ').trim()} id="report">
             <div className="card-head">
               <h2>
@@ -566,14 +641,13 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
               </ul>
             )}
           </section>
-        )}
 
-        {date === undefined && <AlertsForm street={{ point, name: near?.place.name ?? 'your street' }} />}
-
-        {date === undefined && offline === undefined && <CheckInForm point={point} />}
-
+          <div className="place-panel-stack">
+            <AlertsForm street={{ point, name: near?.place.name ?? 'your street' }} />
+            {offline === undefined && <CheckInForm point={point} />}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

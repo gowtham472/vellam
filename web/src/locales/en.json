@@ -211,5 +211,8 @@
   "navMap": "Map",
   "navStorms": "Storms",
   "navSos": "SOS",
-  "navVolunteer": "Volunteer"
+  "navVolunteer": "Volunteer",
+  "tabNow": "Now",
+  "tabGround": "Ground and water",
+  "tabHelp": "Report and alerts"
 }

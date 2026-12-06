@@ -261,7 +261,7 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
         <div className="hero-art" aria-hidden="true">
           <div className="hero-rain" />
           <div className="hero-mascot">
-            <Mascot mood="happy" size={360} interactive />
+            <Mascot mood="happy" tone="white" size={360} interactive />
           </div>
           <FloatChip className="chip-a">
             {top === undefined ? (
@@ -491,7 +491,7 @@ export function LandingView({ shortcutsOpen, onShortcuts }: ChromeProps) {
       </section>
 
       <section className="cta-band">
-        <Mascot mood="wink" size={120} />
+        <Mascot mood="wink" tone="white" size={120} />
         <div>
           <h2>Check your street before the next rain</h2>
           <p>It takes a minute, and it works offline once opened.</p>

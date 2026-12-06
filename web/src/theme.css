@@ -2921,39 +2921,9 @@ svg.mascot {
   font-size: clamp(40px, 5vw, 68px);
 }
 
-.page-full .place-grid .map {
+.page-full .place-panel .map {
   height: min(70vh, 760px);
   border-radius: var(--radius-large);
-}
-
-@media (min-width: 1400px) {
-  .page-full .place-grid {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto;
-    gap: 22px;
-  }
-
-  .page-full .place-main {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .page-full .place-now {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .page-full .place-more {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  /* Each column scrolls with the page but keeps its first card in view while the others are long. */
-  .page-full .place-now,
-  .page-full .place-more {
-    position: sticky;
-    top: 76px;
-  }
 }
 
 .verdict-mascot {
@@ -4152,7 +4122,7 @@ svg.mascot {
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 5;
+  z-index: 790;
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -4196,12 +4166,157 @@ svg.mascot {
   text-align: center;
 }
 
+/* On a phone the rail sits between the top bar and the place cards, never under them. */
 @media (max-width: 640px) {
   .water-rail {
+    top: calc(max(14px, env(safe-area-inset-top)) + 120px);
     right: 10px;
-    width: 78px;
+    width: 74px;
+    padding: 10px 8px;
+    transform: none;
   }
   .water-rail-input {
-    height: min(32vh, 220px);
+    height: min(26vh, 190px);
   }
+  .water-rail-note {
+    display: none;
+  }
+}
+
+/* The place page in tabs: one part at a time instead of every card at once. */
+.place-tabs {
+  position: sticky;
+  top: 72px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.place-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.place-tab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.place-tab:hover {
+  color: var(--ink);
+}
+
+.place-tab-on {
+  background: var(--blue-600);
+  color: #ffffff;
+}
+
+.place-tab-on:hover {
+  color: #ffffff;
+}
+
+.place-panel,
+.place-panel-stack {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .place-panel-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .place-tab {
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
+
+/* The dock's add button is a circle, not the squircle every other control gets. */
+.dock-fab {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+/* While the city is loading, or failed to, its message sits in the middle of the map. */
+.map-carousel:has(.carousel-message) {
+  top: 0;
+  bottom: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.map-carousel:has(.carousel-message) .carousel-message {
+  pointer-events: auto;
+}
+
+/* Route-level loading text, centred in the space it fills. */
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+  margin: 0;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Phones: the place pill gives way so the four map buttons always fit on one row. */
+@media (max-width: 520px) {
+  .map-top {
+    left: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+  .map-pill {
+    min-width: 0;
+    flex: 0 1 auto;
+    height: 46px;
+    padding: 0 14px;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .map-pill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .map-top-actions {
+    flex: none;
+    gap: 6px;
+  }
+  .map-top-actions .round-float {
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+  }
+}
+
+.empty .loading {
+  min-height: 0;
 }
