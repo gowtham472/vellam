@@ -290,11 +290,13 @@ interface AppShellProps extends ChromeProps {
   /** Full-screen pages, the map and the 3D view, draw their own floating controls. */
   readonly immersive: boolean;
   readonly title: string;
+  /** Pages laid out across the whole window, such as a place's full outlook. */
+  readonly wide?: boolean;
   readonly children: ReactNode;
 }
 
 /** The resident app: a page, the dock, the + sheet and the shortcut sheet. */
-export function AppShell({ section, immersive, title, children, ...chrome }: AppShellProps) {
+export function AppShell({ section, immersive, title, wide = false, children, ...chrome }: AppShellProps) {
   const [quick, setQuick] = useState(false);
   return (
     <div className={['app-shell', immersive ? 'app-immersive' : '', section === 'sos' ? 'app-emergency' : ''].join(' ').trim()}>
@@ -316,7 +318,7 @@ export function AppShell({ section, immersive, title, children, ...chrome }: App
           </div>
         </header>
       )}
-      <main className={immersive ? 'app-main app-main-full' : 'app-main page'}>{children}</main>
+      <main className={immersive ? 'app-main app-main-full' : wide ? 'app-main page page-full' : 'app-main page'}>{children}</main>
       <Dock section={section} onQuick={() => setQuick(true)} />
       {quick && <QuickSheet onClose={() => setQuick(false)} />}
       {chrome.shortcutsOpen && <ShortcutsSheet onClose={() => chrome.onShortcuts(false)} />}

@@ -397,6 +397,9 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
             <ArrowsOutIcon weight="bold" aria-hidden="true" /> {t('see3d')}
           </a>
         </section>
+        </div>
+
+        <div className="place-more">
         <section className="card">
           <div className="card-head">
             <h2>{t('why')}</h2>
@@ -479,9 +482,6 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
             </div>
           </section>
         )}
-        </div>
-
-        <div className="place-more">
         {date === undefined && (
           <section className={['card', focus === 'report' ? 'card-focus' : ''].join(' ').trim()} id="report">
             <div className="card-head">

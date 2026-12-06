@@ -2902,3 +2902,62 @@ svg.mascot {
   height: auto;
   filter: drop-shadow(0 30px 60px rgb(10 30 100 / 0.45));
 }
+
+/* A place's full outlook, across the whole window */
+
+.page-full {
+  max-width: none;
+  padding-left: clamp(16px, 3vw, 44px);
+  padding-right: clamp(16px, 3vw, 44px);
+}
+
+.page-full .verdict {
+  border-radius: var(--radius-large);
+  padding: clamp(22px, 3vw, 40px);
+  box-shadow: var(--shadow);
+}
+
+.page-full .verdict h1 {
+  font-size: clamp(40px, 5vw, 68px);
+}
+
+.page-full .place-grid .map {
+  height: min(70vh, 760px);
+  border-radius: var(--radius-large);
+}
+
+@media (min-width: 1400px) {
+  .page-full .place-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 22px;
+  }
+
+  .page-full .place-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .page-full .place-now {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .page-full .place-more {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  /* Each column scrolls with the page but keeps its first card in view while the others are long. */
+  .page-full .place-now,
+  .page-full .place-more {
+    position: sticky;
+    top: 76px;
+  }
+}
+
+.verdict-mascot {
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.18));
+  border: 1px solid rgb(255 255 255 / 0.35);
+  backdrop-filter: blur(6px);
+}

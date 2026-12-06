@@ -226,7 +226,7 @@ export function App() {
       default: {
         const immersive = route.view === 'map' || route.view === 'terrain';
         return (
-          <AppShell {...chrome} section={sectionOf(route)} immersive={immersive} title={TITLES[route.view] ?? ''}>
+          <AppShell {...chrome} section={sectionOf(route)} immersive={immersive} wide={route.view === 'place'} title={TITLES[route.view] ?? ''}>
             {route.view === 'map' && (
               <Suspense fallback={<p className="loading">Loading the map…</p>}>
                 <MapView key={route.date ?? 'live'} {...(route.date === undefined ? {} : { date: route.date })} />
