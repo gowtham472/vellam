@@ -14,7 +14,7 @@ import { fetchCatchment } from '../src/sources/terrain-tiles.ts';
 import { fetchNearbyWater } from '../src/sources/overpass.ts';
 import { fetchReservoirs } from '../src/sources/reservoirs.ts';
 
-const PORT = 8787;
+const PORT = Number(process.env['VELLAM_API_PORT'] ?? 8787);
 
 const deps: ServiceDependencies = {
   repository: new MemoryRepository(),
@@ -59,7 +59,8 @@ ${message}`);
  * warm the caches, then builds the snapshot from them. A storm replay is built the first
  * time it is asked for.
  */
-const WARM_AT_ONCE = 6;
+// The Open-Meteo queue paces the calls; this only keeps a few places in progress at once.
+const WARM_AT_ONCE = 3;
 let snapshotReady: Promise<unknown> | undefined;
 
 async function warmUp(): Promise<void> {
@@ -95,7 +96,7 @@ createServer((request, response) => {
     const headers = {
       'content-type': 'application/json',
       'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'content-type,x-ward-key,x-sos-token,x-gateway-key',
+      'access-control-allow-headers': 'content-type,x-ward-key,x-sos-token,x-gateway-key,x-team-token',
       'access-control-allow-methods': 'GET,POST,OPTIONS',
     };
     if (request.method === 'OPTIONS') {

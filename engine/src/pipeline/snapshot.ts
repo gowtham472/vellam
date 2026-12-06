@@ -57,7 +57,7 @@ export async function buildSnapshot(deps: ServiceDependencies, date?: string): P
         windowStarts = assessment.windows.map((window) => window.start);
         places.push(summarizePlace(place, assessment));
       } catch (error) {
-        console.error('Snapshot could not assess a place', { place: place.name, pass, error });
+        console.warn(`Snapshot: ${place.name} not assessed on pass ${String(pass + 1)}: ${error instanceof Error ? error.message : String(error)}`);
         failed.push(place);
       }
       await deps.pause?.();

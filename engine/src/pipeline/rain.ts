@@ -31,7 +31,7 @@ export async function liveRain(deps: ServiceDependencies, point: Point, now: Dat
   } catch (error) {
     const kept = await keptForecast(deps, point, now);
     if (kept === undefined) throw error;
-    console.warn('Forecast source failed; using the one kept from earlier', { fetchedAt: kept.staleSince, error });
+    console.warn(`Forecast unavailable (${error instanceof Error ? error.message : String(error)}); using the one fetched at ${kept.staleSince ?? 'an earlier hour'}`);
     return kept;
   }
 }

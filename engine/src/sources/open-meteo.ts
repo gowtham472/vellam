@@ -21,21 +21,53 @@ interface HourlyResponse {
 const RETRY_DELAYS_MS = [1200, 3500];
 
 /**
- * Open-Meteo is a free service and now and then answers that it is overloaded, or times
- * out. Those clear within seconds, so the request is tried up to three times. Its
- * per-minute limit is not retried: waiting it out would take longer than a caller should.
+ * Open-Meteo's free tier refuses too many requests at once and more than a set number a
+ * minute. Every call goes through one queue: at most MAX_IN_FLIGHT at a time, started at
+ * least SPACING_MS apart, about 400 a minute. A city snapshot then takes a little longer
+ * instead of failing half its places.
+ */
+const MAX_IN_FLIGHT = 2;
+const SPACING_MS = 150;
+let inFlight = 0;
+let nextStart = 0;
+const queue: (() => void)[] = [];
+
+async function takeSlot(): Promise<void> {
+  while (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((resolve) => queue.push(resolve));
+  inFlight += 1;
+  const now = Date.now();
+  const wait = nextStart - now;
+  nextStart = Math.max(now, nextStart) + SPACING_MS;
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
+function releaseSlot(): void {
+  inFlight -= 1;
+  queue.shift()?.();
+}
+
+/**
+ * Open-Meteo now and then answers that it is overloaded or busy, or times out. Those clear
+ * within seconds, so the request is tried up to three times. Its per-minute limit is not
+ * retried: waiting it out would take longer than a caller should, and the pipeline falls
+ * back to the last forecast instead.
  */
 async function getJson<T>(url: string): Promise<T> {
   let failure: unknown;
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+    await takeSlot();
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
       const body = (await response.json()) as T & { error?: boolean; reason?: string };
       if (response.ok && body.error !== true) return body;
-      failure = new Error(`Open-Meteo refused the request: ${body.reason ?? `status ${String(response.status)}`}`);
-      if (response.status === 429 || (response.status < 500 && !/overloaded/i.test(body.reason ?? ''))) break;
+      const reason = body.reason ?? `status ${String(response.status)}`;
+      failure = new Error(`Open-Meteo refused the request: ${reason}`);
+      const transient = /overloaded|concurrent/i.test(reason) || response.status >= 500;
+      if (!transient) break;
     } catch (error) {
       failure = error;
+    } finally {
+      releaseSlot();
     }
     const delay = RETRY_DELAYS_MS[attempt];
     if (delay !== undefined) await new Promise((resolve) => setTimeout(resolve, delay));

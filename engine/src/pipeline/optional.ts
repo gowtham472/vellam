@@ -34,7 +34,7 @@ export async function optional<T>(
   try {
     return await fetcher();
   } catch (error) {
-    console.error(`${name} could not be read`, { error });
+    console.warn(`${name} unavailable: ${error instanceof Error ? error.message : String(error)}`);
     missing.add(name);
     return undefined;
   }
