@@ -62,7 +62,7 @@ const BURST_HOURS = 3;
  * assessment records it, so a result can be traced to the rules that made it. Each change
  * is an entry in docs/accuracy/decision-log.md.
  */
-export const RULES_VERSION = '2026.12.2';
+export const RULES_VERSION = '2026.12.3';
 
 const WINDOW_HOURS = 6;
 const WINDOW_COUNT = 8;

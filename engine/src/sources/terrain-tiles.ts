@@ -1,5 +1,5 @@
 import { inflateSync } from 'node:zlib';
-import { catchmentGrid, traceCatchment } from '../core/catchment.ts';
+import { CATCHMENT_SPACING_METRES, catchmentGrid, traceCatchment } from '../core/catchment.ts';
 import type { Catchment, Point } from '../core/types.ts';
 
 /**
@@ -112,30 +112,80 @@ async function fetchTile(x: number, y: number, attempt = 0): Promise<Raster> {
   }
 }
 
-/** Heights in metres at each point, read from the tiles that cover them. */
-export async function heightsAt(points: readonly Point[]): Promise<number[]> {
-  const pixels = points.map(worldPixel);
-  const keys = [...new Set(pixels.map((p) => `${String(Math.floor(p.x / TILE_SIZE))}/${String(Math.floor(p.y / TILE_SIZE))}`))];
+function decodeHeight(tile: Raster, col: number, row: number): number {
+  const i = (row * tile.width + col) * 3;
+  return (tile.rgb[i] ?? 0) * 256 + (tile.rgb[i + 1] ?? 0) + (tile.rgb[i + 2] ?? 0) / 256 - 32768;
+}
+
+/** Downloads every tile covering the given world-pixel boxes. */
+async function tilesFor(boxes: readonly { x0: number; y0: number; x1: number; y1: number }[]): Promise<Map<string, Raster>> {
+  const keys = new Set<string>();
+  for (const box of boxes) {
+    for (let tx = Math.floor(box.x0 / TILE_SIZE); tx <= Math.floor(box.x1 / TILE_SIZE); tx += 1) {
+      for (let ty = Math.floor(box.y0 / TILE_SIZE); ty <= Math.floor(box.y1 / TILE_SIZE); ty += 1) keys.add(`${String(tx)}/${String(ty)}`);
+    }
+  }
   const tiles = new Map<string, Raster>();
   await Promise.all(
-    keys.map(async (key) => {
+    [...keys].map(async (key) => {
       const [x = 0, y = 0] = key.split('/').map(Number);
       tiles.set(key, await fetchTile(x, y));
     }),
   );
-  return pixels.map((p) => {
-    const tileX = Math.floor(p.x / TILE_SIZE);
-    const tileY = Math.floor(p.y / TILE_SIZE);
-    const tile = tiles.get(`${String(tileX)}/${String(tileY)}`);
-    if (tile === undefined) throw new Error('A terrain tile is missing');
-    const col = Math.min(tile.width - 1, Math.floor(p.x - tileX * TILE_SIZE));
-    const row = Math.min(tile.height - 1, Math.floor(p.y - tileY * TILE_SIZE));
-    const i = (row * tile.width + col) * 3;
-    return (tile.rgb[i] ?? 0) * 256 + (tile.rgb[i + 1] ?? 0) + (tile.rgb[i + 2] ?? 0) / 256 - 32768;
+  return tiles;
+}
+
+function heightAtPixel(tiles: Map<string, Raster>, x: number, y: number): number {
+  const tileX = Math.floor(x / TILE_SIZE);
+  const tileY = Math.floor(y / TILE_SIZE);
+  const tile = tiles.get(`${String(tileX)}/${String(tileY)}`);
+  if (tile === undefined) throw new Error('A terrain tile is missing');
+  return decodeHeight(tile, Math.min(tile.width - 1, Math.floor(x - tileX * TILE_SIZE)), Math.min(tile.height - 1, Math.floor(y - tileY * TILE_SIZE)));
+}
+
+/** Heights in metres at each point, read from the tiles that cover them. */
+export async function heightsAt(points: readonly Point[]): Promise<number[]> {
+  const pixels = points.map(worldPixel);
+  const tiles = await tilesFor(pixels.map((p) => ({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })));
+  return pixels.map((p) => heightAtPixel(tiles, p.x, p.y));
+}
+
+/**
+ * The percentile each cell's height is taken at. The model measures the surface, and roofs
+ * and trees only ever raise it, so a low percentile of the cell's pixels is nearer street
+ * level than any single pixel, which may land on a roof (docs/accuracy/decision-log.md, D-007).
+ */
+export const CELL_PERCENTILE = 0.25;
+
+/** The value at `fraction` through the sorted values. */
+export function percentile(values: readonly number[], fraction: number): number {
+  if (values.length === 0) throw new Error('No values');
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(fraction * (sorted.length - 1))))] ?? 0;
+}
+
+/**
+ * The height of each square cell `spacingMetres` across centred on each point: the
+ * CELL_PERCENTILE of every pixel inside it (about 64 at zoom 12 and 300 m), not one pixel.
+ */
+export async function cellHeights(points: readonly Point[], spacingMetres: number): Promise<number[]> {
+  const boxes = points.map((point) => {
+    const centre = worldPixel(point);
+    const metresPerPixel = (40_075_016.686 * Math.cos((point.lat * Math.PI) / 180)) / (TILE_SIZE * 2 ** ZOOM);
+    const half = spacingMetres / 2 / metresPerPixel;
+    return { x0: centre.x - half, y0: centre.y - half, x1: centre.x + half, y1: centre.y + half };
+  });
+  const tiles = await tilesFor(boxes);
+  return boxes.map((box) => {
+    const values: number[] = [];
+    for (let y = Math.ceil(box.y0); y < box.y1; y += 1) {
+      for (let x = Math.ceil(box.x0); x < box.x1; x += 1) values.push(heightAtPixel(tiles, x, y));
+    }
+    return percentile(values.length > 0 ? values : [heightAtPixel(tiles, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2)], CELL_PERCENTILE);
   });
 }
 
-/** The land that drains towards a place, traced from a 21 by 21 grid of heights 300 m apart. */
+/** The land that drains towards a place, traced from a 21 by 21 grid of 300 m cells. */
 export async function fetchCatchment(point: Point): Promise<Catchment> {
-  return traceCatchment(await heightsAt(catchmentGrid(point)));
+  return traceCatchment(await cellHeights(catchmentGrid(point), CATCHMENT_SPACING_METRES));
 }

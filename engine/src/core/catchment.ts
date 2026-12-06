@@ -7,10 +7,11 @@ import type { Catchment, Point } from './types.ts';
  * steepest lower neighbour (the D8 method). Every sample whose path runs into the block of
  * nine samples around the place counts towards its catchment.
  *
- * A sample with no lower neighbour sits in a hollow. A shallow hollow is noise in the
- * elevation model, which includes rooftops, so water is passed on across it along the
- * hollow filled to its spill height (the priority-flood method). A deep hollow is a real
- * depression: water stops there, which is the point, since that is where floods collect.
+ * Hollows are filled to their spill height first (priority-flood with a millimetre
+ * gradient, Barnes, Lehman and Mulla 2014), and water is routed over the filled surface. A
+ * shallow hollow is noise in the elevation model, which includes rooftops, so water crosses
+ * it. A deep hollow is a real depression: water stops there, since that is where floods
+ * collect.
  *
  * The block, not the single centre sample, is the target because the samples are 300 m
  * apart on an elevation model of the surface, rooftops included: one sample can be a roof
@@ -106,9 +107,10 @@ class HeightQueue {
 
 /**
  * Fills every hollow to the height at which it would spill, rising by a millimetre per step
- * so that the filled surface still slopes towards its outlet. The grid's edge is the outlet.
+ * so that the filled surface still slopes towards its outlet. The grid's edge is the outlet,
+ * and so is any cell given in `outlets`.
  */
-export function fillHollows(heights: readonly number[], samples: number): number[] {
+export function fillHollows(heights: readonly number[], samples: number, outlets: readonly number[] = []): number[] {
   const filled = [...heights];
   const done = new Array<boolean>(heights.length).fill(false);
   const queue = new HeightQueue();
@@ -119,6 +121,12 @@ export function fillHollows(heights: readonly number[], samples: number): number
       done[cell] = true;
       queue.push(cell, filled[cell] ?? 0);
     }
+  }
+  // Extra outlets: the bottoms of deep hollows, where water is allowed to stop.
+  for (const cell of outlets) {
+    if (done[cell] === true) continue;
+    done[cell] = true;
+    queue.push(cell, filled[cell] ?? 0);
   }
   while (queue.size > 0) {
     const cell = queue.pop();
@@ -156,21 +164,64 @@ function steepestLower(surface: readonly number[], cell: number, samples: number
   return best;
 }
 
+/** Below this a cell is not in a hollow: the fill only tilted a flat by the millimetre step. */
+const IN_HOLLOW_METRES = 0.01;
+
 /**
- * For each cell, the neighbour it drains to: down the ground where it can, across a shallow
- * hollow along the filled surface, and -1 where water leaves the grid or stops in a deep one.
+ * The bottom cell of every hollow deeper than the noise. A hollow is a connected group of
+ * cells the fill raised; it is deep when it was raised by more than NOISE_HOLLOW_METRES.
+ */
+function deepHollowBottoms(heights: readonly number[], filled: readonly number[], samples: number): number[] {
+  const bottoms: number[] = [];
+  const seen = new Uint8Array(heights.length);
+  const raised = (cell: number) => (filled[cell] ?? 0) - (heights[cell] ?? 0) > IN_HOLLOW_METRES;
+  for (let start = 0; start < heights.length; start += 1) {
+    if (seen[start] === 1 || !raised(start)) continue;
+    let deepest = 0;
+    let bottom = start;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length > 0) {
+      const cell = stack.pop() ?? 0;
+      const depth = (filled[cell] ?? 0) - (heights[cell] ?? 0);
+      if (depth > deepest) {
+        deepest = depth;
+        bottom = cell;
+      }
+      const row = Math.floor(cell / samples);
+      const col = cell % samples;
+      for (const [dRow, dCol] of NEIGHBOURS) {
+        const r = row + dRow;
+        const c = col + dCol;
+        if (r < 0 || c < 0 || r >= samples || c >= samples) continue;
+        const next = r * samples + c;
+        if (seen[next] === 1 || !raised(next)) continue;
+        seen[next] = 1;
+        stack.push(next);
+      }
+    }
+    if (deepest > NOISE_HOLLOW_METRES) bottoms.push(bottom);
+  }
+  return bottoms;
+}
+
+/**
+ * For each cell, the neighbour it drains to, or -1 where water leaves the grid or stops.
+ *
+ * Shallow hollows are noise and are filled; deep hollows are real and are kept, by filling a
+ * second time with each deep hollow's bottom as an outlet. Every cell is then routed down the
+ * steepest slope of that one surface, so every path ends at the grid's edge or at the bottom
+ * of a deep hollow, and none can loop.
+ *
+ * Until 2026-12 a cell in a shallow hollow was sent across on the filled surface while its
+ * neighbours followed the real ground, so a pit and the cell beside it could drain into each
+ * other forever and the loop was counted as not reaching the place
+ * (docs/accuracy/decision-log.md, D-006).
  */
 export function drainage(heights: readonly number[], samples: number): number[] {
-  const filled = fillHollows(heights, samples);
-  return heights.map((_, cell) => {
-    const down = steepestLower(heights, cell, samples);
-    if (down >= 0) return down;
-    // A lowest point on the edge spills off the grid.
-    const row = Math.floor(cell / samples);
-    const col = cell % samples;
-    if (row === 0 || col === 0 || row === samples - 1 || col === samples - 1) return -1;
-    return (filled[cell] ?? 0) - (heights[cell] ?? 0) <= NOISE_HOLLOW_METRES ? steepestLower(filled, cell, samples) : -1;
-  });
+  const bottoms = deepHollowBottoms(heights, fillHollows(heights, samples), samples);
+  const surface = fillHollows(heights, samples, bottoms);
+  return heights.map((_, cell) => steepestLower(surface, cell, samples));
 }
 
 /** Traces the land that drains into the block of nine samples at the centre of the grid. */
