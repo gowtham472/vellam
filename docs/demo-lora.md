@@ -12,6 +12,12 @@ Run each block in its own terminal, from the repository root.
 $env:VELLAM_MESH_KEY="demo-mesh-key"; $env:VELLAM_WARD_KEY="demo-ward-key"; npm run dev:api
 ```
 
+```bash
+VELLAM_MESH_KEY="demo-mesh-key" \
+VELLAM_WARD_KEY="demo-ward-key" \
+npm run dev:api
+```
+
 **2. The web app:**
 
 ```powershell
@@ -29,10 +35,14 @@ $env:VELLAM_API_URL="http://localhost:8787"; $env:VELLAM_GATEWAY_KEY="demo-mesh-
 python -m vellam_gateway run --simulate scenarios/demo.txt --gateway-id velachery-roof --name "Velachery roof" --lat 12.9756 --lon 80.2207 --heartbeat 10
 ```
 
+```bash
+VELLAM_API_URL="http://localhost:8787" VELLAM_GATEWAY_KEY="demo-mesh-key" python -m vellam_gateway run --simulate scenarios/demo.txt --gateway-id velachery-roof --name "Velachery roof" --lat 12.9756 --lon 80.2207 --heartbeat 10
+```
+
 The terminal shows each message heard on the mesh and each acknowledgement sent back. Point
 out: the chat message is ignored; the repeated Velachery SOS is counted once.
 
-**4. In the console** (refreshes every 15 s): two P1 requests at the top, with the radio
+**4. In the console** (refreshes every 15 s): t at wo P1 requeststhe top, with the radio
 node, signal strength and hops, battery, and why each is P1. The gateway shows Online.
 
 **5. Dispatch:** on the Mudichur request (on the roof, battery 12%), type a note such as
