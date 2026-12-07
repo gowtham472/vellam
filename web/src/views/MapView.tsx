@@ -524,25 +524,69 @@ function WaterRail({ water, level, onLevel }: { water: WaterInfo | undefined; le
   const min = water.lowest;
   const max = water.lowest + 25;
   const depth = level - water.here;
+  const here = Number.isFinite(water.reachesHere) && water.reachesHere >= min && water.reachesHere <= max ? water.reachesHere : undefined;
   return (
     <aside className="water-rail" aria-label="Water level">
-      <strong className="water-rail-value">{level.toFixed(1)} m</strong>
-      <input
-        type="range"
-        className="water-rail-input"
-        min={min}
-        max={max}
-        step={0.5}
-        value={level}
-        onChange={(event) => onLevel(Number(event.target.value))}
-        aria-label="Water level, metres above sea level"
-        aria-valuetext={`${level.toFixed(1)} metres above sea level`}
-      />
+      <span className="water-rail-title">Water</span>
+      <WaterSlider min={min} max={max} step={0.5} value={level} mark={here} onChange={onLevel} />
       <span className="water-rail-scale">{min} m</span>
       <p className="water-rail-note">
         {Number.isFinite(water.reachesHere) ? `Water first reaches this spot at ${water.reachesHere.toFixed(1)} m.` : 'No mapped water reaches this spot in this range.'}
         {depth > 0 ? ` About ${depth.toFixed(1)} m deep here.` : ' Dry here.'}
       </p>
     </aside>
+  );
+}
+
+/**
+ * A vertical slider drawn as a column of water: drag anywhere on it, or use the arrow keys,
+ * Page Up/Down, Home and End. The level the water first reaches this spot is marked.
+ */
+function WaterSlider({ min, max, step, value, mark, onChange }: { min: number; max: number; step: number; value: number; mark: number | undefined; onChange: (value: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const share = (v: number) => Math.min(1, Math.max(0, (v - min) / (max - min)));
+  const snap = (v: number) => Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min));
+  const fromPointer = (clientY: number) => {
+    const box = track.current?.getBoundingClientRect();
+    if (box === undefined || box.height === 0) return;
+    onChange(snap(max - ((clientY - box.top) / box.height) * (max - min)));
+  };
+  const onKey = (event: React.KeyboardEvent) => {
+    const big = (max - min) / 10;
+    const next: Record<string, number> = { ArrowUp: value + step, ArrowRight: value + step, ArrowDown: value - step, ArrowLeft: value - step, PageUp: value + big, PageDown: value - big, Home: min, End: max };
+    if (!(event.key in next)) return;
+    event.preventDefault();
+    onChange(snap(next[event.key] ?? value));
+  };
+  const level = share(value) * 100;
+  return (
+    <div
+      ref={track}
+      className="water-slider"
+      role="slider"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-label="Water level, metres above sea level"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={`${value.toFixed(1)} metres above sea level`}
+      onKeyDown={onKey}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        fromPointer(event.clientY);
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) fromPointer(event.clientY);
+      }}
+    >
+      <div className="water-slider-fill" style={{ height: `${level}%` }}>
+        <span className="water-slider-wave" />
+      </div>
+      {mark !== undefined && <span className="water-slider-mark" style={{ bottom: `${share(mark) * 100}%` }} title={`Reaches this spot at ${mark.toFixed(1)} m`} />}
+      <span className="water-slider-thumb" style={{ bottom: `${level}%` }}>
+        {value.toFixed(1)} m
+      </span>
+    </div>
   );
 }

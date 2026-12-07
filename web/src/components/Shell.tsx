@@ -269,7 +269,7 @@ function Dock({ section, onQuick }: { section: Section; onQuick: () => void }) {
 function Brand({ inverted = false }: { inverted?: boolean }) {
   return (
     <a className={['brand', inverted ? 'brand-inverted' : ''].join(' ').trim()} href="#/" aria-label="Vellam, home">
-      <Mascot mood="happy" size={36} />
+      <Mascot mood="happy" tone={inverted ? 'white' : 'blue'} size={36} />
       <strong>Vellam</strong>
     </a>
   );

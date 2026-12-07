@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { distanceMetres } from '../../../engine/src/core/geo.ts';
 import type { Point } from '../../../engine/src/core/types.ts';
+import { TeamMap } from '../components/TeamMap.tsx';
 import { ArrowUpRightIcon, CheckIcon, LocateIcon, NavigationArrowIcon, PhoneIcon, WifiSlashIcon } from '../icons.tsx';
 import { decodeJob, priorityLabel, stopSummary, type TeamJob, type TeamStop } from '../team-link.ts';
+import { useTeamRoute, type TeamRoute } from '../team-route.ts';
 
 /**
  * What a rescue team sees when it opens the link the ward shared. Everything here comes
@@ -66,6 +68,14 @@ function bearing(from: Point, to: Point): number {
   return (Math.atan2(y, x) / rad + 360) % 360;
 }
 
+const NO_STOPS: readonly TeamStop[] = [];
+
+function routeText(route: TeamRoute): string {
+  const distance = distanceText(route.metres);
+  if (route.kind === 'straight') return `${distance} in straight lines: no road route yet`;
+  return `${distance} by the shortest streets${route.kind === 'saved' ? ' (saved route)' : ''}`;
+}
+
 function distanceText(metres: number): string {
   return metres < 1000 ? `${String(Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
 }
@@ -114,6 +124,9 @@ export function TeamView({ code }: { code: string }) {
   const [done, setDone] = useState<Record<string, Pending['status']>>({});
   const [waiting, setWaiting] = useState(() => readPending().length);
   const [online, setOnline] = useState(() => navigator.onLine);
+  // The street map needs a network for its tiles; the radar needs nothing.
+  const [view, setView] = useState<'map' | 'radar'>(() => (navigator.onLine ? 'map' : 'radar'));
+  const [mapFailed, setMapFailed] = useState(false);
 
   useEffect(() => {
     if (!('geolocation' in navigator)) {
@@ -152,6 +165,9 @@ export function TeamView({ code }: { code: string }) {
     },
     [job],
   );
+
+  const rescued = useMemo(() => new Set(Object.entries(done).filter(([, status]) => status === 'RESCUED').map(([id]) => id)), [done]);
+  const route = useTeamRoute(me, job?.stops ?? NO_STOPS, rescued, online);
 
   if (job === undefined) {
     return (
@@ -202,13 +218,42 @@ export function TeamView({ code }: { code: string }) {
           </dl>
         </section>
 
-        <section className="team-radar-wrap">
-          {me === undefined ? (
-            <p className="team-label">
-              <LocateIcon weight="bold" /> {gpsError ?? 'Finding your position…'}
-            </p>
+        <section className="team-route">
+          <div className="team-route-head">
+            <div className="team-switch" role="group" aria-label="Show the stops as">
+              <button type="button" className={view === 'map' ? 'team-switch-on' : ''} aria-pressed={view === 'map'} onClick={() => setView('map')} disabled={mapFailed}>
+                Map
+              </button>
+              <button type="button" className={view === 'radar' ? 'team-switch-on' : ''} aria-pressed={view === 'radar'} onClick={() => setView('radar')}>
+                Radar
+              </button>
+            </div>
+            <span className="team-label">
+              {me === undefined ? (
+                <>
+                  <LocateIcon weight="bold" /> {gpsError ?? 'Finding your position…'}
+                </>
+              ) : (
+                <>{routeText(route)}</>
+              )}
+            </span>
+          </div>
+          {view === 'map' && !mapFailed ? (
+            <TeamMap
+              me={me}
+              stops={job.stops}
+              rescued={rescued}
+              route={route}
+              onFail={() => {
+                setMapFailed(true);
+                setView('radar');
+              }}
+            />
           ) : (
-            <Radar me={me} stops={job.stops} />
+            <div className="team-radar-wrap">
+              {me === undefined ? <p className="team-label">The radar needs your position.</p> : <Radar me={me} stops={job.stops} />}
+              {mapFailed && <p className="team-label">The street map needs a network. The radar and the list work without one.</p>}
+            </div>
           )}
         </section>
 

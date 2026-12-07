@@ -1152,8 +1152,8 @@ svg.mascot {
   aspect-ratio: 1.6;
   translate: -50% 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 0.75), rgb(219 232 255 / 0.35) 55%, transparent);
-  filter: blur(6px);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.22), rgb(219 232 255 / 0.08) 55%, transparent);
+  filter: blur(10px);
 }
 
 .hero-mascot {
@@ -3994,6 +3994,85 @@ svg.mascot {
   border: 1px solid var(--rs-line);
 }
 
+.team-route {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--rs-paper);
+  border: 1px solid var(--rs-line);
+}
+
+.team-route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.team-switch {
+  display: inline-flex;
+  border: 1px solid var(--rs-ink);
+}
+
+.team-switch button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--rs-paper);
+  color: var(--rs-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-switch button.team-switch-on {
+  background: var(--rs-ink);
+  color: #ffffff;
+}
+
+.team-switch button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.team-map {
+  width: 100%;
+  height: min(58vh, 460px);
+  border: 1px solid var(--rs-line);
+}
+
+.team-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #ffffff;
+  background: var(--rs-ink);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.team-pin.team-p1 {
+  background: #c81e3a;
+}
+
+.team-pin-done {
+  opacity: 0.4;
+}
+
+.team-me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #2f6bff;
+  box-shadow: 0 0 0 6px rgb(47 107 255 / 0.25);
+}
+
 .team-radar {
   width: min(280px, 100%);
   color: var(--rs-ink);
@@ -4140,18 +4219,88 @@ svg.mascot {
   text-align: center;
 }
 
-.water-rail-value {
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+.water-rail-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
-.water-rail-input {
-  writing-mode: vertical-lr;
-  direction: rtl;
-  width: 28px;
-  height: min(42vh, 300px);
-  accent-color: #1d7fe0;
+/* The slider is a glass column that fills with water. */
+.water-slider {
+  position: relative;
+  width: 34px;
+  height: min(34vh, 300px);
+  margin: 14px 0;
+  border-radius: 17px;
+  background: linear-gradient(180deg, rgb(47 107 255 / 0.06), rgb(47 107 255 / 0.14));
+  box-shadow: inset 0 0 0 1.5px rgb(47 107 255 / 0.25);
   cursor: ns-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.water-slider:focus-visible {
+  box-shadow: inset 0 0 0 1.5px rgb(47 107 255 / 0.25), 0 0 0 3px rgb(47 107 255 / 0.45);
+}
+
+.water-slider-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  border-radius: 0 0 17px 17px;
+  background: linear-gradient(180deg, #4fb4ff, #1a5fd6);
+  overflow: hidden;
+}
+
+.water-slider-wave {
+  position: absolute;
+  top: -3px;
+  left: -50%;
+  width: 200%;
+  height: 8px;
+  border-radius: 40%;
+  background: rgb(255 255 255 / 0.45);
+  animation: water-slider-wave 2.6s linear infinite;
+}
+
+@keyframes water-slider-wave {
+  to {
+    transform: translateX(25%);
+  }
+}
+
+.water-slider-mark {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  height: 0;
+  border-top: 2px dashed #e0243f;
+  pointer-events: none;
+}
+
+.water-slider-thumb {
+  position: absolute;
+  left: 50%;
+  translate: -50% 50%;
+  min-width: 58px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0d1630;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(13 22 48 / 0.25), inset 0 0 0 2px #2f6bff;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water-slider-wave {
+    animation: none;
+  }
 }
 
 .water-rail-scale {
@@ -4175,7 +4324,7 @@ svg.mascot {
     padding: 10px 8px;
     transform: none;
   }
-  .water-rail-input {
+  .water-slider {
     height: min(26vh, 190px);
   }
   .water-rail-note {
