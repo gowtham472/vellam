@@ -1,8 +1,10 @@
 # Vellam decisions and open questions
 
+**Current resident access · [Q27](#phone-only).** Phone only. The button kit remains an earlier experiment.
+
 **Last updated 29 December 2026** · The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
 
-**Current scope** — A supervised dry drill. One home and one local ward desk are the physical build target. Fifty distinct identities have been exercised in software. No radio route, field reliability, equipment approval, 24-hour duty team or rescue service has been established.
+**Current scope** — A supervised [phone-only drill](docs/phone-drill.md) on shared Wi-Fi with a local operator. Fifty distinct identities have been exercised in software. No physical 50-phone trial, distant ward link or rescue service has been established.
 
 [Phones or buttons](#phones) · [50 simultaneous calls](#burst) · [Blackout path and buying](#build) · [Operations and welfare](#ops) · [Research and cost](#research) · [Drill and jury](#drill) · [Future entries](#future)
 
@@ -299,6 +301,8 @@ Proteus was not found in the checked installation locations. [Labcenter's demo r
 
 ### Q26. Why pay for a physical SOS button when people already have phones?
 
+**Superseded for resident access by [Q27](#phone-only).**
+
 **Recommendation · Proposed pilot.** Keep phones as the first choice for anyone who can reliably use one. Q07 describes a one-home engineering test. It is not a recommendation to buy one per household. Q10 and Q19 remain the basis for comparing channels and costs.
 
 **The strongest case for a button** is a person alone upstairs, with the family phone away and no safe access to a shared point. A reachable, independently powered button with a tested radio path can still identify the registered home and get a ward receipt. The value comes from independent access at that moment. It disappears if the radio, power or staffed desk is unavailable.
@@ -319,3 +323,19 @@ Proteus was not found in the checked installation locations. [Labcenter's demo r
 **Decision test.** In a supervised dry drill, give the same households a phone-only trial, a local phone bridge trial and a dedicated-button trial. Include a missing phone, inaccessible controls, a failed shared site and a burst. Measure how many additional residents can independently obtain the correct ward receipt within 60 seconds, the worst location and cost per additional household reached. Fund the least costly accessible arrangement that works for each household. No field comparison has run.
 
 [Android local-only hotspot documentation](https://developer.android.com/develop/connectivity/wifi/localonlyhotspot) · [Flood precautions](https://www.ready.gov/sites/default/files/2025-02/fema_full-suite-hazard-info-sheets.pdf#page=13)
+
+<a id="phone-only"></a>
+
+## 29 December 2026 · Phone-only resident access
+
+### Q27. How can a resident join quickly and send an SOS without public networks?
+
+**Decision.** Use an ordinary phone and a shared, powered Wi-Fi access point. Replace the Q26 household button proposal. Test a locally hosted English/Tamil page with a network QR and a separate private house card. Keep Bluetooth out of the critical path because browser support varies and Web Bluetooth requires a secure context. A captive welcome page is optional. Always print a numeric local URL and manual instructions.
+
+**Built and software tested.** [Phone drill](docs/phone-drill.md) runs on the same computer as the local desk. The HTTP exercise submitted 100 requests for 50 test tickets, retained 50 cases and checked a targeted status, echo, restart and access separation. The demo limits each ticket to one case. It uses HTTP and possession of a card, so it is restricted to an isolated synthetic exercise.
+
+**Open.** Test real Android and iPhone joins, accessible languages, repurposed routers, power cuts, load, independent routes, private identity, visitors and households without a working phone. The remote radio bridge and automatic welcome page remain proposals. Distinguish local storage from ward acceptance. A phone-only system still needs an agreed human welfare procedure for unreachable residents.
+
+### Q28. Which page should the team share for the current plan?
+
+**29 December 2026 · Documentation.** Start at the [team brief](docs/team-brief.md). It links to the [current setup and budget](docs/phone-drill.md), [architecture](docs/architecture.md) and [trial sheet](docs/field/phone-trials.csv). The earlier radio kit remains available for experiments. Its cost and range assumptions do not establish the cost or reach of the phone network.

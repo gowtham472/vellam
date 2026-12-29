@@ -1,5 +1,7 @@
 # Vellam | Two-way LoRa to the ward office for under ₹5,000
 
+This guide covers the earlier radio experiment. Residents now use the [phone-only Wi-Fi drill](../../../docs/phone-drill.md). Connecting that service to a distant ward by LoRa remains future work.
+
 **One home, one ward desk, one optional relay. Supervised drill only.** Firmware and desk software are included. The physical radios, their approval status and the distance between your sites have not been tested. Do not depend on this system for an emergency.
 
 ```text

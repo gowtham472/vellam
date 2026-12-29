@@ -1,5 +1,7 @@
 # Vellam | How to get a flood SOS through a blackout
 
+**Current decision, 29 December 2026.** [Q27](../decison.md#phone-only) selects phones on shared Wi-Fi for resident access. [The phone drill](phone-drill.md) covers the current setup, trial and budget. The button studies below document earlier alternatives. Their radio simulations do not measure phone capacity.
+
 [Running Q&A and the 50-house study](../decison.md#burst) · The 40-home simulation below explores a different timing model. Its short recovery slots do not implement the 433 MHz kit’s transmit guard.
 
 **Follow-up for the ₹5,000 physical prototype** — [two-way 433 MHz LoRa build](../gateway/drill/lora/README.md).
@@ -11,7 +13,7 @@ Hardware validation remains pending.
 
 **Decision owners for a pilot** — a ward operations lead, a local residents’ or disability organisation, the radio engineer and the team maintaining the equipment. No partnership or field result is implied.
 
-## Recommendation in one minute
+## Earlier button proposal
 
 Build one **staffed, battery-backed receiving point** for an apartment block or compact group of homes first. A resident holds a button. A computer at the receiving point records the request, tells the button it was saved, and shows the operator whether the button got that reply. A second signal means a human reviewed it. A third requires a team to accept the task. Even if every mobile tower and the internet are unavailable, these exchanges can work within the tested local footprint.
 

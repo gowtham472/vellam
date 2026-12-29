@@ -48,7 +48,7 @@ Vellam <span id="link" role="status">Connecting to desk…</span>
 </nav></header>
 <main>
 <div class="row"><h1>Ward desk</h1><span class="tag">DRILL ONLY · NO RESCUE SERVICE</span></div>
-<p>Local records only. The button reports the last reply it received.</p>
+<p>Local records only. An echo means the client returned the status, not that someone read it.</p>
 <div id="metrics">
 <div><small>Awaiting review</small><b id="waiting">–</b></div>
 <div><small>Active calls</small><b id="active">–</b></div>
@@ -84,7 +84,7 @@ function show(call) {
   child(row,'strong',names[call.state] + (call.team ? ' · ' + call.team : ''));
   child(box,'small', ['Saved ' + time(call.saved),call.seen && 'Reviewed ' + time(call.seen),
     call.assigned && 'Team ' + time(call.assigned),call.ended && 'Ended ' + time(call.ended)].filter(Boolean).join('   /   '));
-  child(box,'p','Last reply verified by button · ' + names[call.echo] + (call.echo < call.state ? ' · Awaiting update' : ''),
+  child(box,'p','Last reply echoed by device · ' + names[call.echo] + (call.echo < call.state ? ' · Awaiting update' : ''),
     call.echo < call.state ? 'alert' : '');
   const info = call.assessment;
   child(box,'p',info ? info.priority + ' · ' + (info.reasons.join(' / ') || 'No additional risk points') :

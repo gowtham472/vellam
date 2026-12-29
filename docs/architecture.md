@@ -1,8 +1,22 @@
 # Vellam Architecture
 
-The [offline communications decision record](offline-research.md) and
-[standalone button drill](../gateway/drill/README.md) describe a separate local
-experiment. The Meshtastic API architecture below still requires a server connection.
+## Current phone-only blackout drill
+
+~~~text
+Resident browser → local Wi-Fi → resident service on LAN port 8792
+                                      ↕
+                               local desk + SQLite
+                                      ↕
+                       operator on 127.0.0.1 port 8790
+~~~
+
+Both services run on the same computer. The [resident service](../engine/scripts/offline/phones.ts) accepts a test ticket and a send or check action. It maps the ticket to one case, submits sends through the desk's existing packet handler and returns only the fictional house label and state. A check cannot create a case. The operator interface stays on loopback. The browser echoes a status on a later request. An echo cannot establish that a person read the screen.
+
+**Proposed onward link.** Where the operator is elsewhere, queue cases locally and forward them over a powered private network or a tested shared radio bridge. Keep local storage, ward receipt and team acceptance distinct. Browser refreshes should read cached status locally. No such remote forwarding runs in this drill.
+
+[Run the phone drill](phone-drill.md) · [Decision Q27](../decison.md#phone-only) · [Earlier button experiment](../gateway/drill/README.md)
+
+The Meshtastic API architecture below still requires a server connection.
 
 The reference for every feature, how it is built, and why. Each choice below names the
 reason it was made and the condition under which it should be revisited. Where something

@@ -6,7 +6,8 @@ import { isIPv4 } from 'node:net';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { Desk, type Button } from './desk.ts';
 
-const bind = process.argv[2] ?? '127.0.0.1';
+const phones = process.argv[2] === '--phones';
+const bind = phones ? '127.0.0.1' : process.argv[2] ?? '127.0.0.1';
 const host = '127.0.0.1:8790';
 if (!isIPv4(bind) || !/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(bind)) {
   throw new Error('Use a loopback or private IPv4 address on the isolated drill LAN.');
@@ -38,9 +39,14 @@ function readHomes(): Button[] {
 
 const html = readFileSync(new URL('console.html', import.meta.url));
 const homes = readHomes();
+const mobile = phones ? Array.from({length: 50}, (_, i) => register('Phone-H' + String(i+1).padStart(3,'0'))) : [];
 const desk = new Desk(fileURLToPath(new URL('ward.db', folder)), [
-  register('bench'), register('button'), register('lora'), ...homes,
+  register('bench'), register('button'), register('lora'), ...homes, ...mobile,
 ]);
+if (phones) {
+  const { servePhones } = await import('./phones.ts');
+  servePhones(process.argv[3] ?? '127.0.0.1', folder, mobile, desk);
+}
 const radio = createSocket('udp4');
 radio.on('message', (message, from) => {
   try {

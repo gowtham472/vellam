@@ -30,9 +30,11 @@ unanswered prompts and maintenance priorities through a protected console.
 > of street flooding. Ensemble percentages describe the share of weather runs reaching a
 > level. Follow official warnings and local authorities when making safety decisions.
 
-**[Project questions and decisions](decison.md)** · [50 simultaneous SOS calls](decison.md#burst)
+**[Start with the team brief](docs/team-brief.md)** · [Phone-only Wi-Fi drill](docs/phone-drill.md) · [Current decision and Q&A](decison.md#phone-only)
 
-**Blackout research** · [Chennai design, cost and evidence](docs/offline-research.md) ·
+Residents use a phone browser on shared local Wi-Fi. The drill stores fictional calls on a nearby computer. Forwarding those calls to a distant ward and testing 50 physical phones are still pending.
+
+**Background and earlier experiments** · [Chennai design, cost and evidence](docs/offline-research.md) ·
 [Build the two-way LoRa link to the ward](gateway/drill/lora/README.md) ·
 [Local button drill](gateway/drill/README.md) · [Field tests and site selection](docs/field/blackout-drill.md)
 
@@ -223,6 +225,7 @@ npm run dev:api
 | `npm run build` | Build Lambda bundles and the frontend |
 | `npm run verify` | Run type checks, tests and builds |
 | `npm run offline` | Start the local drill desk with no cloud dependencies |
+| `node engine/scripts/offline/start.ts --phones` | Preview the phone drill on this computer. See the [setup guide](docs/phone-drill.md) for real phones. |
 | `npm run backtest` | Replay Cyclone Michaung across Chennai localities |
 | `npm run backtest -- 2024-10-15` | Replay another date |
 

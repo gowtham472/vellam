@@ -1,59 +1,42 @@
 # Vellam team brief | 29 December 2026
 
+**Residents use an ordinary phone.** The new drill connects a browser to a nearby computer over Wi-Fi with the internet disconnected. The computer saves the test SOS and an operator can reply. No app download, SIM, Bluetooth pairing or household SOS button is required.
+
 ## What changed?
 
-**Before**, a phone could pass an SOS to a radio. The gateway could keep it while the internet was down, but the resident had to wait for the cloud server to accept it before getting a confirmation.
+Previously the gateway could hold a request during an outage, but a confirmation depended on a cloud server. We then tried a dedicated button per home. The team has chosen shared Wi-Fi and existing phones to reduce household cost. The button and radio experiments remain available for comparison.
 
-**Now**, we have a separate offline prototype. The proposed hardware is a home button, two LoRa radios and a Raspberry Pi at the ward office. The software on the Pi can save a call and send a reply locally. The original internet service remains available.
-
-Imagine H017 and H018 both send their first SOS. The desk sees two houses. If H017 sends the same SOS again because its reply was lost, the desk still has only two cases. A reply to H017 cannot light up H018's button. A saved call, a human review and a team's acceptance are three different milestones.
-
-**What we tested.** Fifty simulated homes produced 50 distinct cases. We deliberately ignored ten replies and retried. No extra cases appeared. We also restarted the desk and checked that only H017 received its team update.
-
-**What still needs proof.** Real radios may talk over one another. Giving each home a turn and sending replies in groups of ten has only been simulated. A Proteus-style circuit is still pending. We have no measured street range or real 50-radio test. The ₹2,988 direct and ₹4,122 relay estimates assume borrowed equipment, including the Pi and power. They cover a one-home demonstration.
-
-## Does every home need a button?
-
-**No. Keep phone reporting as the default.** A phone lets a resident report a changing location, water depth and medical needs. When public networks fail, test a nearby battery-backed Wi-Fi point that accepts calls locally and forwards them to the ward by radio. This phone bridge is proposed. A phone alone cannot use the kit’s LoRa channel.
-
-The case for a dedicated button is a person who needs a way to call from inside the home when the family phone is away, unusable or inaccessible and a shared call point is out of reach. Offer one by consent only after testing the return signal, accessible controls, backup power, maintenance and operator response. Someone who cannot press a button also needs a welfare-check plan.
-
-At an assumed ₹1,500 per equipped home, 50 buttons cost ₹75,000. Ten cost ₹15,000. The ₹60,000 difference is a hardware allowance, not net savings. Price the shared equipment, power and staffing too. Ten is an example, not a limit on eligibility. [See Q26 for the trade-offs and trial](../decison.md#phones).
-
-## Reading order
-
-Everyone should start with the first two items. The other documents are grouped by task. Paths refer to the project root. The reading pack contains the documents and planning files only. Links to source code and older reference material require the repository.
-
-| File | Change | Who should read it and why |
+| Step | Resident | Local operator |
 |---|---|---|
-| [decison.md](../decison.md) | New | Everyone. Q01–Q08 cover 50 homes, acknowledgements, the link and cost. Q24 covers circuit simulation. |
-| [docs/offline-research.md](offline-research.md) | New | Everyone. Research, alternatives, weak points and what still needs testing. |
-| [gateway/drill/lora/README.md](../gateway/drill/lora/README.md) | New | Hardware. Parts, pins, programming, direct radio and optional relay. |
-| [gateway/drill/README.md](../gateway/drill/README.md) | New | Software. Run the local desk and the short-range Wi-Fi drill. |
-| [docs/field/blackout-drill.md](field/blackout-drill.md) | New | Test leads. How to run a drill and count failures. |
-| [docs/field/press-log.csv](field/press-log.csv) | New | Testers. Blank results sheet for every planned press. |
-| [docs/field/synthetic-links.csv](field/synthetic-links.csv) | New | Site planners. Fictional data for comparing receiver locations. |
-| [docs/field/budget.html](field/budget.html) | New | Finance. Open locally in a browser and change cost assumptions. |
-| [README.md](../README.md) | Updated | Project overview and links to the new work. |
-| [docs/architecture.md](architecture.md) | Updated | Developers. How the local experiment relates to the original system. |
-| [gateway/README.md](../gateway/README.md) | Updated | Developers. Original cloud gateway, reply wording and failure handling. |
-| [AGENTS.md](../AGENTS.md) | New | Contributors. How to keep the question log current. |
-| [docs/team-brief.md](team-brief.md) | New | This handover and file inventory. |
+| Join | Scan the Wi-Fi QR or select the network manually. Stay connected if the phone warns about missing internet. | Provide a protected network and the numeric page address. |
+| Identify | Open the private card link or enter the test code. Check the house shown. | Issue one private ticket per fictional home. |
+| Send | Submit a test SOS. A saved response means this local computer has the case. | Review the case. A retry with the same ticket returns the same case. |
+| Check again | Reopen the ticket from any connected phone to check progress. | Mark seen, record mock team acceptance and close the exercise. |
 
-## Other changed files for developers
+**What works in software.** The English and Tamil page and local desk are built. The automated test submitted 100 requests using 50 fictional tickets. Exactly 50 cases remained. It checked a reply to H017, rejected an invalid ticket and checked that a desk restart preserved the case. These were local software clients.
 
-These files are in the working tree, outside the reading pack. Names within a folder share the path in bold.
+**What still needs testing.** No 50-phone Wi-Fi trial has run. A local receipt says nothing about a distant ward until a separate link delivers the case there. A shared radio bridge, automatic welcome screen, visitor access, protection of real records and a welfare plan for people unable to use phones remain open. Use fictional cases only.
 
-**Updated**
+## What to read
 
-- Project root — `.gitignore`, `package.json`
-- **engine/src** — `core/triage.ts`, `features/mesh.ts`
-- **tests** — `mesh.test.ts`
+| Document | What it contains |
+|---|---|
+| [Team brief](team-brief.md) | Share this page first. It is the index for the team. |
+| [Q27 in the decision log](../decison.md#phone-only) | Why phones and shared Wi-Fi were chosen. Earlier Q&A preserves the options considered. |
+| [Phone drill](phone-drill.md) | Router and Pi setup, private cards, sample budget, instructions and failure tests. |
+| [Phone trial sheet](field/phone-trials.csv) | Blank sheet for measuring joins, retries and correct replies. Never enter a private ticket. |
+| [System architecture](architecture.md) | What runs on the local computer and where the proposed ward link would go. |
+| [Research review](offline-research.md) | Prior work, welfare checks, coverage, cost and the limits of earlier simulations. |
+| [Blackout drill](field/blackout-drill.md) | Test planning, evidence, power and operator handover. Includes earlier button tests. |
+| [Budget calculator](field/budget.html) | Download and open locally. Earlier shared-site and button scenarios. See the phone drill for current assumptions. |
+| [Receiver examples](field/synthetic-links.csv) | Fictional site data for comparing independent paths. |
+| [Button test sheet](field/press-log.csv) | Earlier physical-button test format. |
+| [LoRa build](../gateway/drill/lora/README.md) | Separate radio experiment, parts, pins and firmware. |
+| [Button setup](../gateway/drill/README.md) | Earlier isolated Wi-Fi button and desk exercise. |
+| [Cloud gateway](../gateway/README.md) | Existing Meshtastic-to-server path. |
+| [Project overview](../README.md) | Wider flood app and development commands. |
+| [Contributor instructions](../AGENTS.md) | How to keep the running Q&A up to date. |
 
-**New**
+## For developers
 
-- **engine/scripts/offline** — `console.html`, `desk.ts`, `start.ts`
-- **gateway/drill** — `check.py`, `main.py`, `press.py`, `wire.py`
-- **gateway/drill/lora** — `bridge.py`, `burst50.py`, `check_50.py`, `check_lora.py`, `enrol.py`, `home.py`, `load.py`, `radio433.py`, `relay.py`, `ward-via.py`, `ward.py`
-- **scripts** — `offline-study.py`, `ward-sites.py`
-- **tests** — `offline.test.ts`
+The [resident page](../engine/scripts/offline/phone.html) submits a code to the [resident server](../engine/scripts/offline/phones.ts). The [startup script](../engine/scripts/offline/start.ts) enables this only with `--phones`. The [local desk](../engine/scripts/offline/desk.ts) stores cases and the [operator page](../engine/scripts/offline/console.html) stays on the local computer. Run the [HTTP test](../gateway/drill/check_phones.py) before borrowing phones. The [previous change list](https://github.com/gowtham472/vellam/commit/5256ed414cc97779e066f95f67ce50c5fabdaf23) covers the earlier prototype.

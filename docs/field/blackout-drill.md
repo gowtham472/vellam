@@ -1,5 +1,7 @@
 # Vellam | Blackout drill and buying gates
 
+**For the current phone-only trial**, start with the [phone guide](../phone-drill.md) and [phone trial sheet](phone-trials.csv). The button demonstration below is an earlier experiment. Use the power, failure and operator handover checks for both.
+
 **Dry training exercise only.** Use test IDs, fictional people and prearranged mock teams. No distress traffic to public systems. No going into water or onto unsafe roofs. Assign a controller who can halt immediately. Get host permission and confirm equipment approvals and local restrictions before over-air tests. Keep normal emergency access available on a separate device. See [research](../offline-research.md) and [software and wiring](../../gateway/drill/README.md).
 
 ## Run a three-minute demonstration

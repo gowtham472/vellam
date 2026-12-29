@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vellam | Test SOS</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:30rem;padding:24px 18px;font:18px/1.55 system-ui;color:#10383a;background:#f3f8f6}
+header{display:flex;align-items:center;justify-content:space-between;color:#00675f}h1{font-size:1.6rem;line-height:1.3}
+input,button{display:block;width:100%;border:1px solid #467772;border-radius:12px;padding:15px;margin:8px 0 14px;font:inherit}
+button{background:#00675f;color:white;font-weight:700;cursor:pointer}header button{width:auto;padding:6px 12px;font-size:16px}button:disabled{opacity:.55}
+input{letter-spacing:2px}#send{background:#a91d31;border-color:#a91d31}#msg{padding:16px;background:white;border-left:5px solid #007e72}small{display:block}
+</style>
+<header><strong>VELLAM / SOS</strong><button id="lang">தமிழ்</button></header>
+<h1 id="title">Drill only · No rescue service</h1>
+<label for="code" id="label">Enter your 12-character card code</label>
+<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12">
+<button id="check">Check my case</button>
+<p role="status" id="msg"></p>
+<button id="send" hidden style="display:none"></button>
+<small id="help"></small>
+<script>
+const $=id=>document.getElementById(id);
+let ta=false, busy=false, state=0, label='', code='', timer, message='start', echo=0;
+const words={
+title:['Drill only · No rescue service','பயிற்சி மட்டும் · மீட்புச் சேவை இல்லை'],
+label:['Enter your 12-character card code','அட்டையில் உள்ள 12 எழுத்துக் குறியீடு'],
+check:['Check my case','நிலையைப் பார்க்க'],
+send:['Send test SOS','பயிற்சி SOS அனுப்பவும்'],
+help:['Keep your card. Reconnect to the same Wi-Fi and check again from any phone.','அட்டையை வைத்திருங்கள். அதே வைஃபையில் இணைந்து எந்தத் தொலைபேசியிலும் மீண்டும் பார்க்கலாம்.'],
+start:['Check the house code before sending.','அனுப்பும் முன் வீட்டுக் குறியீட்டைச் சரிபார்க்கவும்.'],
+fail:['No current confirmation. Reconnect and check again.','உறுதி கிடைக்கவில்லை. மீண்டும் இணைத்துச் சரிபார்க்கவும்.'],
+bad:['Check the code on your card.','அட்டைக் குறியீட்டைச் சரிபார்க்கவும்.'],
+0:['No test SOS yet. Is this your house?','இன்னும் SOS அனுப்பவில்லை. இது உங்கள் வீடா?'],
+1:['Saved at the local desk. Awaiting review.','உள்ளூர் மையத்தில் பதிவானது. பரிசீலனைக்குக் காத்திருக்கிறது.'],
+2:['Seen by the drill operator.','பயிற்சி அலுவலர் பார்த்துள்ளார்.'],
+3:['Test team accepted the case.','பயிற்சிக் குழு ஏற்றுக்கொண்டது.'],
+4:['Exercise closed.','பயிற்சி முடிந்தது.']};
+function t(k){return words[k][Number(ta)]}
+function draw(){
+ document.documentElement.lang=ta?'ta':'en';$('lang').textContent=ta?'English':'தமிழ்';
+ for(const id of ['title','label','send','check','help'])$(id).textContent=t(id);
+ $('msg').textContent=(label?label+' · ':'')+t(message);
+ $('send').hidden=message!==0;$('send').style.display=message===0?'block':'none';
+ for(const id of ['send','check','code'])$(id).disabled=busy;
+}
+async function request(action){
+ if(busy)return;
+ clearTimeout(timer);
+ code=$('code').value.trim().toLowerCase();
+ if(!/^[a-f0-9]{12}$/.test(code)){message='bad';draw();return}
+ busy=true;draw();
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6000);
+ try{
+  const res=await fetch('/case',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,action,echo}),signal:controller.signal});
+  if(res.status===403){message='bad';return}
+  if(!res.ok)throw Error();
+  const data=await res.json();
+  label=data.label;message=state=data.state;
+  const changed=echo!==state;echo=state;
+  if(state && (state<4||changed))timer=setTimeout(()=>request('check'),changed?900:10000+Math.random()*5000);
+ }catch{message='fail'}finally{clearTimeout(timeout);busy=false;draw()}
+}
+$('code').oninput=()=>{clearTimeout(timer);label='';state=echo=0;message='start';draw()};
+$('lang').onclick=()=>{ta=!ta;draw()};
+$('check').onclick=()=>request('check');$('send').onclick=()=>request('send');
+draw();
+if(location.hash){$('code').value=location.hash.slice(1);history.replaceState(null,'','/');request('check')}
+</script></html>
