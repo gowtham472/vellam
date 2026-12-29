@@ -1,5 +1,59 @@
 # Vellam Architecture
 
+[Interactive system diagram](https://gowtham472.github.io/vellam/) · [One-page PDF](Vellam-flow.pdf) · [PNG](Vellam-flow.png)
+
+The app route is `#/architecture`. Run `node scripts/export-architecture.mjs` from the repository root after installing dependencies to generate `dist/Vellam-System-Architecture.html`. The team link serves a separate snapshot from `gh-pages/index.html`. Refresh that file after changing the diagram.
+
+[Four-page system architecture diagram (PDF)](vellam-architecture.pdf) · [Phone drill](phone-drill.md) · [Decision Q29](../decison.md#system-diagram)
+
+## Full system and return paths
+
+Solid lines show existing software paths or their inputs. Dashed lines show proposed integration. Physical coverage is unverified.
+
+```mermaid
+flowchart TB
+  R["Resident phone"] --> W["Join local Wi-Fi by QR or manually"]
+  R --> A["Web PWA or Android app"]
+  R --> SMS["SMS if carrier service works"]
+  subgraph Local["Building · isolated drill"]
+    W --> P["English / Tamil page · private ticket"]
+    P -->|send or check| H["Resident HTTP service · LAN 8792"]
+    H -->|send once per ticket| D["Desk · validate and deduplicate"]
+    D <--> S[("Local SQLite")]
+    O["Local operator · loopback 8790"] <-->|review and record acceptance| D
+    S -->|case state| H
+    H -->|label and status| P
+  end
+  subgraph Future["Proposed · distant ward"]
+    S -.-> Q["Persistent outbound queue"]
+    Q -.-> B["Powered LAN or shared LoRa bridge"]
+    B -.-> G["Ward receiver · verify ID and revision"]
+    G -.-> J[("Ward case store")]
+    J -.-> U["Ward operator and team read-back"]
+    U -.-> T["Ward receipt or updated status"]
+    T -.-> B
+    B -.->|verified return| S
+  end
+  subgraph Cloud["Connected services"]
+    A <-->|shared views| CDN["CloudFront"]
+    A <-->|live requests and status| API["HTTP API and Lambda router"]
+    SMS --> SG["Provider webhook"] --> API
+    M["Legacy mesh gateway · local outbox"] -->|requires uplink| API
+    API --> F["Risk pipeline and reports"]
+    X["Weather, terrain, water and history"] --> F
+    K["Hourly grid and three-hour snapshot jobs"] --> F
+    F --> DB[("DynamoDB")]
+    DB -->|shared read path via API| CDN
+    API <--> C["SOS triage P1–P4 and dispatch"]
+    C <--> DB
+    C <--> V["Ward console and rescue teams"]
+    F --> L["Check-in prompts and volunteer review"]
+  end
+  A -->|manual radio handoff| M
+  J -.->|future reconciliation after outage| C
+  L -.-> Z["Proposed Silence Map and welfare escalation"]
+```
+
 ## Current phone-only blackout drill
 
 ~~~text

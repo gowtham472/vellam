@@ -1,0 +1,39 @@
+.public-shell main.page:has(.arch){max-width:1440px}
+.arch-head,.arch-bar,.arch-key,.arch-zoom,.arch-info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.arch-head{justify-content:space-between;margin-bottom:20px}
+.arch-head h1{font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;margin:8px 0 0}
+.arch-head a{font-weight:700;font-size:14px;color:var(--link)}
+.arch-bar{gap:5px}
+.arch-bar button{font:inherit;font-size:14px;font-weight:700;padding:10px 14px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-small);color:var(--ink-soft)}
+.arch-bar button:hover{border-color:var(--brand)}
+.arch-bar button[aria-pressed=true],.arch-head .button{background:var(--blue-600);color:white}
+.arch-zoom{margin-left:auto;gap:4px}
+.arch-zoom button{font:700 14px var(--mono)}
+.arch-info{margin:14px 0;padding:14px 20px;border-radius:var(--radius-small);background:var(--brand-soft);color:var(--ink-soft);font-size:14px;line-height:1.55}
+.arch-info strong{color:var(--brand-strong);font-size:16px}
+.arch-info span{flex:1 1 480px}
+.arch-canvas{overflow:auto;background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/18px 18px,var(--surface-2);border-radius:var(--radius);border:1px solid var(--line)}
+.arch-canvas>svg{display:block;height:auto}
+.arch-cloud{color:var(--link)}
+.arch-local{color:color-mix(in srgb,var(--cyan) 65%,var(--ink))}
+.arch-future{color:color-mix(in srgb,var(--violet) 74%,var(--ink))}
+.arch-band{font:700 13px var(--mono);letter-spacing:1.35px;fill:var(--ink-soft)}
+.arch-tag{font:600 13px var(--mono);fill:currentColor;stroke:var(--surface-2);stroke-width:9px;paint-order:stroke}
+.arch-node{cursor:pointer}
+.arch-box{fill:var(--surface);stroke:color-mix(in srgb,currentColor 38%,var(--line));stroke-width:1.5;filter:drop-shadow(0 3px 3px rgb(15 26 51/.055))}
+.arch-future .arch-box{stroke-dasharray:6 4}
+.arch-node:hover .arch-box,.arch-node:focus .arch-box,.arch-node[aria-pressed=true] .arch-box{stroke:currentColor;stroke-width:3;fill:color-mix(in srgb,currentColor 6%,var(--surface))}
+.arch-title{font-size:15px;letter-spacing:-.45px;font-weight:800;fill:var(--ink)}
+.arch-detail{font:500 11.6px var(--mono);fill:var(--ink-soft)}
+.arch-key{margin:16px 0;color:var(--ink-soft);font-size:13px}
+.arch-key span{display:flex;align-items:center;gap:6px;font-weight:700}
+.arch-key span:before{content:'';width:25px;border-top:2px solid}
+.arch-key .arch-future:before{border-top-style:dashed}
+@media print{
+ @page{size:A3 landscape;margin:8mm}
+ .public-shell:has(.arch)>:not(main),.arch-head a,.arch-head button,.arch-bar,.arch-info{display:none!important}
+ .public-shell main.page:has(.arch){padding:0;max-width:none}
+ .arch-head h1{font-size:22px}.arch-head{margin:0}
+ .arch-canvas{border:none;overflow:visible}.arch-canvas>svg{width:100%!important;min-width:0!important;max-height:245mm}
+ .arch-key{margin:0}.arch{print-color-adjust:exact}
+}

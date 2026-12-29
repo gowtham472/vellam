@@ -339,3 +339,17 @@ Proteus was not found in the checked installation locations. [Labcenter's demo r
 ### Q28. Which page should the team share for the current plan?
 
 **29 December 2026 · Documentation.** Start at the [team brief](docs/team-brief.md). It links to the [current setup and budget](docs/phone-drill.md), [architecture](docs/architecture.md) and [trial sheet](docs/field/phone-trials.csv). The earlier radio kit remains available for experiments. Its cost and range assumptions do not establish the cost or reach of the phone network.
+
+<a id="system-diagram"></a>
+
+### Q29. How do the phone, local desk, ward and cloud fit together?
+
+**29 December 2026 · Architecture.** See the [four-page diagram](docs/vellam-architecture.pdf) and [editable overview](docs/architecture.md#full-system-and-return-paths). The Q27 drill ends at a local operator. The original cloud service has its own dispatch flow. Forwarding to a distant ward, returning ward receipts and reconciling both systems after an outage remain proposed. The Q27 software test covers local cases only.
+
+### Q30. Where can the team explore the actual flows in the web app?
+
+**29 December 2026 · Built locally.** Open How it works → Explore the system architecture or use `#/architecture`. The [interactive diagram](web/src/views/ArchitectureView.tsx) replaces Q29’s static pages as the main view. Select a path or component to inspect it. Dashed lines identify proposed connections. This view describes the design without sending traffic or monitoring a live deployment.
+
+### Q31. Which interactive link should the team share?
+
+**29 December 2026 · Publishing.** Share the [standalone architecture diagram](https://gowtham472.github.io/vellam/). GitHub Pages serves the exported diagram from the gh-pages branch independently of the Amplify app. The [export instructions](docs/architecture.md) explain how to refresh this snapshot when the source changes.

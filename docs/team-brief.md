@@ -1,5 +1,7 @@
 # Vellam team brief | 29 December 2026
 
+**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · Select a route, then choose any component to see what it does. Dashed connections are proposed.
+
 **Residents use an ordinary phone.** The new drill connects a browser to a nearby computer over Wi-Fi with the internet disconnected. The computer saves the test SOS and an operator can reply. No app download, SIM, Bluetooth pairing or household SOS button is required.
 
 ## What changed?

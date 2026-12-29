@@ -67,6 +67,7 @@ export function HowView() {
             Official warnings cover a whole district. Floods happen street by street. Vellam takes the rain forecast for one
             spot and asks what that much rain does to that particular piece of ground.
           </p>
+          <a href="#/architecture">Explore the system architecture →</a>
           {language !== 'en' && <p className="muted">{t('howNote')}</p>}
         </div>
       </header>

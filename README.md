@@ -30,7 +30,7 @@ unanswered prompts and maintenance priorities through a protected console.
 > of street flooding. Ensemble percentages describe the share of weather runs reaching a
 > level. Follow official warnings and local authorities when making safety decisions.
 
-**[Start with the team brief](docs/team-brief.md)** · [Phone-only Wi-Fi drill](docs/phone-drill.md) · [Current decision and Q&A](decison.md#phone-only)
+**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · [Team brief](docs/team-brief.md) · [Phone-only Wi-Fi drill](docs/phone-drill.md) · [Current decision and Q&A](decison.md#phone-only)
 
 Residents use a phone browser on shared local Wi-Fi. The drill stores fictional calls on a nearby computer. Forwarding those calls to a distant ward and testing 50 physical phones are still pending.
 

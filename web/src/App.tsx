@@ -16,6 +16,7 @@ import { WardView } from './views/WardView.tsx';
 // The map screens bring a map engine with them, so they load only when opened: the landing
 // page and the SOS screen stay small on a weak connection.
 const MapView = lazy(() => import('./views/MapView.tsx').then((module) => ({ default: module.MapView })));
+const ArchitectureView = lazy(() => import('./views/ArchitectureView.tsx'));
 
 /**
  * Routes live in the URL hash so a place can be shared as a link and the site needs no
@@ -33,6 +34,7 @@ const MapView = lazy(() => import('./views/MapView.tsx').then((module) => ({ def
 export type Route =
   | { view: 'home' }
   | { view: 'how' }
+  | { view: 'architecture' }
   | { view: 'map'; date?: string; start3d?: { lat: number; lon: number } }
   | { view: 'replay' }
   | { view: 'place'; lat: number; lon: number; date?: string; focus?: 'report' }
@@ -46,6 +48,8 @@ export type Route =
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   switch (parts[0]) {
+    case 'architecture':
+      return { view: 'architecture' };
     case 'map':
     case 'check':
       return { view: 'map' };
@@ -209,6 +213,8 @@ export function App() {
     switch (route.view) {
       case 'home':
         return <LandingView {...chrome} />;
+      case 'architecture':
+        return <PublicShell {...chrome}><Suspense fallback={<p>Loading architecture…</p>}><ArchitectureView /></Suspense></PublicShell>;
       case 'how':
         return (
           <PublicShell {...chrome}>
@@ -263,5 +269,5 @@ export function App() {
 
   // The public pages are written in English only; the chosen language applies from the
   // first page a resident actually uses.
-  return <LanguageContext.Provider value={route.view === 'home' || route.view === 'how' ? ENGLISH_ONLY : translation}>{content}</LanguageContext.Provider>;
+  return <LanguageContext.Provider value={route.view === 'home' || route.view === 'how' || route.view === 'architecture' ? ENGLISH_ONLY : translation}>{content}</LanguageContext.Provider>;
 }
