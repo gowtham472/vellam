@@ -1,0 +1,17 @@
+home,site,failure_group,installed_inr,condition,presses,round_trips_in_time
+H1,A,roof1,8000,normal,30,30
+H1,A,roof1,8000,backup,30,30
+H2,A,roof1,8000,normal,30,30
+H2,A,roof1,8000,backup,30,29
+H1,B,roof1,7000,normal,30,30
+H1,B,roof1,7000,backup,30,30
+H2,B,roof1,7000,normal,30,30
+H2,B,roof1,7000,backup,30,27
+H1,C,roof2,9000,normal,30,29
+H1,C,roof2,9000,backup,30,30
+H2,C,roof2,9000,normal,30,30
+H2,C,roof2,9000,backup,30,30
+H1,D,roof3,13000,normal,30,30
+H1,D,roof3,13000,backup,30,30
+H2,D,roof3,13000,normal,30,30
+H2,D,roof3,13000,backup,30,30

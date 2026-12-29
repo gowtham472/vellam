@@ -30,6 +30,12 @@ unanswered prompts and maintenance priorities through a protected console.
 > of street flooding. Ensemble percentages describe the share of weather runs reaching a
 > level. Follow official warnings and local authorities when making safety decisions.
 
+**[Project questions and decisions](decison.md)** · [50 simultaneous SOS calls](decison.md#burst)
+
+**Blackout research** · [Chennai design, cost and evidence](docs/offline-research.md) ·
+[Build the two-way LoRa link to the ward](gateway/drill/lora/README.md) ·
+[Local button drill](gateway/drill/README.md) · [Field tests and site selection](docs/field/blackout-drill.md)
+
 ## Explore
 
 [Capabilities](#capabilities) · [How assessments work](#how-assessments-work) ·
@@ -50,7 +56,8 @@ unanswered prompts and maintenance priorities through a protected console.
 | Ward staff | Protected console | Reports grouped by street, outlook priorities, unanswered check-ins and drain maintenance ranking |
 | People in water | SOS | Facts in, priority computed (P1–P4); by app, SMS or LoRa mesh; status and the rescuer's note sent back |
 | Rescuers | Rescue queue | Open requests city-wide by priority, people and vulnerability counts, radio signal, dispatch with a note |
-| No network at all | LoRa mesh gateway | Meshtastic radios relay SOS codes kilometres to a [gateway](gateway/README.md) that forwards them and answers over the radio |
+| No resident cellular service | LoRa mesh gateway | [Meshtastic relay](gateway/README.md) buffers requests locally. Remote API connectivity is required for the server reply. |
+| No external connectivity | Local button drill | [Standalone desk](gateway/drill/README.md) stores test calls, records human review and checks device replies over local UDP. Physical Wi-Fi trials are pending. |
 | Residents | Android app | Risk, city grid map and SOS with an offline queue, SMS and LoRa fallbacks ([android/](android/)) |
 | Everyone | Offline access | Cached pages and the last five assessments, including previously loaded higher-ground suggestions |
 | Everyone | Language support | Resident interface in 13 languages; machine translations need native-speaker review |
@@ -215,6 +222,7 @@ npm run dev:api
 | `npm test` | Run the test suite without AWS or network access |
 | `npm run build` | Build Lambda bundles and the frontend |
 | `npm run verify` | Run type checks, tests and builds |
+| `npm run offline` | Start the local drill desk with no cloud dependencies |
 | `npm run backtest` | Replay Cyclone Michaung across Chennai localities |
 | `npm run backtest -- 2024-10-15` | Replay another date |
 

@@ -1,5 +1,9 @@
 # Vellam Architecture
 
+The [offline communications decision record](offline-research.md) and
+[standalone button drill](../gateway/drill/README.md) describe a separate local
+experiment. The Meshtastic API architecture below still requires a server connection.
+
 The reference for every feature, how it is built, and why. Each choice below names the
 reason it was made and the condition under which it should be revisited. Where something
 is not built yet, this document says so in so many words: see

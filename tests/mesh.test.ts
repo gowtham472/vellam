@@ -35,6 +35,7 @@ describe('LoRa relay', () => {
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ accepted: true, id: 'lora-made-id-1', priority: 'P1' });
     expect((response.body as { reply: string }).reply).toContain('VL OK #lora-made-id-1 P1');
+    expect((response.body as { reply: string }).reply).toContain('Saved by server. No team confirmed.');
     expect(deps.repository.sos.get('lora-made-id-1')).toMatchObject({
       channel: 'LORA',
       meshNode: '!a1b2c3d4',
@@ -76,6 +77,11 @@ describe('gateway heartbeat', () => {
 
     const otherGateway = await post(deps, '/mesh/heartbeat', { gatewayId: 'gw-two' });
     expect(otherGateway.body).toMatchObject({ updates: [] });
+    const retry = await post(deps, '/mesh/relay', { gatewayId: 'gw-one', from: '!a1b2c3d4', text: CODE });
+    expect((retry.body as { reply: string }).reply).toContain('TEAM ON THE WAY');
+    const unrelated = await post(deps, '/mesh/relay', { gatewayId: 'gw-one', from: '!a1b2c3d5', text: CODE });
+    expect(unrelated.body).toMatchObject({ accepted: false });
+    expect((unrelated.body as { reply: string }).reply).not.toContain('Boat team');
   });
 
   it('shows the ward console which gateways are up', async () => {

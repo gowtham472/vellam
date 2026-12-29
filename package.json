@@ -12,6 +12,7 @@
     "build": "npm run build --workspaces",
     "verify": "npm run typecheck && npm test && npm run build",
     "dev:api": "node engine/scripts/local-api.ts",
+    "offline": "node engine/scripts/offline/start.ts",
     "dev:web": "npm run dev --workspace @vellam/web",
     "backtest": "node engine/scripts/backtest.ts",
     "deploy:platform": "npm run build --workspace @vellam/engine && cd infrastructure && sam deploy",

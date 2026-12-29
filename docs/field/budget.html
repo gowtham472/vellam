@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-IN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vellam · Ward budget</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,sans-serif;color:#14343b;background:#f5f5ef}
+body{margin:0}
+main{max-width:1150px;margin:auto;padding:38px 5vw 48px}
+header{border-top:4px solid #134d50;padding:14px 0;display:flex;justify-content:space-between;gap:16px;align-items:center;color:#16605b}
+small,footer{color:#475f60;font-size:14px}
+h1{font:normal clamp(32px,5vw,56px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:24px 0 8px}
+h2{font-size:19px;margin:0 0 14px}
+p{max-width:78ch;margin:8px 0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 16px}
+button,input{font:inherit;color:inherit;border:1px solid #9bafac;background:white;border-radius:6px;padding:8px 12px}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover,button:focus-visible{background:#d3eee5}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+form,section{padding:24px;border:1px solid #d7dfd9;background:white;border-radius:14px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+form h2,form small{grid-column:1/-1}
+form h2{margin:8px 0 0}
+label{display:flex;flex-direction:column;justify-content:space-between;font-size:14px;font-weight:600}
+input{width:100%;margin-top:4px;font-variant-numeric:tabular-nums}
+input:invalid{border:2px solid #b62d28}
+.hero{background:#103b40;color:white;border-radius:10px;padding:22px;margin:-10px -10px 18px}
+.hero b{font-size:clamp(32px,4vw,46px);display:block;line-height:1.3}
+.hero p{font-size:14px;color:#c6eae3}
+dl{display:grid;grid-template-columns:1fr auto;gap:14px 8px}
+dd{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;margin:0}
+.bar{display:flex;height:14px;border-radius:4px;overflow:hidden;background:#ddd}
+.bar span:first-child{background:#165e65}
+.bar span:nth-child(2){background:#49a58e}
+.bar span:last-child{background:#e6a04d}
+#legend{font-size:13px}
+#warning{padding:12px;background:#fff1d8;color:#75350c;font-size:14px;margin:18px 0}
+footer{margin-top:24px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}main{padding:18px}form,section{padding:18px}header{flex-wrap:wrap}}
+@media print{nav{display:none}.layout{grid-template-columns:1fr 1fr}main{padding:0}.hero{background:white;color:#14343b}.hero p{color:#14343b}form,section{padding:10px}}
+</style>
+<main>
+<header><strong>VELLAM &nbsp; / &nbsp; CHENNAI</strong><small>Offline worksheet &nbsp; · &nbsp; INR &nbsp; · &nbsp; 36 months</small></header>
+<h1>What would one ward cost?</h1>
+<p>Load a scenario, then enter delivered prices and annual costs. The totals include the full three years of upkeep and staffing. Reset any scenario with its button.</p>
+<nav aria-label="Load a scenario"><button id="direct">200 home buttons</button><button id="mixed">40 buttons + 8 shared points</button><button id="pilot">40-home trial</button><button id="bridge">200 buttons + 8 bridges</button></nav>
+<div class="layout">
+<form id="inputs" autocomplete="off">
+<h2>Equipment and coverage</h2>
+<label>Enrolled homes<input id="homes" type="number" min="1" required></label>
+<label>Homes with a button<input id="directCount" type="number" min="0" required></label>
+<label>Cost per button ₹<input id="buttonCost" type="number" min="0" required></label>
+<label>Shared points or bridges<input id="sites" type="number" min="0" required></label>
+<label>Cost per site ₹<input id="siteCost" type="number" min="0" required></label>
+<label>Desk kits incl. spare<input id="desks" type="number" min="1" required></label>
+<label>Cost per desk kit ₹<input id="deskCost" type="number" min="0" required></label>
+<label>Install and spares %<input id="extra" type="number" min="0" max="100" step="any" required></label>
+<h2>Annual operation</h2>
+<label>Upkeep % of initial cost<input id="upkeep" type="number" min="0" max="100" step="any" required></label>
+<label>Staff and other costs ₹<input id="labour" type="number" min="0" required></label>
+<label>Paying homes %<input id="paid" type="number" min="0" max="100" step="any" required></label>
+<label>Homes passing field tests<input id="proven" type="number" min="0" value="0" required></label>
+<small>Enter a count only after testing two-way service, including safe access to any shared station. This worksheet contains no measured homes by default.</small>
+</form>
+<section aria-live="polite">
+<div id="results">
+<div class="hero">Monthly cost per enrolled home<b id="monthly"></b><p id="payer"></p></div>
+<h2>Three-year cash requirement</h2>
+<div class="bar" aria-hidden="true"><span></span><span></span><span></span></div>
+<p id="legend"></p>
+<dl>
+<dt>Initial investment</dt><dd id="initial"></dd>
+<dt>Annual upkeep</dt><dd id="annual"></dd>
+<dt>Annual staff and other costs</dt><dd id="staff"></dd>
+<dt>Three-year total</dt><dd id="total"></dd>
+<dt>Per verified home / month</dt><dd id="verified"></dd>
+</dl>
+<p id="warning"></p>
+</div>
+<p id="error" role="alert"></p>
+<small>Equipment prices are planning targets from the discussion notes. ₹1.2 lakh is a sensitivity example for annual labour, not a 24/7 staffing quote. Include backup energy, access links, installation, site rent, replacements and certifications where absent. Emergency crews and vehicles require separate funding.</small>
+</section>
+</div>
+<footer>Initial investment = equipment × (1 + installation share). Three-year total = initial investment + 3 × (annual upkeep + annual staff and other costs). No financing, discounting or residual value. A shared point cannot guarantee individual access. Data stays in this page and resets on reload.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const set = (id,value) => { $(id).textContent=value; };
+const money = n => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2,minimumFractionDigits:0}).format(n);
+function update(){
+  const values=Object.fromEntries([...$('inputs').querySelectorAll('input')].map(i=>[i.id,i.valueAsNumber]));
+  const {homes,directCount,buttonCost,sites,siteCost,desks,deskCost,extra,upkeep,labour,paid,proven}=values;
+  const invalid=!$('inputs').checkValidity() || directCount>homes || proven>homes;
+  $('results').hidden=invalid;
+  set('error',invalid?'Check all entries. Counts of button homes and verified homes cannot exceed enrolment.':'');
+  if(invalid) return;
+  const capital=(directCount*buttonCost+sites*siteCost+desks*deskCost)*(1+extra/100);
+  const annual=capital*upkeep/100;
+  const total=capital+3*(annual+labour);
+  set('monthly',money(total/(36*homes)));
+  set('payer',paid>0?money(total/(36*homes*paid/100))+' per paying home per month at '+paid+'% collection.':'No household payments. Arrange full sponsorship.');
+  set('initial',money(capital)); set('annual',money(annual)); set('staff',money(labour)); set('total',money(total));
+  set('verified',proven?money(total/(36*proven)):'Untested');
+  const shares=[capital,annual*3,labour*3].map(v=>total?100*v/total:0);
+  document.querySelectorAll('.bar span').forEach((s,i)=>s.style.width=shares[i]+'%');
+  set('legend',['Initial','Upkeep','Staff / other'].map((v,i)=>v+' '+shares[i].toFixed(1)+'%').join('  ·  '));
+  set('warning',(homes-directCount)+' homes without an individual button. '+(homes-proven)+' homes without verified coverage. '+(desks<2?'One desk kit leaves no spare. ':'')+'This budget does not establish radio capacity or reach.');
+}
+function loadCase(homes,directCount,sites,desks){
+  const preset={homes,directCount,sites,desks,buttonCost:1500,siteCost:8000,deskCost:25000,extra:25,upkeep:18,labour:120000,paid:100,proven:0};
+  for(const [k,v] of Object.entries(preset)) $(k).value=v;
+  update();
+}
+$('inputs').oninput=update;
+$('inputs').onsubmit=e=>e.preventDefault();
+$('direct').onclick=()=>loadCase(200,200,0,2);
+$('mixed').onclick=()=>loadCase(200,40,8,2);
+$('pilot').onclick=()=>loadCase(40,40,0,1);
+$('bridge').onclick=()=>loadCase(200,200,8,2);
+loadCase(200,200,0,2);
+</script>
+</html>

@@ -2,6 +2,7 @@ node_modules/
 dist/
 .aws-sam/
 .env
+.env.local
 *.log
 /data/
 docs/private/
@@ -25,6 +26,7 @@ android/.idea/
 gateway/.venv/
 gateway/*.db
 gateway/*.db-*
+gateway/drill/local/
 **/__pycache__/
 *.egg-info/
 

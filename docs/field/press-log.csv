@@ -1,0 +1,1 @@
+run_id,press_id,home,site,failure_group,condition,link,firmware,location_type,distance_m,walls,floor,antenna_height_m,press_ms,desk_saved_ms,button_received_ms,desk_echo_ms,operator_seen_ms,team_accepted_ms,attempts,duplicate_cases,wrong_indication,energy_wh,outcome,notes

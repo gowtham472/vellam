@@ -1,5 +1,9 @@
 # Vellam LoRa mesh gateway
 
+For the [standalone button and ward desk drill](drill/README.md), use `npm run offline`
+from the repo root. That exercise uses local UDP and has no cloud dependency.
+The Meshtastic path below depends on the remote API for the application reply.
+
 Carries SOS requests from places with **no phone network at all** to the Vellam API, and
 carries rescue status back to the person who asked.
 
@@ -15,19 +19,19 @@ sequenceDiagram
     G->>G: written to disk outbox first
     G->>A: POST /mesh/relay (retried until it lands)
     A-->>G: accepted, P1
-    G->>R: "VL OK #id P1 ... Rescue teams can see you"
+    G->>R: "VL OK #id P1 ... Saved by server. No team confirmed."
     W->>A: Team on the way, "NDRF boat 2, 15 min"
     G->>A: POST /mesh/heartbeat (every minute)
     A-->>G: status changes for requests this gateway relayed
     G->>R: "VL #id P1: TEAM ON THE WAY. NDRF boat 2, 15 min"
 ```
 
-## What it guarantees
+## Expected failure handling
 
 | Failure | What happens |
 | --- | --- |
 | Gateway loses internet | Requests stay in the SQLite outbox (WAL, `synchronous=FULL`) and are sent with exponential backoff, 5 s up to 5 min, when it returns |
-| Gateway loses power or crashes | Same: nothing heard is lost; systemd restarts it and the outbox is read back |
+| Gateway loses power or crashes | On restart the gateway reopens committed records on intact storage. It cannot receive while unpowered. |
 | Wrong or missing gateway key | Requests are **kept** and retried, and the log says to fix the key |
 | The same request heard twice, or by two gateways | Counted once: the API dedupes by the request id the phone made |
 | Sender never got the acknowledgement and repeats | Heard again more than 30 s after delivery, it is sent again and acknowledged again |

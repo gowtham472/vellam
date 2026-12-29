@@ -91,7 +91,7 @@ export function triage(facts: SosFacts): Triage {
   if (!facts.canMoveUp && atLeast(facts.depth, 'KNEE')) add(2, 'cannot move to a higher floor');
   if (facts.elderly > 0) add(3, `${String(facts.elderly)} elderly`);
   if (facts.disabled > 0) add(3, `${String(facts.disabled)} with a disability`);
-  if (facts.children > 0) add(2, `${String(facts.children)} children`);
+  if (facts.children > 0) add(2, facts.children === 1 ? '1 child' : `${String(facts.children)} children`);
   if (facts.medical) add(4, 'urgent medical need');
   if (facts.injured) add(4, 'someone injured');
   if (facts.people >= LARGE_GROUP) add(1, `${String(facts.people)} people`);

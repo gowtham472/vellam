@@ -131,11 +131,16 @@ export async function relayFromMesh(deps: ServiceDependencies, gatewayKey: strin
     },
     { meshNode },
   );
+  if (record.meshNode !== meshNode) {
+    return { accepted: false, reply: 'VL ID already used on another path. Cannot verify this copy. Check the original request.' };
+  }
   return {
     accepted: true,
     id: record.id,
     priority: record.triage.priority,
-    reply: meshText(`VL OK #${record.id} ${record.triage.priority} ${PRIORITY_LABEL[record.triage.priority]}. Rescue teams can see you. Stay where you are, save battery.`),
+    reply: record.status === 'OPEN'
+      ? meshText(`VL OK #${record.id} ${record.triage.priority} ${PRIORITY_LABEL[record.triage.priority]}. Saved by server. No team confirmed.`)
+      : statusText(record),
   };
 }
 
