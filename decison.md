@@ -365,3 +365,7 @@ Proteus was not found in the checked installation locations. [Labcenter's demo r
 #### Why did Full system show disconnected sections?
 
 **30 December 2026 · Revised view.** The first layout repeated components in separate route diagrams, hiding the connections between them. [Full system](https://gowtham472.github.io/vellam/) now uses one canvas with shared components. The route buttons still isolate individual paths. Chrome checks at three widths found all 30 components connected through 35 links. Dashed paths remain proposals. The diagram cannot establish field performance.
+
+#### Where is the updated architecture deployed?
+
+**30 December 2026 · Deployment verified.** [Open the diagram inside Vellam](https://vellam.d3tsllqujf4lwr.amplifyapp.com/#/architecture). AWS Amplify job 24 succeeded for the web app on the vellam branch. Chrome loaded the new build and showed the connected light view with 30 components and 35 links. The standalone GitHub Pages file matched the tested export. Backend services and infrastructure were unchanged. This release does not activate BLE or the proposed ward bridge.

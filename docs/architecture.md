@@ -1,6 +1,6 @@
 # Vellam Architecture
 
-[Interactive system diagram](https://gowtham472.github.io/vellam/) · [Compare offline SOS routes](https://gowtham472.github.io/vellam/#offline-sos)
+[Open in Vellam on AWS](https://vellam.d3tsllqujf4lwr.amplifyapp.com/#/architecture) · [Standalone diagram](https://gowtham472.github.io/vellam/) · [Compare offline SOS routes](https://gowtham472.github.io/vellam/#offline-sos)
 
 The app route is `#/architecture`. Run `node scripts/export-architecture.mjs` from the repository root after installing dependencies to generate `dist/Vellam-System-Architecture.html`. The team link serves a separate snapshot from `gh-pages/index.html`. Refresh that file after changing the diagram.
 
