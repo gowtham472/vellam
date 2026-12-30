@@ -1,10 +1,20 @@
 # Vellam Architecture
 
-[Interactive system diagram](https://gowtham472.github.io/vellam/) · [One-page PDF](Vellam-flow.pdf) · [PNG](Vellam-flow.png)
+[Interactive system diagram](https://gowtham472.github.io/vellam/) · [Compare offline SOS routes](https://gowtham472.github.io/vellam/#offline-sos)
 
 The app route is `#/architecture`. Run `node scripts/export-architecture.mjs` from the repository root after installing dependencies to generate `dist/Vellam-System-Architecture.html`. The team link serves a separate snapshot from `gh-pages/index.html`. Refresh that file after changing the diagram.
 
-[Four-page system architecture diagram (PDF)](vellam-architecture.pdf) · [Phone drill](phone-drill.md) · [Decision Q29](../decison.md#system-diagram)
+The diagram uses **Regional language** for the resident interface. Language coverage depends on the client. The three offline routes represent different stages of development.
+
+| Route | How the request and reply travel | Status |
+|---|---|---|
+| Wi-Fi | Phone browser ↔ local Wi-Fi ↔ phone service ↔ desk ↔ operator | Current software drill with fictional cases |
+| Bluetooth Low Energy (BLE) | Compatible phone app ↔ nearby volunteer phone ↔ local desk | Proposed fallback when Wi-Fi is unreachable. Delivery and a return contact are both needed. |
+| LoRa | Physical SOS button and radio ↔ ward radio ↔ radio desk ↔ operator | Earlier hardware design with software tests. Field range remains unverified. |
+
+The proposed shared radio bridge between desks is separate from the earlier household LoRa prototype. See the [phone drill](phone-drill.md), [radio experiment](../gateway/drill/lora/README.md) and [decision log](../decison.md#offline-architecture).
+
+Older illustrations predate the BLE comparison. [One-page PDF](Vellam-flow.pdf) · [PNG](Vellam-flow.png) · [Four-page PDF](vellam-architecture.pdf)
 
 ## Full system and return paths
 
@@ -16,13 +26,24 @@ flowchart TB
   R --> A["Web PWA or Android app"]
   R --> SMS["SMS if carrier service works"]
   subgraph Local["Building · isolated drill"]
-    W --> P["English / Tamil page · private ticket"]
+    W --> P["Regional language page · private ticket"]
     P -->|send or check| H["Resident HTTP service · LAN 8792"]
     H -->|send once per ticket| D["Desk · validate and deduplicate"]
     D <--> S[("Local SQLite")]
     O["Local operator · loopback 8790"] <-->|review and record acceptance| D
     S -->|case state| H
     H -->|label and status| P
+  end
+  subgraph Fallback["Proposed BLE fallback"]
+    BLE["Compatible app · Bluetooth Low Energy"] -.-> VPhone["Nearby volunteer phone"]
+  end
+  R -.-> BLE
+  VPhone -.-> D
+  D -.->|return when in range| VPhone
+  VPhone -.->|matching receipt| R
+  subgraph Earlier["Earlier LoRa button experiment"]
+    Btn["SOS button and lamps"] <--> TX["LoRa transceiver"]
+    TX <--> RX["Ward radio"] <--> RD["Radio desk and operator"]
   end
   subgraph Future["Proposed · distant ward"]
     S -.-> Q["Persistent outbound queue"]
@@ -346,15 +367,13 @@ What works in each of the three situations, and what Vellam uses.
 | Data gone, SMS works | SOS code by SMS to a gateway number; the phone's SMS app sends it, so the app needs no SMS permission | Built in engine and app; **gateway number and provider not set up** |
 | No network at all | Request kept on the phone; WorkManager sends it the moment any network returns | Built |
 | No cellular for hours | LoRa mesh (Meshtastic radios, 865–867 MHz): the resident's radio sends the same `VL1` code; rooftop nodes relay it; a gateway ([gateway/](../gateway/README.md)) posts it to `/mesh/relay`, acknowledges over the radio, and relays rescue status back | **Built in software** and tested end to end with a simulated radio; **not yet run on physical radios** |
-| Phone to phone | Bluetooth store-and-forward; a rescue boat's phone collects requests as it passes | **Not built** |
+| Local Wi-Fi in a blackout | Resident browser and local operator exchange fictional cases | Current software drill |
+| Wi-Fi out of reach | Bluetooth Low Energy (BLE) handoff to a nearby volunteer with a compatible app | Proposed fallback |
 
-**Why Bluetooth mesh is not the primary plan.** Phone-to-phone Bluetooth reaches roughly
-10–30 m through concrete and water. It only works if neighbours have the app installed and
-open, iOS heavily restricts Bluetooth in the background, and a message only leaves the
-mesh when some phone in the chain reaches a network. It is a useful last resort, and it
-works best when a rescue team's phone acts as the collector moving through the area. LoRa
-covers kilometres with cheap dedicated hardware and does not depend on residents' phones.
-Satellite SOS on phones is not available in India today. Life-threatening cases should
+**Why BLE is a fallback.** A volunteer with a compatible phone must come within range,
+deliver the stored request to a desk and make contact again to return the receipt.
+The proposed pilot needs to measure indoor reach, permissions, background operation
+and failed returns. Wi-Fi remains the current phone drill. Life-threatening cases should
 also be passed to 112 (ERSS), which Vellam supplements and does not replace.
 
 ## Data sources and failure handling

@@ -187,11 +187,12 @@ export function App() {
     };
   }, [language]);
 
+  const pageTheme = route.view === 'architecture' ? 'light' : theme;
   useEffect(() => {
-    document.documentElement.dataset['theme'] = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1220' : '#2f6bff');
-    remember('vellam-theme', theme);
-  }, [theme]);
+    document.documentElement.dataset['theme'] = pageTheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageTheme === 'dark' ? '#0b1220' : '#2f6bff');
+  }, [pageTheme]);
+  useEffect(() => remember('vellam-theme', theme), [theme]);
 
   // The responder console and the links in emails do not take the resident shortcuts.
   useShortcuts(route.view !== 'ward' && route.view !== 'safe' && route.view !== 'team', () => {

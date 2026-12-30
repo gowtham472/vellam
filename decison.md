@@ -2,7 +2,7 @@
 
 **Current resident access · [Q27](#phone-only).** Phone only. The button kit remains an earlier experiment.
 
-**Last updated 29 December 2026** · The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
+**Last updated 30 December 2026** · The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
 
 **Current scope** — A supervised [phone-only drill](docs/phone-drill.md) on shared Wi-Fi with a local operator. Fifty distinct identities have been exercised in software. No physical 50-phone trial, distant ward link or rescue service has been established.
 
@@ -353,3 +353,15 @@ Proteus was not found in the checked installation locations. [Labcenter's demo r
 ### Q31. Which interactive link should the team share?
 
 **29 December 2026 · Publishing.** Share the [standalone architecture diagram](https://gowtham472.github.io/vellam/). GitHub Pages serves the exported diagram from the gh-pages branch independently of the Amplify app. The [export instructions](docs/architecture.md) explain how to refresh this snapshot when the source changes.
+
+<a id="offline-architecture"></a>
+
+#### Q31 follow-up. How should the diagram compare offline SOS routes?
+
+**30 December 2026 · Architecture update.** The [Offline SOS view](https://gowtham472.github.io/vellam/#offline-sos) shows the current [Wi-Fi phone drill](docs/phone-drill.md), a proposed Bluetooth Low Energy (BLE) fallback through a volunteer phone, and the [earlier LoRa button experiment](gateway/drill/lora/README.md). Q27 still sets the primary route. The proposed LoRa link between desks remains separate. “Regional language” describes the interface goal. Available languages depend on the client.
+
+**Evidence and limits.** Checked the light-only interactive diagram in Chrome, including the route filters, icons, component details, size control and narrow layouts. These checks cover the design only. BLE forwarding, end-to-end ward receipts for phone reports and real-world coverage still need development or field tests.
+
+#### Why did Full system show disconnected sections?
+
+**30 December 2026 · Revised view.** The first layout repeated components in separate route diagrams, hiding the connections between them. [Full system](https://gowtham472.github.io/vellam/) now uses one canvas with shared components. The route buttons still isolate individual paths. Chrome checks at three widths found all 30 components connected through 35 links. Dashed paths remain proposals. The diagram cannot establish field performance.
