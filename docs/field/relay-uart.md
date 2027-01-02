@@ -28,6 +28,21 @@ The bank lists a charging lead. If it lacks a USB-A to USB-C lead for this charg
 
 ## Complete bench budget
 
+### Where did the older equipment go?
+
+The [two-router exercise](home-routers.md) measured household Wi-Fi coverage. The [earlier radio desk](../../gateway/drill/lora/README.md) used a Raspberry Pi. The current two-board drill tests one end-to-end radio path. It does not demonstrate coverage across a whole ward.
+
+| Earlier item | Current drill |
+|---|---|
+| Two routers, two router UPS units and Ethernet cable | The first ESP32 creates a local Wi-Fi hotspot and runs from the power bank. |
+| Volunteer phone forwarding | A nearby Android phone talks directly to the same ESP32 by BLE. Switching requires the relay operator to hold BOOT for two seconds and release. |
+| Raspberry Pi, microSD, power supply, screen, keyboard, mouse and backup | The ward laptop provides those functions. Its battery also powers the second ESP32 over USB. Check battery life before the drill. |
+| Experimental LoRa assemblies | Each end has an ESP32, E220, antenna and seven jumpers. The E220 pair forms one direct radio link. |
+| Printed cards | One public local-page QR and two private cards with manually entered codes. The older router QR addresses do not apply. |
+| Tools | Borrow the multimeter. Specify fitted headers to avoid soldering. |
+
+The earlier ₹5,836 combined estimate included ₹500 for shipping and contingency. The new ₹3,934 estimate includes printing and excludes delivery. Retaining the full ₹500 allowance would bring this version to ₹4,434.
+
 Allow ₹10 for the local page QR poster, ₹10 per private card for two cards and ₹10 for the ward log with two cut-out labels. These are planning allowances. ₹3,894 hardware plus ₹40 printing leaves **₹66** of ₹4,000 for delivery and extras. Confirm the included USB-A to USB-C charging cable, fitted headers, lab tools, tape, scissors and pen. If a separate ₹199 charge cable is required the total reaches ₹4,133 before delivery. Reuse a compatible lab lead or revise the quote before ordering.
 
 Choose **Print kit** in the [designer](wiring.html) or print the [A4 PDF](Vellam-Print-Kit.pdf). One public QR opens the relay root after joining its hotspot. Fill in two private cards offline from the provisioned drill roster, then issue them separately. The E220 page expects manual ticket entry. Never publish completed cards. The previous router drill used different addresses and ticket URLs.

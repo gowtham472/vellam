@@ -585,3 +585,9 @@ See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and
 **Open.** Confirm landed quotations, actual board variants, printed QR scanning, power and RF configuration, coverage and a real two-way drill. The browser exercises do not establish physical delivery or emergency readiness.
 
 **2 January 2027 · Q53 verification follow-up.** The [first hosted verification](https://github.com/gowtham472/vellam/actions/runs/53304457278) flagged a different embedded asset on Linux. Git checked out the mascot SVG with CRLF on Windows and stores LF in the index. [Theme verification](scripts/sync-wiring-theme.mjs) now normalizes line endings in both the source SVG and the decoded copy before comparing assets. The local check passed. This changes tooling only. The downloaded HTML and workbook on both hosts matched the release.
+
+### Q54. Where did the ward equipment, BLE fallback and router kit go?
+
+**2 January 2027 · Clarification.** The [equipment comparison](docs/field/relay-uart.md#where-did-the-older-equipment-go) separates the [two-router trial](docs/field/home-routers.md) and [Pi radio desk](gateway/drill/lora/README.md) from [Q45](#lora-backbone), [Q49](#e220-drill) and [Q53](#field-kit-release). Direct Android BLE replaces the volunteer handoff for this drill. The first ESP32 provides the hotspot or BLE. The second ESP32 and E220 form the ward receiver. The battery-powered laptop runs the desk. The old ₹500 contingency is outside the new estimate. Adding it to ₹3,934 gives ₹4,434.
+
+**Evidence and open work.** Checked the [running instructions](gateway/drill/e220/README.md) and the earlier guides. The [CI rerun](https://github.com/gowtham472/vellam/actions/runs/53304624587) passed. This clarification changes no hardware or firmware. Range, battery life, physical BLE handover and delivered cost still need confirmation.
