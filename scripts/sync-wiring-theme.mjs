@@ -9,7 +9,10 @@ const React = web('react');
 const {renderToStaticMarkup} = web('react-dom/server');
 const source = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 const data = file => readFileSync(file).toString('base64');
-const mascot = 'data:image/svg+xml;base64,' + data('web/public/favicon.svg');
+// Git may check out text SVGs as CRLF on Windows. Compare the actual SVG
+// text across platforms, including copies already embedded as base64.
+const svgUrl = svg => 'data:image/svg+xml;base64,' + Buffer.from(svg.replaceAll('\r\n', '\n')).toString('base64');
+const mascot = svgUrl(source('web/public/favicon.svg'));
 const theme = source('web/src/theme.css').match(/:root \{([^}]+)\}/)[1];
 const families = source('web/src/styles.css').match(/  --(?:font|mono): .+;/g).join('\n');
 const fonts = ['plus-jakarta-sans', 'jetbrains-mono'].map((id, i) => {
@@ -46,7 +49,9 @@ const block = /<!-- web assets -->[\s\S]*?<!-- end web assets -->/;
 if(!block.test(html)) throw new Error('Missing wiring designer asset markers');
 const updated = html.replace(block,()=>'<!-- web assets -->\n'+generated+'\n<!-- end web assets -->');
 if (process.argv.includes('--check')) {
-  if (html !== updated) throw new Error('Refresh embedded assets with node scripts/sync-wiring-theme.mjs');
+  const canonical = html.replace(/data:image\/svg\+xml;base64,([a-zA-Z0-9+/=]+)/g,
+    (_, payload) => svgUrl(Buffer.from(payload, 'base64').toString('utf8')));
+  if (canonical !== updated) throw new Error('Refresh embedded assets with node scripts/sync-wiring-theme.mjs');
 } else {
   writeFileSync(file,updated);
 }
