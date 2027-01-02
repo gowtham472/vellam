@@ -4,7 +4,7 @@ import { components, diagrams, system, type Diagram, type Part, type Point, type
 import './architecture.css';
 
 const tones: Record<Tone, string> = {
-  local: 'Current Wi-Fi drill', proposed: 'Proposed link', earlier: 'Earlier button design', cloud: 'Connected service',
+  local: 'Local drill', proposed: 'Simulated or proposed', earlier: 'Earlier button design', cloud: 'Connected service',
 };
 const width = 1320, column = width / 5, row = 122;
 const x = ([col]: Point) => (col + .5) * column;

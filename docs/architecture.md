@@ -6,13 +6,15 @@ The app route is `#/architecture`. Run `node scripts/export-architecture.mjs` fr
 
 ## Offline SOS design
 
+The [E220 drill](../gateway/drill/e220/README.md) implements direct Wi-Fi and Android BLE access in alternate modes. Both use the same ESP32 non-volatile queue. On the ward laptop SQLite stores cases before returning authenticated receipts. Software tests simulated the wireless links and board storage. Actual radios and phones remain untested.
+
 **One shared LoRa network connects neighbourhood relays to the ward.** The phone uses Wi-Fi first or Bluetooth Low Energy (BLE) as a fallback to reach a nearby relay. The relay combines a local service, persistent storage, a LoRa radio and backup power. A phone needs no dedicated LoRa hardware. The ward radio feeds an offline dashboard.
 
 | Design stage | How residents reach LoRa | Evidence |
 |---|---|---|
 | Original button | Each home had its own proposed button and radio | Separate software experiment |
-| BLE option | A compatible app talks directly to the BLE service on the shared relay | Proposed fallback |
-| Current Wi-Fi first | A regional-language browser page talks to the same relay through its hotspot or a connected access point | Local intake tested in software with fictional tickets |
+| BLE option | Android foreground client reads and writes the relay GATT service | APK built and message handling tested with simulated GATT |
+| Current Wi-Fi first | An English drill page talks to the relay through its hotspot | Page script and HTTP handler tested with fictional tickets |
 
 Both phone options use **the same onward route**. The relay sends an authenticated SOS by LoRa to the ward, directly if possible. Only add powered LoRa repeaters after measuring coverage. The ward stores the case and returns a receipt by LoRa. The relay caches the reply so a resident can check over either local method using the private ticket. Human acknowledgement and team assignment are separate updates. Cloud sync can wait for recovery.
 
@@ -20,17 +22,17 @@ Both phone options use **the same onward route**. The relay sends an authenticat
 
 The [two-router drill](field/home-routers.md) uses separate networks. Router A reaches the laptop over Ethernet and B over Wi-Fi. Residents switch manually with the same ticket and alternate address. Both routers need backup and the laptop is a shared failure point.
 
-A compatible app would connect directly to the relay's BLE service. No volunteer phone is required. BLE helps only if the resident can reach that powered relay. If neither interface connects, show “not sent” and keep the request available for retry. If the ward radio is unreachable, show “saved locally, awaiting ward receipt”. Test indoor discovery, permissions and reconnect behaviour on Android and iOS.
+The Android drill app connects directly to the relay's BLE service. No volunteer phone is required. Hold BOOT on the running relay for two seconds and release to change modes. If contact drops, check the same ticket again. Queued means ward delivery is unconfirmed. Test indoor discovery, permissions and reconnect behaviour on real devices. There is no iOS BLE client yet.
 
-The proposed queue would send authenticated cases with stable IDs, priorities and revisions over LoRa alone. Retry with jitter until the ward confirms durable storage. Deduplicate and cache verified replies locally. Show operator acknowledgement and team acceptance separately. On recovery reconcile by ID and revision, referring conflicting assignments to an operator.
+The drill polls in round-robin order with jitter and one authenticated incident per ticket. The ward deduplicates retries. Only a phone echo advances the displayed delivery confirmation at the desk. Operator acknowledgement and team acceptance are separate. Priority scheduling and cloud reconciliation remain proposed.
 
-The proposed shared radio bridge between desks is separate from the earlier household LoRa prototype. See the [phone drill](phone-drill.md), [radio experiment](../gateway/drill/lora/README.md) and [decision Q45](../decison.md#lora-backbone).
+The [E220 relay](../gateway/drill/e220/README.md) uses separate firmware from the [earlier household radio experiment](../gateway/drill/lora/README.md). See [Q45](../decison.md#lora-backbone) for the design and [Q49](../decison.md#e220-drill) for implementation evidence.
 
 Older illustrations predate the BLE comparison. [One-page PDF](Vellam-flow.pdf) · [PNG](Vellam-flow.png) · [Four-page PDF](vellam-architecture.pdf)
 
 ## Full system and return paths
 
-Solid lines show existing software paths or their inputs. Dashed lines show proposed integration. Physical coverage is unverified.
+Solid lines show existing software paths or their inputs. Dashed lines include proposed connections and hardware paths exercised only in simulation. Physical coverage is unverified.
 
 ```mermaid
 flowchart TB
@@ -46,25 +48,28 @@ flowchart TB
     S -->|case state| H
     H -->|label and status| P
   end
-  R -.-> BLE["Compatible app · direct BLE"]
-  BLE -.-> BI["BLE service on the same relay"]
-  BI -.-> D
-  D -.->|cached reply| BI
-  BI -.-> BLE
-  BLE -.-> R
+  subgraph Relay["E220 prototype · select one access mode"]
+    R -.-> AP["ESP32 hotspot · browser"]
+    R -.-> BLE["Android app · BLE"]
+    AP -.-> Q["Shared ESP32 flash queue"]
+    BLE -.-> Q
+    Q -.->|cached status| AP
+    Q -.->|cached status| BLE
+    AP -.-> R
+    BLE -.-> R
+  end
   subgraph Earlier["Earlier LoRa button experiment"]
     Btn["SOS button and lamps"] <--> TX["LoRa transceiver"]
     TX <--> RX["Ward radio"] <--> RD["Radio desk and operator"]
   end
-  subgraph Future["Proposed · distant ward"]
-    S -.-> Q["Relay queue and LoRa radio"]
+  subgraph Ward["Ward path · simulated radio link"]
     Q -.-> B["Shared LoRa radio network"]
-    B -.-> G["Ward LoRa receiver · verify ID and revision"]
-    G -.-> J[("Ward case store")]
-    J -.-> U["Ward operator and team read-back"]
-    U -.-> T["Ward receipt or updated status"]
-    T -.-> B
-    B -.->|verified return| S
+    B -.-> G["Ward ESP32 · USB bridge"]
+    G --> J[("Laptop · verify and save in SQLite")]
+    J <--> U["Ward operator · review and update"]
+    J -->|receipt or latest status| G
+    G -.-> B
+    B -.->|verified return| Q
   end
   subgraph Cloud["Connected services"]
     A <-->|shared views| CDN["CloudFront"]
@@ -98,7 +103,7 @@ Resident browser → local Wi-Fi → resident service on LAN port 8792
 
 Both services run on the same computer. The [resident service](../engine/scripts/offline/phones.ts) accepts a test ticket and a send or check action. It maps the ticket to one case, submits sends through the desk's existing packet handler and returns only the fictional house label and state. A check cannot create a case. The operator interface stays on loopback. The browser echoes a status on a later request. An echo cannot establish that a person read the screen.
 
-**Proposed onward link.** Where the operator is elsewhere, queue cases locally and forward them over the proposed two-way LoRa link. Keep local storage, ward receipt and team acceptance distinct. Browser refreshes should read cached status locally. No such remote forwarding runs in this drill.
+**Scope.** This laptop-only exercise ends at the local operator. Use the [E220 drill](../gateway/drill/e220/README.md) to test forwarding to the ward and reading the returned status.
 
 [Run the phone drill](phone-drill.md) · [Decision Q27](../decison.md#phone-only) · [Earlier button experiment](../gateway/drill/README.md)
 
@@ -381,7 +386,7 @@ What works in each of the three situations, and what Vellam uses.
 | No network at all | Request kept on the phone; WorkManager sends it the moment any network returns | Built |
 | No cellular for hours | LoRa mesh (Meshtastic radios, 865–867 MHz): the resident's radio sends the same `VL1` code; rooftop nodes relay it; a gateway ([gateway/](../gateway/README.md)) posts it to `/mesh/relay`, acknowledges over the radio, and relays rescue status back | **Built in software** and tested end to end with a simulated radio; **not yet run on physical radios** |
 | Local Wi-Fi in a blackout | Resident browser and local operator exchange fictional cases | Current software drill |
-| Wi-Fi out of reach | A compatible app connects directly to the BLE service on the shared LoRa relay | Proposed fallback |
+| Wi-Fi out of reach | Switch the shared relay to BLE and use the Android drill app | Software tested with simulated GATT. Physical reception unverified. |
 
 **Why BLE is a fallback.** The resident needs a compatible app and a powered relay within BLE range. The app can reconnect to retrieve the latest verified receipt.
 The proposed pilot needs to measure indoor reach, permissions, background operation

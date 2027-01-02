@@ -4,19 +4,19 @@ export const components = {
   resident: [I.ResidentIcon, 'Resident', 'Use a phone', 'The first design used a LoRa button per home. BLE and then Wi-Fi moved the radio to a shared relay. The button row shows the earlier design only.'],
   phone: [I.DeviceMobileIcon, 'Resident phone', 'Regional language', 'Use a local Wi-Fi page first, or a compatible BLE app nearby. Keep the same incident ID and private receipt ticket when changing connection. The phone needs no LoRa radio.'],
   wifi: [I.WifiHighIcon, 'Wi-Fi primary', 'Local page', 'Join the relay hotspot or an access point connected to the relay. Open its local page to send or check an SOS without internet. An isolated home router cannot reach the relay.'],
-  service: [I.PhoneSyncIcon, 'Wi-Fi intake', 'Browser · HTTP', 'The local drill accepts test tickets and status checks on port 8792. Use fictional data only. Real deployments need protected access.'],
-  desk: [I.DatabaseIcon, 'Relay storage', 'Local SQLite', 'Both inputs must reach one persistent case store at the relay. The Wi-Fi drill saves locally. The BLE adapter and radio integration are proposed. A local save only confirms receipt here.'],
-  operator: [I.OperatorIcon, 'Local operator', 'Drill only', 'The operator reviews cases on the local computer. When they update a case, the resident can retrieve the new status with the same ticket.'],
+  service: [I.PhoneSyncIcon, 'Wi-Fi intake', 'Browser · HTTP', 'The ESP32 serves the drill page at http://192.168.4.1/ on VELLAM-DRILL. Send or check a fictional ticket. The earlier laptop exercise uses port 8792.'],
+  desk: [I.DatabaseIcon, 'Relay storage', 'ESP32 flash', 'Both modes share the same persistent queue. A local save leaves ward delivery unconfirmed. Only the ward SQLite desk can return a saved receipt. Physical testing is pending.'],
+  operator: [I.PhoneSyncIcon, 'Receipt cache', 'Last verified state', 'The relay keeps the last authenticated ward status in flash. The resident can switch modes and check with the same ticket. A phone echo confirms the client returned the status, not that a person read it.'],
   ble: [I.BluetoothIcon, 'BLE fallback', 'Nearby app', 'A compatible phone app connects directly to the same relay over Bluetooth Low Energy. It requires range, permissions and a working relay. No volunteer phone or Wi-Fi connection is required.'],
-  bleIntake: [I.BluetoothIcon, 'BLE intake', 'On the relay', 'Proposed BLE service on the relay. Accept a ticket and incident ID, store the request once and return its last verified status on reconnection. Test both Android and iOS.'],
+  bleIntake: [I.BluetoothIcon, 'BLE intake', 'On the relay', 'Hold BOOT for two seconds and release to change modes. The Android drill app uses the same ticket to send or retrieve a cached ward update. GATT exchanges have been simulated only.'],
   button: [I.TapIcon, 'SOS button', 'Hold for 3 seconds', 'In the earlier prototype a dedicated button identifies the registered home. Indicator lights show returned status. This experiment uses separate radio hardware.'],
   lora: [I.RadioTowerIcon, 'Home LoRa radio', 'Earlier design', 'The original SOS button used a dedicated radio in each home. The current design shares one LoRa radio among phones within reach of a relay.'],
   receiver: [I.RadioReceiverIcon, 'Ward radio', 'LoRa ↔ USB', 'The receiving radio passes the request to the ward computer over USB. It sends the matching status back to the home radio. Physical range remains unverified.'],
   radioDesk: [I.ComputerUserIcon, 'Radio desk', 'Operator · SQLite', 'The earlier ward desk checks the device and incident number, saves one record and returns the operator’s update through the radio. The phone-to-ward bridge is separate.'],
   radioOperator: [I.OperatorIcon, 'Ward operator', 'Review + reply', 'A drill operator records the case status. The return radio packet updates the lamps on the matching household unit. This is an earlier experiment.'],
-  queue: [I.RadioReceiverIcon, 'LoRa relay', 'Queue + radio', 'The battery-backed relay would deduplicate by incident ID and queue authenticated radio packets by priority. Retry with random delays and airtime limits. If the radio fails, show pending ward receipt.'],
+  queue: [I.RadioReceiverIcon, 'LoRa relay', 'ESP32 + E220', 'The prototype polls active incidents in turn with random retry delays. The ward deduplicates authenticated frames. Delivery stays unconfirmed until a matching receipt arrives. Radio transmission starts locked.'],
   bridge: [I.RadioTowerIcon, 'LoRa network', 'SOS ↔ receipt', 'Only LoRa carries offline messages between the local relay and ward radio. Start with a direct link. Add powered LoRa repeaters with duplicate suppression and hop limits only where field tests require them.'],
-  ward: [I.WardIcon, 'Ward radio', 'Offline dashboard', 'The ward radio feeds the offline dashboard. After storage, return a verified receipt over LoRa to the originating relay. Operator acknowledgement and team assignment are later updates. Cache each revision for the phone.'],
+  ward: [I.WardIcon, 'Ward desk', 'USB + SQLite', 'The ward ESP32 passes messages over USB to the laptop. SQLite saves each case before the desk signs a receipt. Operator acknowledgement and team confirmation are separate updates.'],
   sync: [I.CloudServerIcon, 'Cloud sync', 'After recovery', 'Once connectivity returns, reconcile local cases with the ward console. The team still needs rules to resolve conflicting updates and dispatch ownership.'],
   client: [I.MapTrifoldIcon, 'Web + Android', 'PWA / native app', 'The connected apps request assessments, submit reports and send SOS messages. They use cloud incident IDs separate from the local exercise.'],
   api: [I.ApiGatewayIcon, 'HTTP API', 'Gateway + Lambda', 'The API validates requests and routes them to the forecast, reporting, welfare, ward and SOS services.'],
@@ -86,7 +86,7 @@ export const system: Diagram = {
 export const diagrams: Diagram[] = [
   {
     name: 'Offline SOS', icon: I.WifiSlashIcon, rows: 3,
-    summary: 'Wi-Fi is the first choice. BLE connects directly to the same relay as a fallback. The proposed LoRa link carries the SOS to the ward and the receipt back.',
+    summary: 'Wi-Fi and Android BLE share one queue. The E220 link and return receipt passed software simulation. Physical delivery remains unverified.',
     points: {
       phone: [0, .5, 'local'], wifi: [1, 0, 'local'], service: [2, 0, 'local'],
       desk: [3, .5, 'local'], operator: [4, .5, 'local'],
@@ -102,7 +102,7 @@ export const diagrams: Diagram[] = [
   },
   {
     name: 'Ward relay', icon: I.RadioTowerIcon, rows: 1,
-    summary: 'The relay sends each SOS over LoRa. The ward returns a receipt over LoRa with the incident ID. The phone can retrieve it locally over either access method. Cloud sync waits for recovery.',
+    summary: 'The ward saves the case before replying. Check the same ticket over Wi-Fi or BLE for operator updates. The radio path is simulated and cloud sync is proposed.',
     points: {
       desk: [0, 0, 'local'], queue: [1, 0, 'proposed'], bridge: [2, 0, 'proposed'],
       ward: [3, 0, 'proposed'], sync: [4, 0, 'proposed'],
