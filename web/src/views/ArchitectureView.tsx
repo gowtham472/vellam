@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as I from '../icons.tsx';
 import { components, diagrams, system, type Diagram, type Part, type Point, type Tone } from './architectureData.ts';
 import './architecture.css';
+import { FieldDemo } from './FieldDemo.tsx';
 
 const tones: Record<Tone, string> = {
   local: 'Local drill', proposed: 'Simulated or proposed', earlier: 'Earlier button design', cloud: 'Connected service',
@@ -99,6 +100,7 @@ const anchors = tabs.map(({ name }) => '#' + name.toLowerCase().replaceAll(' ', 
 const linkedTrace = () => Math.max(0, anchors.indexOf(location.hash));
 export default function ArchitectureView({ standalone = false, mascot = '/favicon.svg' }: { standalone?: boolean; mascot?: string }) {
   const [trace, setTrace] = useState(() => standalone ? linkedTrace() : 0);
+  const [field, setField] = useState(() => standalone && location.hash === '#field-demo');
   const [selected, select] = useState<Selection>();
   const [size, setSize] = useState(100);
   const canvas = useRef<HTMLDivElement>(null);
@@ -130,6 +132,7 @@ export default function ArchitectureView({ standalone = false, mascot = '/favico
     active.icon, active.name, '', active.summary,
   ] as const;
   function show(index: number) {
+    setField(false);
     setTrace(index);
     if (index !== 0) setSize(value => Math.max(75, value));
     select(undefined);
@@ -137,7 +140,7 @@ export default function ArchitectureView({ standalone = false, mascot = '/favico
   }
   useEffect(() => {
     if (!standalone) return;
-    const followLink = () => show(linkedTrace());
+    const followLink = () => location.hash === '#field-demo' ? setField(true) : show(linkedTrace());
     window.addEventListener('hashchange', followLink);
     return () => window.removeEventListener('hashchange', followLink);
   }, [standalone]);
@@ -146,20 +149,24 @@ export default function ArchitectureView({ standalone = false, mascot = '/favico
     <div className="arch-head">
       <h1>{standalone && <span><img width="38" height="34" src={mascot} alt=""/> Vellam <b>/</b></span>}System architecture</h1>
       <div className="arch-zoom" role="group" aria-label="Diagram size">
-        <button aria-label="Zoom out" disabled={size <= minimum} onClick={() => setSize(size - 25)}><I.MinusIcon size={16}/></button>
+        {!field && <><button aria-label="Zoom out" disabled={size <= minimum} onClick={() => setSize(size - 25)}><I.MinusIcon size={16}/></button>
         <button title="Reset size" aria-label={`Reset size, currently ${size}%`} onClick={() => setSize(100)}>{size}%</button>
-        <button aria-label="Zoom in" disabled={size >= 200} onClick={() => setSize(size + 25)}><I.PlusIcon size={16}/></button>
+        <button aria-label="Zoom in" disabled={size >= 200} onClick={() => setSize(size + 25)}><I.PlusIcon size={16}/></button></>}
         <button className="arch-full" onClick={toggleScreen} title={expanded ? 'Exit full screen' : 'Full screen'}
           aria-label={expanded ? 'Exit full screen' : 'Full screen'} aria-pressed={expanded}><I.ArrowsOutIcon size={17}/></button>
       </div>
     </div>
     <div className="arch-bar" role="group" aria-label="Trace a route or open the wiring designer">
-      {tabs.map(({ name, icon: TabIcon }, i) => <button key={name} aria-pressed={trace === i} onClick={() => {
+      {tabs.map(({ name, icon: TabIcon }, i) => <button key={name} aria-pressed={!field && trace === i} onClick={() => {
         show(i);
         if (standalone) history.replaceState(null, '', anchors[i]);
       }}>
         <TabIcon size={16}/>{name}
       </button>)}
+      <button aria-pressed={field} onClick={() => {
+        setField(true);
+        if (standalone) history.replaceState(null, '', '#field-demo');
+      }}><I.RadioTowerIcon size={16}/>Field system</button>
       <a className="arch-wiring" href="./wiring.html" target="_blank" rel="noopener" aria-label="Offline SOS wiring designer (opens in a new tab)">
         <I.BoardIcon size={17}/> Wiring designer <I.ArrowUpRightIcon size={15}/>
       </a>
@@ -167,7 +174,7 @@ export default function ArchitectureView({ standalone = false, mascot = '/favico
         <I.BookOpenTextIcon size={17}/> Handbook PDF <I.ArrowUpRightIcon size={15}/>
       </a>
     </div>
-    <div className="arch-info" aria-live="polite" aria-atomic="true">
+    {field ? <FieldDemo/> : <><div className="arch-info" aria-live="polite" aria-atomic="true">
       <strong><Icon size={18}/>{title}</strong><span>{description}</span>
     </div>
     <div className="arch-canvas" tabIndex={0} ref={canvas} aria-label="System diagram. Select a component for details.">
@@ -178,6 +185,6 @@ export default function ArchitectureView({ standalone = false, mascot = '/favico
     <div className="arch-key">
       {(Object.keys(tones) as Tone[]).filter(tone => Object.values(active.points).some(p => p[2] === tone))
         .map(tone => <span key={tone} className={'arch-' + tone}>{tones[tone]}</span>)}
-    </div>
+    </div></>}
   </div>;
 }
