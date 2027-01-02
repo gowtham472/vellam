@@ -283,14 +283,19 @@ are saved without an AI verdict. Never commit access keys or tokens. See the
 
 ## Validation
 
-The latest local release check passed **122 tests**, TypeScript checks and production builds.
+The latest local release check passed **187 tests**, TypeScript checks and production builds.
 CI runs these checks on pushes to `main` and on pull requests.
 
 | Evaluation | Observed result | Interpretation |
 | --- | --- | --- |
-| December 2023 replay | 16 of 17 documented flooded localities reached HIGH or SEVERE; 63 of 65 total localities were flagged | Broad warnings limit what this result demonstrates; Perungudi was missed |
-| October 2024 replay | 36 HIGH, 26 WATCH and 3 LOW across 65 localities | No matched observed-flood dataset was collected for this date |
-| December 2015 replay | 5 of 65 localities reached HIGH or SEVERE | Recorded rain substantially understated the event in the south; releases raised some river-adjacent locations |
+| December 2023 development replay | 17 of 17 documented flooded localities reached HIGH or SEVERE, with 65 of 65 flagged overall | We refined the rule on this storm. [Paired results](docs/accuracy/decision-log.md) cannot establish forecast accuracy. |
+| October 2024 replay | 43 SEVERE, 18 HIGH and 4 WATCH across 65 localities | No matched observed-flood dataset was collected for this date |
+| [December 2015](docs/backtest-2015-12-01.md) | 65 of 65 localities reached HIGH or SEVERE | [IMD daily totals](docs/accuracy/imd.md) adjust the hourly model. The replay excludes history derived from this same flood. |
+| [November 2021](docs/backtest-2021-11-11.md) | 65 of 65 reached HIGH or SEVERE | Outcomes have not been independently labelled. |
+| [Cyclone Fengal](docs/backtest-2024-11-30.md) | 61 of 65 reached HIGH or SEVERE | All 7 matched GCC areas were flagged. Two named areas were outside the list. |
+| [Dry-day control](docs/backtest-2024-05-01.md) | 65 of 65 stayed LOW | One control cannot establish a false alarm rate. |
+
+See [adding another Indian city](docs/city-data.md) for the data format, validation command and rollout checks. Only Chennai has a detailed production map today.
 
 Read the [December 2023 results](docs/backtest-2023-12-04.md),
 [October 2024 results](docs/backtest-2024-10-15.md) and

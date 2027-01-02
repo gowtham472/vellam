@@ -1,4 +1,4 @@
-# Vellam team brief | 29 December 2026
+# Vellam team brief | 30 December 2026
 
 **[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · Select a route, then choose any component to see what it does. Dashed connections are proposed.
 
@@ -26,6 +26,7 @@ Previously the gateway could hold a request during an outage, but a confirmation
 | [Team brief](team-brief.md) | Share this page first. It is the index for the team. |
 | [Q27 in the decision log](../decison.md#phone-only) | Why phones and shared Wi-Fi were chosen. Earlier Q&A preserves the options considered. |
 | [Phone drill](phone-drill.md) | Router and Pi setup, private cards, sample budget, instructions and failure tests. |
+| [Home router pilot](field/home-routers.md) | Two isolated Wi-Fi networks can share one local desk. Includes the software test, backup power calculations and a physical drill to run. |
 | [Phone trial sheet](field/phone-trials.csv) | Blank sheet for measuring joins, retries and correct replies. Never enter a private ticket. |
 | [System architecture](architecture.md) | What runs on the local computer and where the proposed ward link would go. |
 | [Research review](offline-research.md) | Prior work, welfare checks, coverage, cost and the limits of earlier simulations. |

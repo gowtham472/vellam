@@ -251,17 +251,16 @@ the live system said so.
 
 | Storm | Result | What it shows |
 |---|---|---|
-| Cyclone Michaung, 4 December 2023 ([full table](backtest-2023-12-04.md)) | 65 localities: 55 SEVERE, 8 HIGH, 2 WATCH. Of 17 named as flooded by Sphere India or the press, Vellam rated 16 HIGH or SEVERE. It missed Perungudi | Weak evidence on its own. Vellam flagged 63 of 65 localities, so a rule that warned everyone would have caught the documented ones too |
-| Heavy rain, 15 October 2024 ([full table](backtest-2024-10-15.md)) | 0 SEVERE, 36 HIGH, 26 WATCH, 3 LOW | The levels spread out under ordinary heavy rain. No list of flooded localities was collected for this date, so it does not show that they were right |
-| The flood of 1 December 2015 | 5 of 65 localities HIGH or SEVERE. Saidapet and Mudichur, beside the Adyar, are SEVERE on the 29,000 cusec release alone; Ennore, Manali and Tiruvottiyur in the north are HIGH on 69.7 mm of recorded rain | A failure of the rain record. It shows 49 mm in the south on the day the Chembarambakkam gauge measured 475 mm, so the replay is nearly dry where the worst flooding was |
+| Cyclone Michaung, 4 December 2023 ([full table](backtest-2023-12-04.md)) | 62 SEVERE, 3 HIGH, 0 WATCH. The revised rules flagged 17 of 17 documented flooded localities. | Vellam flagged 65 of 65 localities. The storm informed rule development. Forecast accuracy remains unknown. |
+| Heavy rain, 15 October 2024 ([full table](backtest-2024-10-15.md)) | 43 SEVERE, 18 HIGH, 4 WATCH, 0 LOW | No matched flooded and dry locality dataset was collected for this date. |
+| [The flood of 1 December 2015](backtest-2015-12-01.md) | 32 SEVERE, 33 HIGH. | [IMD rainfall adjustments](accuracy/imd.md) preserve modelled hourly timing. The 2015 flood map is excluded from this replay because it contains the event itself. |
 
-Perungudi was missed because no street within 200 m of the locality's centre point was marked
-in 2015, no water body is mapped within 300 m of it, and its traced upstream land is under
-1.5 km². It was still under water five days after the cyclone.
+Before IMD adjustment, at Perungudi the closest mapped 2015 flood was 201 m from the reference point. Four nearby
+probes met the history rule. The [revised check](accuracy/decision-log.md) raised WATCH to
+HIGH during very heavy rain. The probe results are map samples of historical risk.
 
 Replays use the rain on record, so they run without the ensemble and the tide; both apply
-to live forecasts only. Upstream land does apply. Adding it moved five localities up a level
-in each replay, Velachery and Semmancheri among them in both.
+to live forecasts only. The upstream factor uses the terrain method recorded in D-007.
 
 ### Forecast record
 
@@ -437,7 +436,7 @@ web                  the dashboard: React, Vite, Leaflet for the flat map, MapLi
 web/src/locales      the interface text, one file per language
 web/src/vendor       animated components copied from React Bits, with their licence
 infrastructure       SAM template and the dashboard deploy script
-tests                122 tests, run without a network or an AWS account
+tests                187 tests, run without a network or an AWS account
 docs                 backtest results
 ```
 
@@ -447,7 +446,7 @@ Requires Node.js 22.18 or later. No AWS account or API key is needed.
 
 ```bash
 npm install
-npm test            # 122 tests
+npm test            # engine and integration tests
 npm run dev:api     # API on http://localhost:8787, in-memory storage, real weather
 npm run dev:web     # dashboard on http://localhost:5183
 ```

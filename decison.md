@@ -2,7 +2,7 @@
 
 **Current resident access · [Q27](#phone-only).** Phone only. The button kit remains an earlier experiment.
 
-**Last updated 30 December 2026** · The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
+**Last updated 1 January 2027** · The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
 
 **Current scope** — A supervised [phone-only drill](docs/phone-drill.md) on shared Wi-Fi with a local operator. Fifty distinct identities have been exercised in software. No physical 50-phone trial, distant ward link or rescue service has been established.
 
@@ -369,3 +369,157 @@ Proteus was not found in the checked installation locations. [Labcenter's demo r
 #### Where is the updated architecture deployed?
 
 **30 December 2026 · Deployment verified.** [Open the diagram inside Vellam](https://vellam.d3tsllqujf4lwr.amplifyapp.com/#/architecture). AWS Amplify job 24 succeeded for the web app on the vellam branch. Chrome loaded the new build and showed the connected light view with 30 components and 35 links. The standalone GitHub Pages file matched the tested export. Backend services and infrastructure were unchanged. This release does not activate BLE or the proposed ward bridge.
+
+### Q32. What do we call the Wi-Fi residents join to send an SOS?
+
+**29 December 2026 · Suggested wording.** Call it Vellam Emergency Wi-Fi. It is a local Wi-Fi hotspot. The Q27 drill uses VELLAM-BLOCK-A as an example network name. The router connects the phone to a nearby computer that hosts the SOS page even when the internet is down. Reaching a distant ward still needs a separate working link.
+
+### Q33. How many Wi-Fi points would a ward need, and would Bluetooth cost less?
+
+**29 December 2026 · Planning only.** Prefer nearby shared access points connected over powered local cables to a common server. Reuse existing building networks with permission and isolation. Only separated clusters need an onward bridge. Bluetooth may suit a dedicated app but ordinary phones do not automatically relay messages. [Browser support](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API) is limited and [radio range](https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/) depends on obstructions.
+
+[GCC](https://chennaicorporation.gov.in/gcc/council/about-council/) lists 426 km² and 200 wards. For an illustrative 2.13 km² single-level square grid, each access point covers a square of area 2r² where r is centre-to-corner range. At hypothetical 25, 50 and 75 m two-way radii, round up to 1,704, 426 and 190 points respectively before boundary effects. These are sensitivity calculations. The Q27 budget by households cannot establish blanket coverage.
+
+Survey actual occupied rooms and floors with resident phones, including the weakest uplink, lost power and peak demand. Price access points, wiring, backup power, switches, servers, independent links, installation and maintenance separately. Use the [trial sheet](docs/field/phone-trials.csv) and [site selector](scripts/ward-sites.py) by small cluster. Exact ward boundary, housing inventory, available cabling and measurements remain open.
+
+For a mapped example replacing the average-area estimate in Velachery, see [Q34](#q34-where-should-we-test-wi-fi-in-velachery-ward-177-and-what-would-it-cost).
+
+### Q34. Where should we test Wi-Fi in Velachery Ward 177 and what would it cost?
+
+**29 December 2026 · Map calculation and proposal.** Start with one borrowed outdoor access point and move it between the trial streets in the [Ward 177 study](docs/field/velachery/README.md). The [offline map](docs/field/velachery/ward-177.html) and [coordinate list](docs/field/velachery/sites-50m.csv) show 578 street survey points and 11 inside blocks at an assumed 50 m two-way reach. Seek nearby host permission and re-test at the actual mounting position. The 200 proposed switch groups need protected power and a working local network back to the desk.
+
+**Evidence.** Compared the [GCC ward map](https://chennaicorporation.gov.in/gcc/delimited_ward/DELIMITED_WARD_MAPS_OF_GCC/FINAL_Z13_WARD_177_2018.pdf) with digital geometry. Sampled 32,957 positions on 4,444 mapped building outlines. At 35 m the same sites reach only 71.8% of these positions. Re-planning gives 1,101 sites. The [four layouts](docs/field/velachery/ward-177.pdf) are distance calculations only. No homes or radios were physically tested.
+
+**Cost and open questions.** Allow ₹1.55 crore at 50 m or ₹2.68 crore at 35 m with new access equipment and an existing powered backbone. Reusing 294 compatible wired access points and 100 switches with backup could reduce the 50 m estimate to ₹89.32 lakh. Confirm actual flats and floors, indoor two-way replies, simultaneous use, single failures, backup runtime, installation rights, cable routes, backbone and recurring costs before claiming every home can reach the ward.
+
+The [Q35 home router pilot](#home-router-pilot) tests a cheaper first step before buying equipment from this model.
+
+<a id="home-router-pilot"></a>
+
+### Q35. Can we reuse household Wi-Fi when electricity and public internet fail?
+
+**30 December 2026 · Proposed physical trial.** Borrow two spare routers from consenting households with backup power and one charged laptop. Keep the networks separate. The laptop connects by Ethernet to A and Wi-Fi to B and serves the same local cases on both. A resident can reconnect manually through the other network with the same private test code. For larger buildings test dedicated cabling and access points. Protect family networks and keep private passwords out of the drill. [Local Wi-Fi](https://www.tp-link.com/us/blog/2608/wi-fi-connected-but-still-no-internet-complete-fix-guide/) can work during an internet outage. Verify [isolation on each model](https://www.tp-link.com/in/support/faq/2420/).
+
+**Built and software tested.** The [two-router procedure](docs/field/home-routers.md) adds an optional second address to Q27. The [automated exercise](gateway/drill/check_phones.py) used two loopback addresses. A submission on A was visible on B. Across 100 submissions the desk retained 50 fictional cases. The selected ticket showed the operator update on both addresses and a different ticket stayed unchanged. Restart with one address preserved status. No physical router, phone, range or blackout test has run.
+
+**Cost and open questions.** Borrowing all equipment and backup could avoid hardware purchases for the drill. Two compatible [12 V mini UPS units](https://www.resonate.store/products/resonate-routerups-micro-cru12v2a-power-backup-for-router) cost ₹2,998 at the listed price. Verify endurance of all devices and Wi-Fi coverage under load. The laptop is a shared failure point. A ward receipt still depends on a separate working link and remote storage. Radio forwarding for phone cases remains unbuilt. Measure added homes reached, consent, isolation, long-outage power, onward paths and ongoing support before revising the Q34 ward estimate.
+
+### Q36. Should we rewrite the engine in Go or Rust?
+
+**30 December 2026 · Recommendation.** Keep TypeScript, consistent with the [stack decision](docs/architecture.md#stack-decisions). The [web SOS view](web/src/views/SosView.tsx) and [offline desk](engine/scripts/offline/desk.ts) both use the engine’s triage rules. A full port would need a way to keep those results consistent. Consider Go for a standalone ward service if installing or operating Node becomes a measured problem. Consider Rust for an isolated calculation such as [flood extent](engine/src/core/inundation.ts) if profiling shows it limits map performance, or if Android and the browser need one offline implementation.
+
+**Local software experiment.** The [hourly grid](engine/src/pipeline/grid.ts) reads terrain twice per cached cell and [context gathering](engine/src/pipeline/context.ts) reads it again. Ran the default Chennai grid using an in-memory repository, preloaded terrain and synthetic weather. Reusing the first terrain result per coordinate within one run reduced underlying terrain reads from 2,331 to 777. Both runs returned identical grids with 777 cells, none failed or pending. No engine code changed. This measured read counts only.
+
+**Open.** Check cold and partially cached grids before implementing reuse. Measure AWS job duration and cost separately from [Q27](#phone-only) desk memory, restart recovery and peak SOS receipt times on target hardware. No Go or Rust comparison or physical trial ran in this experiment.
+
+### Q37. What should we present at the HSC national round?
+
+The [final revision in Q39](#national-final) replaces this draft for the pitch.
+
+**1 January 2027 · Presentation and software demonstration.** Use the seven content pages in the national template order, with the supplied VELLAM deck’s branding. The team confirmed Gowtham K led backend work and helped across the project, Pranav A S handled design and frontend, and Jaya Suriya T R handled research and data. The [new demo](presentation/VELLAM-Demo.mp4) uses the current local phone and operator screens with one fictional case. The desk saved the SOS, the operator reviewed it and the phone showed mock team acceptance.
+
+**Evidence and open questions.** The [presentation](presentation/VELLAM-HSC-National-2027.pdf) distinguishes the [historical replay](docs/backtest-2023-12-04.md) from a forecast validation and the [software drill](docs/phone-drill.md) from physical Wi-Fi or ward testing. The earlier video is superseded for this pitch. Field coverage, BLE forwarding and ward delivery remain open.
+
+### Q38. Does the national presentation fully reflect the latest offline design?
+
+The [revision in Q39](#national-final) addresses this review.
+
+**1 January 2027 · Review of Q37.** Partly. Slides 2, 5 and 6 describe local phone reporting, the software-only test, the earlier LoRa button and proposed BLE fallback. Slide 3 links to the [connected diagram](https://gowtham472.github.io/vellam/) but its embedded AWS graphic still shows the earlier LoRa gateway. It omits the current phone-to-local-desk path and the proposed onward link.
+
+**Recommendation and open work.** Show the powered local Wi-Fi path and its return status on slide 3. Label [borrowed household routers](docs/field/home-routers.md) as a pilot, BLE volunteer handoff and a shared LoRa ward bridge as proposals. The [test](gateway/drill/check_phones.py) used two addresses on one computer. Physical coverage, backup endurance and a real ward receipt remain unverified. This review left the slides unchanged.
+
+<a id="national-final"></a>
+
+### Q39. How does the final national deck explain the phone-first system and the Velachery budget?
+
+The [presentation and replay update in Q40](#national-model-update) replaces the opening case study and the architecture artwork.
+
+**1 January 2027 · Presentation revision.** The [seven-slide final PDF](presentation/VELLAM-HSC-National-2027-Final.pdf) replaces the Q37 draft and resolves Q38. Slide 3 follows a resident’s phone over local Wi-Fi to a shared desk and back. Dashed lines show the proposed volunteer BLE relay, shared LoRa or private network link and later ward sync. A local receipt confirms storage at the desk. Ward receipt and team acceptance are separate events. Slide 6 uses one original mascot per teammate. The [rehearsal guide](presentation/VELLAM-Jury-Guide-Final.md) accompanies the [software demo](presentation/VELLAM-Demo.mp4).
+
+**Evidence.** The [Ward 177 study](docs/field/velachery/README.md) modelled 589 Wi-Fi sites at 50 m assumed reach using 4,444 building outlines. Slide 5 compares ₹1,55,27,300 all new with ₹89,31,935 if 294 access points with cables and 100 switches with backup can be reused. That would save ₹65,95,365. Both cases assume an existing powered local network and exclude new fibre and operations. In the [building pilot](docs/field/home-routers.md) ₹2,998 would buy two compatible router backup units only. With all equipment and power borrowed, new hardware spending could be zero.
+
+**Open.** The [software test](gateway/drill/check_phones.py) kept 50 cases from 100 submissions on one computer. Indoor coverage, concurrent use by 50 phones, backup runtime, real ward receipts and the availability of reusable equipment still require field checks. No new physical trial ran for this revision.
+
+<a id="national-model-update"></a>
+
+### Q40. Why did the pitch lead with Perungudi, can the model be fully accurate, and can the new system use the original diagram style?
+
+**1 January 2027 · Presentation.** The earlier slide used a miss to explain the need for SOS access at every risk level. The [revised national presentation](presentation/VELLAM-HSC-National-2027-Final.pdf) now follows a Velachery family from rain warning to local reply. Slide 3 reuses the original AWS diagram artwork, with the phone connected to Wi-Fi, the operator desk and a proposed shared ward link. BLE is a proposed fallback. Slide 5 and the [jury guide](presentation/VELLAM-Jury-Guide-Final.md) cover validation.
+
+**Software evidence.** The old rule found the closest mapped 2015 flood at 201 m and stopped counting that evidence at 200 m. In [D-009](docs/accuracy/decision-log.md), the new rule checks eight nearby points during very heavy rain. Four supported a precautionary HIGH at Perungudi. The [Michaung replay](docs/backtest-2023-12-04.md) flagged 17 of 17 documented flooded localities and 64 of 65 overall. Of 390 locality and date pairs, only three overall ratings changed. All 65 remained LOW on the no-rain control. These are local software results.
+
+**Open.** We developed the change using the 2023 example. It cannot establish 100% accuracy or an independent false alarm rate. Test future, time-stamped forecasts against confirmed wet and dry streets, keeping unobserved places separate. The update has not been deployed to AWS. Hosted replay snapshots require regeneration when the new engine is released. No physical network test ran.
+
+Deployment status continues in [Q41](#release-check).
+
+<a id="release-check"></a>
+
+### Q41. Is everything updated and did the replays identify flooded places?
+
+**1 January 2027 · Software check.** The AWS engine runs 2027.01.2. The [Michaung API replay](https://e1b2o23yr1.execute-api.ap-south-1.amazonaws.com/city?date=2023-12-04) matched all 65 local results including eight windows each. It flagged all 17 documented positives including Perungudi, and 64 of 65 overall. The other 48 outcomes remain unknown. [D-010](docs/accuracy/decision-log.md) records all five local replays and the control. A synthetic second city exercised the [data import](docs/city-data.md).
+
+**Open.** Four hosted replays still serve older snapshots. The dashboard release and GitHub push remain pending. Independent accuracy requires verified flooded and dry places. No physical trial ran.
+
+<a id="quote-pilot"></a>
+
+For subsequent local replay results see [Q44](#imd-replays).
+
+### Q42. What should suppliers quote for the offline SOS prototype?
+
+For the buy-new shared relay prototype see [Q46](#relay-order). This earlier list applies to the separate two-router exercise.
+
+**1 January 2027 · Proposed purchase scope.** Follow the [Q35 two-router pilot](#home-router-pilot) and [Q27 phone access decision](#phone-only). Borrow two spare routers, one battery-powered laptop with simultaneous Ethernet and Wi-Fi, one Ethernet cable and two phones. Print one network card per router and one private card per test household. Quote only missing items. If both routers need compatible backup, request two Resonate RouterUPS Micro units for 12 V routers drawing up to 2 A. Confirm each router's connector and polarity first.
+
+**Evidence.** The [pilot equipment list](docs/field/home-routers.md) and [manufacturer listing](https://www.resonate.store/products/resonate-routerups-micro-cru12v2a-power-backup-for-router) give ₹1,499 each, ₹2,998 for two backups alone. Borrowing all hardware could bring new equipment spending to ₹0. The [software exercise](gateway/drill/check_phones.py) retained 50 fictional cases from 100 submissions on one computer. No physical test ran for this answer.
+
+**Open.** Confirm available models, offline boot, client isolation with access to the desk, coverage, runtime and delivered prices. The [architecture](docs/architecture.md) leaves BLE forwarding and a two-way shared ward link proposed. No shared radio model or ward power specification has been selected. Keep the [Q07 button kit](gateway/drill/lora/README.md) separate from any ward gateway quote.
+
+### Q43. How do BLE fallback and ward replies fit into the offline architecture?
+
+**Replaced by [Q45](#lora-backbone)** for BLE access and the offline ward link.
+
+**1 January 2027 · Design.** The [interactive diagram](web/src/views/architectureData.ts) extends the [Q35 pilot](#home-router-pilot). The laptop receives a phone request over either router. An authorised volunteer could relay via BLE and later reconnect to the local service. The proposed queue forwards over shared LoRa or powered LAN to an offline ward dashboard. A local save, ward receipt and team acceptance are separate. Reconcile on recovery. The earlier button experiment remains separate.
+
+**Evidence and open work.** Checked connected components across all five diagram views and exported the standalone HTML. The [architecture](docs/architecture.md) describes the proposed return path. BLE apps, background restrictions, ward transport, retry behaviour, power endurance and physical coverage remain unverified.
+
+<a id="imd-replays"></a>
+
+### Q44. Can we recover 2015 rainfall and flag every documented cyclone case?
+
+**1 January 2027 · Local software result.** [D-011](docs/accuracy/decision-log.md) updates Q40 and Q41 locally. Four IMD annual archives supplied daily rainfall grids for six replays. The [paired comparison](docs/accuracy/imd.md) covers 390 assessments with eight windows each. Michaung flagged 17 of 17 matched positives and Fengal 7 of 7, also true under the previous rules. Two further GCC areas were outside the list. The 2015 replay rose from 4 to 65 alerts without using its own flood map. The control remained all LOW.
+
+**Open.** October rose from 37 to 61 alerts. Verify wet and dry outcomes and hourly peaks before claiming accuracy. No production release, live threshold change or physical trial accompanied these local results.
+
+<a id="lora-backbone"></a>
+
+### Q45. Are Wi-Fi and BLE just ways to reach the shared LoRa network?
+
+**1 January 2027 · Architecture decision.** Yes. The original button had a LoRa transmitter per home. We then considered phone access over BLE and selected Wi-Fi as the default for a browser. A compatible app can use the proposed direct BLE fallback. Both end at the same battery-backed relay. Only LoRa carries offline SOS traffic and replies between that relay and the ward. This replaces Q43's volunteer handoff and wired ward option. Q35 and Q42 remain local Wi-Fi exercises.
+
+**Return path.** The relay stores a case once and retries over LoRa using the same incident ID. The ward returns a verified receipt over LoRa after storage. A resident can check the cached reply over either phone interface with the private ticket. Keep operator acknowledgement and team assignment separate. Cloud sync happens after recovery.
+
+**Software evidence.** Updated the [interactive diagram](web/src/views/architectureData.ts), [architecture](docs/architecture.md#offline-sos-design) and [phone drill](docs/phone-drill.md). Web typechecking and standalone export passed. All five diagram views were connected and both phone routes reached the same two-way LoRa path in the full and offline views.
+
+**Open.** The local Wi-Fi exercise and earlier button simulation are separate. Test the combined relay, indoor coverage, power loss, duplicate retries, 50 concurrent requests, ward radio range and retrieving a reply after changing interfaces. No physical radio test ran for this decision.
+
+<a id="relay-order"></a>
+
+### Q46. What should we buy new to demonstrate Q45 without borrowing equipment?
+
+See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and computer.
+
+**1 January 2027 · Procurement proposal.** The [purchase guide](docs/field/relay-purchase.md) and [vendor sheet](docs/field/relay-quote.csv) replace Q42 for the integrated demonstration. Use two high-band Heltec V3 boards, a compatible antenna and USB data lead for each, a power bank and charger at the resident relay, one Android handset and a battery laptop at the ward. The relay would provide Wi-Fi and direct BLE. The ward board would connect via USB. The older 433 MHz button build remains separate.
+
+**Evidence.** Listed components R1–R5 total ₹7,604. Buying both user devices brings R1–R7 to ₹55,102 before delivery. The supplier sheet links each price. X rows cover optional tests only.
+
+**Open.** Confirm stock, final invoice, approved radio configuration, antenna fit and idle power behaviour. The shared relay software, return path, concurrency and physical coverage still need implementation and tests. No hardware purchased or field test performed.
+
+<a id="uart-relay"></a>
+
+### Q47. Can separate ESP32 and LoRa modules reduce cost while keeping Wi-Fi, BLE fallback and two-way LoRa within a two-to-three-day build?
+
+**1 January 2027 · Procurement proposal.** Keep Q45. For the time-limited build excluding the phone and laptop, price two identical ESP32-WROOM and E220-900T22D UART pairs with matched SMA antennas. Use fitted pins and jumper leads. One ESP32 hosts both phone access methods. The other bridges the ward laptop to LoRa. The earlier [Q46](#relay-order) integrated option remains available if parts or time are constrained.
+
+**Evidence.** The [vendor CSV](docs/field/relay-uart-quote.csv) totals ₹3,894 before delivery including battery and charger. The [wiring and test guide](docs/field/relay-uart.md) links the radio manual, supplier listings, coexistence limits and Indian rules. This saves ₹3,710 against the previous hardware quote. The supplied charging cable must match the charger or add ₹199.
+
+**Open.** Confirm actual stock and same-day pickup, populated connectors, USB power path and approved radio settings before ordering. The documented default frequency is outside the intended band. BLE and Wi-Fi mode switching, persistence, two-way acknowledgements, idle power and range all need tests. This estimate excludes engineering time. No purchase or physical test ran.
