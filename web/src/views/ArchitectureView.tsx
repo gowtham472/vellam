@@ -163,6 +163,9 @@ export default function ArchitectureView({ standalone = false, mascot = '/favico
       <a className="arch-wiring" href="./wiring.html" target="_blank" rel="noopener" aria-label="Offline SOS wiring designer (opens in a new tab)">
         <I.BoardIcon size={17}/> Wiring designer <I.ArrowUpRightIcon size={15}/>
       </a>
+      <a className="arch-wiring arch-book" href="./Vellam-Handbook.pdf" target="_blank" rel="noopener">
+        <I.BookOpenTextIcon size={17}/> Handbook PDF <I.ArrowUpRightIcon size={15}/>
+      </a>
     </div>
     <div className="arch-info" aria-live="polite" aria-atomic="true">
       <strong><Icon size={18}/>{title}</strong><span>{description}</span>

@@ -23,3 +23,4 @@ writeFileSync('dist/Vellam-System-Architecture.html',`<!doctype html><html lang=
 <style>${get('.css')}</style><body class="public-shell"><main class="page"></main><script>${get('.js').replaceAll('</script','<\\/script')}</script></body></html>`);
 copyFileSync('docs/field/wiring.html','dist/wiring.html');
 copyFileSync('docs/field/Vellam-SOS.xlsx','dist/Vellam-SOS.xlsx');
+copyFileSync('docs/Vellam-Handbook.pdf','dist/Vellam-Handbook.pdf');

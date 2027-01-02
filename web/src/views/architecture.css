@@ -26,6 +26,7 @@
   color: var(--brand-strong); background: var(--brand-soft); border: 1px solid var(--blue-200); border-radius: 10px;
 }
 .arch .arch-wiring:hover { background: var(--blue-100) }
+.arch .arch-book { margin-left: 0 }
 .arch .arch-wiring:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
 @media (max-width: 900px) {
   .arch .arch-wiring { margin-left: 0; justify-content: center; width: 100% }

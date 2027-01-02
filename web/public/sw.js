@@ -28,6 +28,8 @@ self.addEventListener('fetch', (event) => {
   // The API, map tiles and anything else from another origin are left to the network.
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  // Keep downloads and PDF range requests out of the app shell cache.
+  if (url.pathname.endsWith('.pdf') || url.pathname.endsWith('.xlsx')) return;
   if (request.mode === 'navigate') {
     // Never replace the offline app shell with the standalone designer.
     const page = url.pathname === '/wiring.html' ? '/wiring.html' : '/index.html';

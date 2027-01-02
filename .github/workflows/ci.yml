@@ -25,6 +25,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/export-architecture.mjs
+      - run: cmp docs/Vellam-Handbook.pdf web/dist/Vellam-Handbook.pdf && cmp docs/Vellam-Handbook.pdf dist/Vellam-Handbook.pdf
       - run: cmp docs/field/wiring.html web/dist/wiring.html && cmp docs/field/wiring.html dist/wiring.html
 
   android:
