@@ -2,7 +2,9 @@
 
 [Open in Vellam on AWS](https://vellam.d3tsllqujf4lwr.amplifyapp.com/#/architecture) · [Standalone diagram](https://gowtham472.github.io/vellam/) · [Compare offline SOS routes](https://gowtham472.github.io/vellam/#offline-sos)
 
-The app route is `#/architecture`. Run `node scripts/export-architecture.mjs` from the repository root after installing dependencies to generate `dist/Vellam-System-Architecture.html`. The team link serves a separate snapshot from `gh-pages/index.html`. Refresh that file after changing the diagram.
+The app route is `#/architecture`. Choose **Wiring designer** beside the route controls to open the [interactive diagram](https://gowtham472.github.io/vellam/wiring.html). Both views support full screen. The designer includes **Parts list** and **Print kit**.
+
+Run `node scripts/export-architecture.mjs` after installing dependencies. For Pages, publish `dist/Vellam-System-Architecture.html` as `gh-pages/index.html` with `dist/wiring.html` and `dist/Vellam-SOS.xlsx` alongside. Keep the three files together when sharing locally. Vite includes the same designer and workbook in the dashboard build. The service worker caches navigation to the designer separately from the dashboard.
 
 ## Offline SOS design
 

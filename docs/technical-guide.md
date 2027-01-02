@@ -2,6 +2,8 @@
 
 [Back to the project overview](../README.md)
 
+**Web assets.** After changing the web fonts, light theme, mascot or shared icons, run `node scripts/sync-wiring-theme.mjs` to refresh the designer's embedded assets. Verify with `node scripts/sync-wiring-theme.mjs --check`. The [export procedure](architecture.md) keeps the workbook beside both hosted copies. The designer works independently without the workbook. Download the workbook separately for offline purchasing.
+
 **Virtual wiring.** The [standalone designer](field/wiring.html) includes an independent event model and 15 checks. Run `node docs/field/check-wiring.mjs` from the repository root for those cases plus jumper permutations, malformed imports, stale receipt rejection and a BLE restart. See the [assembly notes and model limits](field/relay-uart.md#virtual-wiring).
 
 **Offline SOS prototype · 2 January 2027.** The [E220 guide](../gateway/drill/e220/README.md) covers the shared ESP32 queue, Android BLE fallback, browser page, USB bridge and SQLite acknowledgements. [Q49](../decison.md#e220-drill) records local software evidence. Physical radio delivery and phone reception still need testing.

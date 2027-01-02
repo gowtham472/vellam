@@ -6,7 +6,9 @@
 
 [Shared ESP32 and E220 offline SOS drill](gateway/drill/e220/README.md) · Wi-Fi page, Android BLE fallback and two-way ward receipts. Software exercise only.
 
-[Offline wiring designer](docs/field/wiring.html) · Open the downloaded HTML locally to wire both boards and trace a fictional SOS through the ward and back. [Instructions and limits](docs/field/relay-uart.md#virtual-wiring)
+[Wiring designer](https://gowtham472.github.io/vellam/wiring.html) · [Excel parts list](docs/field/Vellam-SOS.xlsx) · [Printable drill kit](docs/field/Vellam-Print-Kit.pdf) · [Instructions and limits](docs/field/relay-uart.md#virtual-wiring)
+
+Choose **Wiring designer** on the [architecture page](https://gowtham472.github.io/vellam/). Use full screen to follow a fictional SOS to the ward and back. The [HTML file](docs/field/wiring.html) also runs offline.
 
 <p align="center"><strong>Understand local flood risk. See the evidence. Coordinate a response.</strong></p>
 <p align="center">

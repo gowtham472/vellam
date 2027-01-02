@@ -9,6 +9,8 @@ Use two identical ESP32 and E220 pairs. The phone and ward laptop are excluded f
 
 ## Buy together
 
+The [complete Excel quote](Vellam-SOS.xlsx) covers two fictional tickets, one relay, a direct LoRa network and one USB ward receiver. **Purchase** lists orders. **Field kit** counts fitted controls, leads, software and borrowed supplies. Phones and laptops are excluded. The [supplier CSV](relay-uart-quote.csv) covers only the hardware below.
+
 | Product | Specification | Qty | Unit ₹ | Line ₹ |
 |---|---|---:|---:|---:|
 | [ESP32-WROOM-32 DevKit V1](https://makerbazar.in/products/esp32-wroom-wifi-ble-bluetooth-iot-node-mcu-board) | 30 pin CP2102 Micro-USB with fitted 2.54 mm male pins and onboard antenna | 2 | 419 | 838 |
@@ -24,6 +26,14 @@ Listed retail prices are indicative. Confirm GST, exact variant, inventory and p
 
 The bank lists a charging lead. If it lacks a USB-A to USB-C lead for this charger, add [Konnect Y](https://www.portronics.com/products/konnect-y-usb-to-type-c) at ₹199, bringing the order to ₹4,093. No runtime guarantee. The bank should be charged before testing, with its USB-A output feeding the relay from the start.
 
+## Complete bench budget
+
+Allow ₹10 for the local page QR poster, ₹10 per private card for two cards and ₹10 for the ward log with two cut-out labels. These are planning allowances. ₹3,894 hardware plus ₹40 printing leaves **₹66** of ₹4,000 for delivery and extras. Confirm the included USB-A to USB-C charging cable, fitted headers, lab tools, tape, scissors and pen. If a separate ₹199 charge cable is required the total reaches ₹4,133 before delivery. Reuse a compatible lab lead or revise the quote before ordering.
+
+Choose **Print kit** in the [designer](wiring.html) or print the [A4 PDF](Vellam-Print-Kit.pdf). One public QR opens the relay root after joining its hotspot. Fill in two private cards offline from the provisioned drill roster, then issue them separately. The E220 page expects manual ticket entry. Never publish completed cards. The previous router drill used different addresses and ticket URLs.
+
+The resident SOS button is on screen. The running relay switches between Wi-Fi and BLE with its own BOOT button. Confirm that the selected board has the GPIO2 mode LED. The other ESP32 receives the same radio traffic and uses USB for power and data. Extra switches, discrete LEDs, breadboards and a separate network gateway are unnecessary for this indoor setup. Multi-hop coverage would need separate engineering and a new quote.
+
 ## Why stop here
 
 The E220 handles radio packets internally. The ESP32 speaks serial to the module. This adds seven plug-in leads per board but avoids raw SPI radio drivers and antenna pigtails. Use matching pairs and one firmware project with two roles. The previous integrated Heltec order cost ₹7,604 excluding phone and laptop. The two approaches use different radio interfaces. Do not mix one of each. An integrated board reduces wiring if time is tighter than cost.
@@ -33,6 +43,8 @@ The E220 handles radio packets internally. The ESP32 speaks serial to the module
 ## Virtual wiring and return path
 
 Open [wiring.html](wiring.html) directly in a browser, downloading the file first if viewing source on GitHub. The file contains all artwork, logic and styles. No server, internet, firmware, real tickets or device access is needed.
+
+Use **Full screen** on the diagram and press **Esc** or **Exit full screen** to return. Choose the scenario first so that the whole diagram can stay visible during playback. Keep the Excel file next to the HTML file for the offline **Parts list** link.
 
 1. Select **Relay** or **Ward**. View the ESP32 component side with USB down. The E220 label faces up with SMA right and M0 at the top. Pin labels on the radio are overlays. Header positions mirror when viewed from the other side. Check your own board revision and supply before assembly.
 2. Drag boards or pan the background. Select a coloured jumper or radio pin, then an ESP32 pin or a destination in **Wiring**. Only endpoints connect. Try a swapped UART connection, correct it with **Undo** or **Restore this pair**, then return to **Both units**. Save and open layouts as local JSON.

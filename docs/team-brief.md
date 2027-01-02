@@ -1,6 +1,6 @@
 # Vellam team brief | 2 January 2027
 
-**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · The hosted diagram reflects the [Q48 release](../decison.md#release-20270103). See the [local architecture guide](architecture.md) for the subsequent E220 implementation.
+**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · Open **Wiring designer** for the [full-screen circuit and simulation](https://gowtham472.github.io/vellam/wiring.html). Choose **Parts list** to download the [Excel quote](field/Vellam-SOS.xlsx) or **Print kit** for the [three A4 sheets](field/Vellam-Print-Kit.pdf). See the [architecture guide](architecture.md) for the E220 implementation.
 
 ## Current shared relay prototype
 
