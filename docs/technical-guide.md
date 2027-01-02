@@ -2,6 +2,8 @@
 
 [Back to the project overview](../README.md)
 
+**Field system.** [ArchitectureView](../web/src/views/ArchitectureView.tsx) hosts the [neighbourhood diagram](../web/src/views/FieldDemo.tsx). Its [state model](../web/src/views/fieldModel.ts) keeps separate phone, flash, ward and display-echo values for each fictional case. It uses browser memory only. It makes no API calls and controls no physical radios. The build and export include the [handbook](Vellam-Handbook.pdf) separately so the PDF can be opened or saved without embedding it in the page.
+
 **Web assets.** After changing the web fonts, light theme, mascot or shared icons, run `node scripts/sync-wiring-theme.mjs` to refresh the designer's embedded assets. Verify with `node scripts/sync-wiring-theme.mjs --check`. The [export procedure](architecture.md) keeps the workbook beside both hosted copies. The designer works independently without the workbook. Download the workbook separately for offline purchasing.
 
 **Virtual wiring.** The [standalone designer](field/wiring.html) includes an independent event model and 15 checks. Run `node docs/field/check-wiring.mjs` from the repository root for those cases plus jumper permutations, malformed imports, stale receipt rejection and a BLE restart. See the [assembly notes and model limits](field/relay-uart.md#virtual-wiring).

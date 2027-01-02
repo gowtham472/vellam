@@ -4,6 +4,8 @@
 
 ## Current shared relay prototype
 
+For judges, open [Field system](https://gowtham472.github.io/vellam/#field-demo), select full screen and send the four fictional requests. Houses 1 and 3 prefer Wi-Fi. Houses 2 and 4 prefer Bluetooth. Follow the stored tickets to the officer desk and back. Describe concurrent access as a proposed deployment feature. The [handbook](https://gowtham472.github.io/vellam/Vellam-Handbook.pdf) describes why the current bench setup still requires an operator.
+
 **Offline demonstration.** Open [wiring.html](field/wiring.html) locally. Choose **Wi-Fi → BLE handover** and run the SOS. Watch the phone change from Queued to Saved to Seen, then check the return echo at the desk. Explain that this is a browser simulation. [Drill instructions](field/relay-uart.md#virtual-wiring)
 
 The [E220 drill](../gateway/drill/e220/README.md) uses the ESP32 Wi-Fi page first. For Bluetooth fallback, switch the running relay with BOOT and use the Android app. Both modes share one ticket and queue. A second ESP32 connects the ward laptop by USB. The laptop records each request in SQLite and sends status updates back through the same radio path.

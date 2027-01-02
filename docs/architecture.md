@@ -8,6 +8,12 @@ Run `node scripts/export-architecture.mjs` after installing dependencies. For Pa
 
 ## Offline SOS design
 
+The [Field system view](https://gowtham472.github.io/vellam/#field-demo) presents the proposed unattended neighbourhood network. It is separate from the bench wiring designer. **Handbook PDF** opens the [132-page guide](Vellam-Handbook.pdf) next to the architecture. Include `dist/Vellam-Handbook.pdf` beside `index.html` on Pages. The dashboard build also serves the same file. Save the PDF locally before presenting without connectivity.
+
+Four fictional homes share an access point and a BLE service. Each home can change its preferred connection without changing its ticket. The model assumes installed compatible clients, both services available concurrently and sufficient local coverage. When one local service is unavailable, capable phones use the other. If both are lost, unsent requests stay on the phones. Local access terminates at the relay. Only LoRa crosses to the ward receiver. USB connects the receiver to the local desk.
+
+Choose **Send all four** or send individually. Disabling **LoRa** shows local storage until a connection returns. The relay polls by ticket, and repeated transmissions preserve one row per house. **Auto officer** advances saved cases to Seen. Switch it off to have a presenter mark them manually. Phone checks, returned receipts and display echoes remain distinct. Mains and each backup can be switched independently. The diagram retains records through simulated outages. Its memory clears on reload, reset or leaving the view. It has no real dispatch, radio, field database or automatic phone integration.
+
 The [standalone wiring designer](field/wiring.html) illustrates the two assemblies and both directions of this path. Its browser model separates relay storage, ward storage, operator action, phone display and the return echo. It runs independently of the deployed app and firmware. See [model limits](field/relay-uart.md#virtual-wiring).
 
 The [E220 drill](../gateway/drill/e220/README.md) implements direct Wi-Fi and Android BLE access in alternate modes. Both use the same ESP32 non-volatile queue. On the ward laptop SQLite stores cases before returning authenticated receipts. Software tests simulated the wireless links and board storage. Actual radios and phones remain untested.
