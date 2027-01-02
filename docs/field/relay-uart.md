@@ -28,6 +28,20 @@ The bank lists a charging lead. If it lacks a USB-A to USB-C lead for this charg
 
 The E220 handles radio packets internally. The ESP32 speaks serial to the module. This adds seven plug-in leads per board but avoids raw SPI radio drivers and antenna pigtails. Use matching pairs and one firmware project with two roles. The previous integrated Heltec order cost ₹7,604 excluding phone and laptop. The two approaches use different radio interfaces. Do not mix one of each. An integrated board reduces wiring if time is tighter than cost.
 
+<a id="virtual-wiring"></a>
+
+## Virtual wiring and return path
+
+Open [wiring.html](wiring.html) directly in a browser, downloading the file first if viewing source on GitHub. The file contains all artwork, logic and styles. No server, internet, firmware, real tickets or device access is needed.
+
+1. Select **Relay** or **Ward**. View the ESP32 component side with USB down. The E220 label faces up with SMA right and M0 at the top. Pin labels on the radio are overlays. Header positions mirror when viewed from the other side. Check your own board revision and supply before assembly.
+2. Drag boards or pan the background. Select a coloured jumper or radio pin, then an ESP32 pin or a destination in **Wiring**. Only endpoints connect. Try a swapped UART connection, correct it with **Undo** or **Restore this pair**, then return to **Both units**. Save and open layouts as local JSON.
+3. Select **Simulation**, choose Wi-Fi or BLE, and press **Run SOS** or **Step**. A moving dot repeats the current hop. In **Wait for operator**, wait for Saved and choose **Mark seen**. After the phone displays Seen, follow its display echo back to the ward. The desk sends no receipt for that echo. Use **Confirm team** and **Close drill** to inspect later updates.
+4. Test a lost reply, a duplicate, a mismatched receipt, a reboot or a switch from Wi-Fi to BLE. In a LoRa outage, restore **LoRa link available** and resume. Compare H001 and H002 using the ticket selector. **Event log** exports a chronological JSON trace. Changing scenario, replaying or clearing resets both fictional cases.
+5. Choose **Tests → Run all checks** to exercise isolated copies of the current pin map. From the repository root, `node docs/field/check-wiring.mjs` also tests every destination on both boards. The [firmware integration checks](../../gateway/drill/e220/README.md#test-without-radios) are separate.
+
+**Model limits.** The page models flash, radio frames, matching receipts, USB and SQLite in memory. It assumes reviewed radios for normal delivery. Physical radios start locked. Only the selected ticket advances. Playback pauses on failures, condenses repeated echoes and stops at an operator update. The 5.2 s transmit spacing is illustrative. The model cannot verify actual signatures, concurrency, radio coverage, timing, current, supply suitability or whether a person read the screen. The vector drawings follow the references below and enlarge details for interaction. Compare actual markings, header side and dimensions before wiring.
+
 ## Proposed wiring for both ends
 
 Check the actual pin markings against the [Ebyte manual](https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/07/E220-900T22D_UserManual_EN_v1.2.pdf#page=6) and the [30-pin ESP32 reference](https://www.schematik.io/blog/esp32-pinout). Wire unpowered. Use 3.3 V logic only.

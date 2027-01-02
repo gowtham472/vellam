@@ -6,6 +6,8 @@ The app route is `#/architecture`. Run `node scripts/export-architecture.mjs` fr
 
 ## Offline SOS design
 
+The [standalone wiring designer](field/wiring.html) illustrates the two assemblies and both directions of this path. Its browser model separates relay storage, ward storage, operator action, phone display and the return echo. It runs independently of the deployed app and firmware. See [model limits](field/relay-uart.md#virtual-wiring).
+
 The [E220 drill](../gateway/drill/e220/README.md) implements direct Wi-Fi and Android BLE access in alternate modes. Both use the same ESP32 non-volatile queue. On the ward laptop SQLite stores cases before returning authenticated receipts. Software tests simulated the wireless links and board storage. Actual radios and phones remain untested.
 
 **One shared LoRa network connects neighbourhood relays to the ward.** The phone uses Wi-Fi first or Bluetooth Low Energy (BLE) as a fallback to reach a nearby relay. The relay combines a local service, persistent storage, a LoRa radio and backup power. A phone needs no dedicated LoRa hardware. The ward radio feeds an offline dashboard.

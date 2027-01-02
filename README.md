@@ -5,6 +5,9 @@
 <h1 align="center">Vellam</h1>
 
 [Shared ESP32 and E220 offline SOS drill](gateway/drill/e220/README.md) · Wi-Fi page, Android BLE fallback and two-way ward receipts. Software exercise only.
+
+[Offline wiring designer](docs/field/wiring.html) · Open the downloaded HTML locally to wire both boards and trace a fictional SOS through the ward and back. [Instructions and limits](docs/field/relay-uart.md#virtual-wiring)
+
 <p align="center"><strong>Understand local flood risk. See the evidence. Coordinate a response.</strong></p>
 <p align="center">
   <a href="https://vellam.d3tsllqujf4lwr.amplifyapp.com">Open the live app</a> ·

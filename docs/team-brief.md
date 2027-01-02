@@ -4,6 +4,8 @@
 
 ## Current shared relay prototype
 
+**Offline demonstration.** Open [wiring.html](field/wiring.html) locally. Choose **Wi-Fi → BLE handover** and run the SOS. Watch the phone change from Queued to Saved to Seen, then check the return echo at the desk. Explain that this is a browser simulation. [Drill instructions](field/relay-uart.md#virtual-wiring)
+
 The [E220 drill](../gateway/drill/e220/README.md) uses the ESP32 Wi-Fi page first. For Bluetooth fallback, switch the running relay with BOOT and use the Android app. Both modes share one ticket and queue. A second ESP32 connects the ward laptop by USB. The laptop records each request in SQLite and sends status updates back through the same radio path.
 
 **What the resident sees.** Queued means the relay saved the request. Saved at ward confirms database storage. Operator acknowledged means a person marked the case seen. Team confirmation is separate. A phone echo confirms the client returned the status. It cannot establish that a resident read it.

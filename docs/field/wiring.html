@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VELLAM • Offline SOS workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162940;background:#edf2f7;font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header,.row,nav,.tools,.controls,.stack,.bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{padding:14px 2.2vw;background:#10243b;color:white;gap:15px}header b{font-size:18px;letter-spacing:2px}
+header span{color:#c2d2e3;border-left:1px solid #45586e;padding-left:17px}header small{margin-left:auto;color:#85e6d6}
+button,select,input{font:inherit;color:inherit}button,select{padding:8px 12px;background:white;border:1px solid #cfdae6;border-radius:8px;font-weight:600;cursor:pointer}button:hover,select:hover{background:#edf6fc;border-color:#93a9c3}button:disabled{opacity:.47;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #33a1e0}
+header button{background:#213951;color:white;border-color:#42576e}header button:hover{background:#36526d}
+main{max-width:2000px;margin:auto;padding:18px 2vw 30px}.bar{justify-content:space-between;margin-bottom:14px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(21px,2vw,30px);letter-spacing:-.8px}h2{font-size:18px;letter-spacing:-.35px}h3,small,.mono{font:600 11px/1.5 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}h3{color:#58708b;margin:14px 0 7px}
+.sub,footer{color:#526982;font-size:13px}.pill{font-size:12px;border-radius:20px;background:#def5ed;color:#006349;font-weight:650;padding:6px 12px}.bad{color:#a52d15!important;background:#fff0e9!important}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;align-items:start}
+.card{background:white;border:1px solid #d4dfeb;border-radius:15px;box-shadow:0 3px 9px #18355206;overflow:hidden}
+.tools,nav{justify-content:space-between;padding:10px 13px;border-bottom:1px solid #dbe4ec}.tools button,nav button,.controls button,.controls select{font-size:13px;padding:7px 10px}
+.group{display:inline-flex;padding:3px;background:#ebf0f6;border-radius:9px;gap:2px}.group button,nav button{background:transparent;border-color:transparent;color:#50667e;border-radius:6px;flex:1;white-space:nowrap}
+.group button.on,nav button.on{background:white;color:#0b5872;box-shadow:0 1px 5px #16304b24}
+nav{gap:1px;background:#f4f7fb;padding:8px}nav button.on{color:#006a64}
+#bench{width:100%;display:block;touch-action:none;user-select:none;cursor:grab;min-height:330px;height:clamp(430px,calc(100vh - 352px),880px);background:#f8fafc}
+#bench:active{cursor:grabbing}#bench text{pointer-events:none}.part{cursor:move}.pin,.wire{cursor:pointer}.pin:hover .rim,.pin:focus .rim,.lit .rim{stroke:#06bda7;stroke-width:4}.wire:hover{filter:brightness(1.15)}.dim{opacity:.16}
+#caption{display:flex;align-items:center;gap:9px;padding:10px 15px;background:#f3f7fb;color:#435e78;border-block:1px solid #dde6ef;min-height:45px;font-size:13px}
+#caption b{color:#143654}.dot{display:inline-block;flex:none;border-radius:50%;width:10px;height:10px;background:var(--c)}
+.controls{padding:12px 15px;gap:8px}.controls .go,.go{background:#006d66;color:#fff;border-color:#006d66;padding:10px 16px}.go:hover{background:#045550}
+#progress{background:#dae6ed;flex:1;height:5px;border-radius:4px;min-width:42px}#progress div{height:100%;background:#10aa95;border-radius:4px;transition:width .2s}
+#summary{padding:10px 15px 13px;border-top:1px solid #e4ebf1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#summary div+div{border-left:1px solid #dce4ef;padding-left:12px}#summary small{display:block;color:#596e81}#summary strong{display:block;font-size:14px}
+.panel{padding:16px}.panel[hidden]{display:none}label{display:flex;align-items:center;gap:7px}input{accent-color:#00766c}.options{display:flex;gap:8px;margin:9px 0}.options>*{min-width:0;flex:1}
+.panel select{font-size:13px;width:100%;padding:8px}.notice{border-radius:10px;background:#e9f5f4;color:#075c57;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+#route{margin:9px 0 14px}.hop{display:flex;align-items:center;gap:10px;margin:3px 0;padding:5px 8px;font-size:13px;color:#526882;border-radius:8px}.hop span{display:grid;place-items:center;width:23px;height:23px;border:1px solid #c4d4e2;border-radius:50%;font:12px Consolas,monospace;background:white}.hop.done span{color:white;background:#10786e;border-color:transparent}.hop.now{background:#e6efff;color:#1147a8;font-weight:650}.hop.now span{background:#2461d6;border-color:transparent;color:white}
+nav button{padding:7px 5px;font-size:12px}#results p{padding:5px;border-bottom:1px solid #e1ebf2}#results b{color:#00766c}#caption{min-height:59px}.panel button{font-size:13px}#flow .row button{padding:7px 8px;font-size:12px}.panel p{font-size:13px;margin:5px 0}.panel .wide{width:100%}
+.switches{display:grid;gap:7px;font-size:13px}.switches label{justify-content:space-between}.switches input{width:17px;height:17px}
+#pins{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 3px;text-align:left;border-bottom:1px solid #e1e9f2}th{color:#526882}#pins button{border:none;background:none;text-align:left;padding:3px}#pins select{padding:4px;font-family:Consolas,monospace}#pins tr.selected{background:#e1f4f4}
+#events{max-height:470px;overflow:auto;font-size:13px;margin-top:10px}#events article{padding:9px 3px;border-bottom:1px solid #dae4ed}article small{color:#55708e}
+details{margin-top:14px}summary{font-weight:650;cursor:pointer}footer{padding:14px 2px}a{color:#046c85}
+ dialog{color:#193348;border:1px solid #cfdde7;border-radius:16px;padding:22px;max-width:min(620px,94vw)}dialog::backdrop{background:#0e21378c}dialog p,dialog li{margin:8px 0}#tip{position:fixed;pointer-events:none;background:#13293e;color:#fff;border-radius:7px;padding:6px 10px;font-size:13px;z-index:5;max-width:265px}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}#bench{height:58vw;min-height:340px}.panel{max-width:760px;margin:auto}#events{max-height:320px}}
+@media(max-width:650px){main{padding:10px}header{gap:8px;padding:10px}header span{display:none}.tools{gap:6px;padding:8px}.tools button,.controls button,.controls select{padding:7px}.row{gap:5px}#bench{height:62vw;min-height:234px}#summary strong{font-size:12px}.controls{padding:10px}#summary small{font-size:10px}#progress{display:none}.bar{gap:6px}}
+@media print{header,.tools,.controls,nav,#tip,footer button,.bar button,aside{display:none}.layout{display:block}main{padding:0}#bench{height:68vh}.card{break-inside:avoid}body{background:white;print-color-adjust:exact}@page{size:landscape;margin:10mm}}
+</style>
+<header><svg width="31" height="28" viewBox="0 0 32 28" fill="none" stroke="#57ddc6" stroke-width="3.5" stroke-linecap="round"><path d="M2 7Q9 1 16 7T30 7M2 14Q9 8 16 14T30 14M2 21Q9 15 16 21T30 21"/></svg><b>VELLAM</b><span>Offline SOS lab</span><small>● Virtual only</small><button id="help">Guide</button></header>
+<main>
+<div class="bar"><h1>Wiring workbench</h1><div class="row"><span id="valid" class="pill"></span><button id="save">Save layout</button><button id="load">Open</button><input id="file" hidden type="file" accept=".json"><button id="print">Print</button></div></div>
+<div class="layout">
+<section class="card">
+<div class="tools"><div class="group" id="views"><button data-view="all">Both units</button><button data-view="0">Relay</button><button data-view="1">Ward</button></div><div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit current view">100%</button><button id="plus" aria-label="Zoom in">+</button><button id="undo">Undo</button><button id="reset">Reset layout</button></div></div>
+<svg id="bench" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 820" aria-label="Editable ESP32 and E220 circuit assemblies">
+<defs id="defs">
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.3" fill="#c9d6e2"/></pattern>
+<filter id="shadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="2" dy="6" stdDeviation="5" flood-color="#1e3652" flood-opacity=".23"/></filter>
+<filter id="wireShade"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#12243f" flood-opacity=".36"/></filter>
+</defs>
+<rect x="-5000" y="-5000" width="12000" height="12000" fill="url(#grid)"/>
+<defs><clipPath id="unitClip"><rect id="clipRect" x="0" y="-400" width="1360" height="1800"/></clipPath></defs><g clip-path="url(#unitClip)"><g id="base"></g><g id="cables"></g><g id="parts"></g><g id="paths"></g><g id="leads"></g><g id="contacts"></g><g id="motion" pointer-events="none"></g></g>
+</svg>
+<div id="caption"></div>
+<div class="controls"><button class="go" id="play">▶ Run SOS</button><button id="step">Step →</button><button id="restart">↺ Clear run</button><div id="progress"><div></div></div><span class="mono" id="clock">0.0 s</span><select id="speed" aria-label="Simulation speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select></div>
+<div id="summary" aria-live="polite"></div>
+</section>
+<aside class="card">
+<nav><button data-tab="flow" class="on">Simulation</button><button data-tab="wiring">Wiring</button><button data-tab="trace">Event log</button><button data-tab="tests">Tests</button></nav>
+<div class="panel" id="flow">
+<div class="row" style="justify-content:space-between"><h2>Round trip</h2><span id="phase" class="pill">Ready</span></div>
+<h3>Resident access</h3>
+<div class="options"><div id="modes" class="group"><button data-mode="Wi-Fi" class="on">Wi-Fi</button><button data-mode="BLE">BLE</button></div><select aria-label="Fictional incident" id="house"><option>H001</option><option>H002</option></select></div>
+<select id="scenario" aria-label="Scenario"><option value="normal">Normal delivery</option><option value="drop">Lose first ward reply</option><option value="wrong">Reject a wrong receipt</option><option value="duplicate">Duplicate SOS</option><option value="change">Wi-Fi → BLE handover</option><option value="reboot">Restart relay after storage</option><option value="outage">LoRa outage</option><option value="manual">Wait for operator</option></select>
+<div class="notice" id="explain"></div><div id="route"></div>
+<div class="row"><button id="ack">Mark seen</button><button id="team">Confirm team</button><button id="end">Close drill</button></div>
+<h3>Fault injection</h3><div class="switches" id="conditions"></div>
+<div class="options"><button id="reboot">Reboot relay</button><button id="retry">Send again</button></div>
+<p class="sub">Illustrative timing. No live messages or radio transmissions.</p>
+</div>
+<div id="wiring" class="panel" hidden><h2>Jumper inspector</h2><p><b>ESP32-WROOM-32 · 30 pins</b><br>EBYTE E220-900T22D · 7 pins</p>
+<p class="sub">Select a wire or a radio pin, then pick the ESP32 destination. Drag boards to arrange them.</p>
+<div class="group" id="sides"><button data-side="0">Relay</button><button data-side="1">Ward</button></div>
+<table id="pins"></table><div id="pinDetail" class="notice"></div>
+<div class="options"><button id="repair">Restore this pair</button><button id="empty">Unplug seven</button></div>
+<h3>Wiring check</h3><div id="errors"></div>
+</div>
+<div id="tests" class="panel" hidden><h2>Round-trip checks</h2><p class="sub">Test the current wiring with fresh tickets. These checks leave your playback untouched.</p><button class="wide go" id="check">Run all checks</button><div id="verdict" class="notice">Ready to test</div><div id="results"></div><p class="sub">Checks use the same browser model. They cannot verify real hardware or firmware.</p></div>
+<div id="trace" class="panel" hidden><h2>Event log</h2><p class="sub">Simulated events · newest first</p><div id="counts" class="notice"></div><button id="exportLog">Export trace</button><div id="events"></div></div>
+</aside></div>
+<footer><b>Assembly reference only.</b> Disconnect power before wiring. Match printed pin names. Verify the board's USB-fed 5 V output before using VIN. Never put 5 V on a GPIO. Fit both antennas before power. <button id="refs">Pin references</button></footer>
+</main>
+<div id="tip" hidden></div>
+<dialog id="guide"><button style="float:right" id="close">Close</button><h2>Using the workbench</h2>
+<p>Each assembly uses the same seven jumpers. The ESP32 is shown component-side up, antenna at the top and Micro-USB at the bottom. The E220 is label-side up, SMA to the right, with M0 at the top. Looking from underneath mirrors the pins.</p>
+<p>Zoom with the wheel or + and −. Drag blank space to pan, or drag components to reposition them. Select a wire to highlight it. In Wiring, click a radio pin followed by an ESP32 pin to rewire it. A disconnected or misplaced jumper blocks the virtual test. The design uses seven female-to-female Dupont jumpers per pair. Wire crossings are insulated. Only endpoints connect. Save and reopen JSON layouts offline.</p>
+<p>Choose a scenario, then press Run SOS or Step. Watch a saved receipt, an operator update and the phone echo travel separately. Mark seen manually in the operator scenario. Pause or change faults at any time. Change between Wi-Fi and BLE to model a BOOT switch and reconnection with the same ticket. Switch case to inspect a different fictional household. Clear run resets both cases, faults and counters.</p>
+<p>The Tests tab runs isolated copies of the current layout. Scenario changes and Replay start a fresh drill for both tickets. Only the selected ticket advances during playback. The model condenses repeated echoes and pauses after the selected update. A moving dot repeats the highlighted hop until the next step.</p>
+<p><b>Limits.</b> This independent model assumes configured radios, working antennas, valid keys, a compatible supply and a nearby client. It evaluates wiring and message states, not RF coverage, electrical safety, actual timing, encryption or real device behaviour. The real firmware starts RF locked. The model uses an illustrative 5.2 s minimum between relay transmissions. A blocked step pauses playback until resumed. Do not transmit on factory settings.</p>
+<h3>Hardware references</h3>
+<p>Original vector illustrations based on the <a target="_blank" rel="noopener" href="https://www.schematik.io/blog/esp32-pinout">30-pin DevKit V1 pin map</a> and <a target="_blank" rel="noopener" href="https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/07/E220-900T22D_UserManual_EN_v1.2.pdf#page=6">E220-900T22D drawing, pp. 6–7</a>. The radio pin names are overlays. The E220 header may be on the underside. Pin spacing is enlarged for touch. Board revisions, supply circuits, cable exits and peripheral housings may differ. Verify against your own units. On input-only VIN boards the illustrated supply is unsuitable.</p></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), set=(id,s)=>$(id).innerHTML=s;
+const colors=['#8b53d8','#e58a11','#1673dd','#0aa777','#dd478e','#da3d37','#263443'];
+const names=['M0','M1','RXD','TXD','AUX','VCC','GND'];
+const purposes=['Mode bit 0. High with M1 for configuration, low with M1 for normal operation.','Mode bit 1. Set together with M0 before using the radio.','ESP32 TX2 sends UART bytes into E220 RXD. Do not use USB TX0.','E220 TXD returns bytes to ESP32 RX2. Do not use USB RX0.','Radio ready or busy signal into GPIO27. AUX is not a ward receipt.','Supply only from a verified USB-fed 5 V output. VIN can be input-only. Check under load before connecting.','Common ground. Either ESP32 GND pin is valid.'];
+const rows=[['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'],['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3']];
+const labels=rows.flat(),correct=[7,8,23,24,9,14,13],units=['Relay','Ward'];
+const pinName=i=>i<0?'Unplugged':({23:'TX2 / GPIO17',24:'RX2 / GPIO16',13:'GND · left',28:'GND · right',14:'VIN*'}[i]||labels[i].replace(/^D/,'GPIO'));
+const ok=(i,v)=>v===correct[i]||(i===6&&v===28);
+const fresh=()=>({wires:[correct.slice(),correct.slice()],pos:{e0:[101,180],r0:[359,335],e1:[781,180],r1:[1039,335],phone:[407,553],bank:[56,677],pc:[1060,560]}});
+let design=fresh(),undo=[],side=0,sel=-1,view='all',zoom=1,cx=680,cy=410,drag=null;
+const bench=$('bench');
+const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const rect=(x,y,w,h,c,r=0,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${more}/>`;
+const circle=(x,y,r,c,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
+const txt=(x,y,s,size=15,c='#213c55',weight=600,anchor='middle')=>`<text x="${x}" y="${y}" font-family="Segoe UI,Arial,sans-serif" text-anchor="${anchor}" font-weight="${weight}" font-size="${size}" fill="${c}">${s}</text>`;
+const path=(d,c,w,extra='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+function gradient(name,colors,vertical=false){return `<linearGradient id="${name}" x2="${vertical?0:1}" y2="${vertical?1:0}">`+colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')+'</linearGradient>'}
+$('defs').insertAdjacentHTML('beforeend',gradient('metal',['#7d8b92','#e4e8e9','#b6bdc0','#f9fafa','#929da2'])+gradient('gold',['#8c510a','#f4b94f','#fff4a6','#cb8b26','#77400d'],true)+gradient('plastic',['#14191d','#404750','#22292e','#080b0f'])+gradient('pcb',['#272f34','#12191e','#22292d'],true)+gradient('case',['#566779','#303e52','#192738'],true));
+const metal='url(#metal)',gold='url(#gold)',plastic='url(#plastic)';
+
+
+// Independent teaching model. All state, tickets, timing and faults are local.
+const states=['Idle','Queued','Saved','Seen','Team confirmed','Ended'];
+const hints={
+  normal:'Send a fictional SOS. Follow the saved receipt, operator acknowledgement and phone echo.',
+  drop:'The first saved receipt is lost on its return. The relay must poll again without creating another row.',
+  wrong:'The relay will reject one receipt with a mismatched incident. Watch the cache stay queued.',
+  duplicate:'Repeat the same request after storage. The desk should keep one case.',
+  change:'Queue on Wi-Fi. Hold BOOT for two seconds and release to switch to Android BLE. This step is modelled.',
+  reboot:'Restart after the flash write and restore the pending ticket.',
+  outage:'Radio delivery starts blocked. Restore the LoRa link and resume the same request.',
+  manual:'Save the request and wait. Use Mark seen to send a separate operator update.'
+};
+const conditions={rf:'Radio settings approved',air:'LoRa link available',usb:'Ward USB bridge up',db:'SQLite desk online',local:'Phone in range',aux:'Both AUX pins ready'};
+const newCase=()=>({stage:0,phone:0,cache:0,desk:0,echo:0,shown:0,budget:0,echoing:false,attempts:0,reply:0,used:false,hold:false,done:false});
+function labState(scenario='normal',mode='Wi-Fi'){
+  return {cases:{H001:newCase(),H002:newCase()},scenario,mode:scenario==='change'?'Wi-Fi':mode,
+    flags:{rf:true,air:scenario!=='outage',usb:true,db:true,local:true,aux:true},time:0,lastTx:-5,
+    log:[],link:'',hop:-1,blocked:false,serial:0}
+}
+function faults(d){
+  const result=[];
+  d.wires.forEach((w,s)=>w.forEach((v,i)=>{
+    if(!ok(i,v))result.push({s,i,msg:units[s]+' · '+names[i]+' → '+pinName(v)+'. Expected '+pinName(correct[i])+'.'})
+  }));
+  return result
+}
+function validLayout(d){
+  const keys=Object.keys(fresh().pos);
+  return !!d&&Array.isArray(d.wires)&&d.wires.length===2&&d.wires.every(w=>Array.isArray(w)&&w.length===7&&w.every(v=>Number.isInteger(v)&&v>=-1&&v<30))&&
+    !!d.pos&&Object.keys(d.pos).length===keys.length&&keys.every(k=>Array.isArray(d.pos[k])&&d.pos[k].length===2&&d.pos[k].every((n,axis)=>Number.isFinite(n)&&n>=0&&n<=(axis?820:1360))&&d.pos[k][0]>=(k==='pc'||k.endsWith('1')?680:0)&&d.pos[k][0]<(k==='pc'||k.endsWith('1')?1360:680))
+}
+function event(m,id,title,note,hop=-1,link='',delay=.3,block=false){
+  m.time+=delay;m.hop=hop;m.link=link;m.blocked=block;
+  const c=m.cases[id];
+  m.log.unshift({n:++m.serial,t:+m.time.toFixed(2),id,mode:m.mode,title,note,hop,link,blocked:block,
+    desk:states[c.desk],relay:states[c.cache],phone:states[c.phone],echo:states[c.shown]});
+  return !block
+}
+function reboot(m,id,mode=m.mode){
+  const changed=m.mode!==mode;m.mode=mode;
+  for(const c of Object.values(m.cases)){
+    c.stage=c.cache===5?11:c.cache?2:0;c.echoing=false;c.done=c.hold=false;
+    c.budget=c.echo?3:0;c.reply=0
+  }
+  return event(m,id,changed?'BOOT → '+mode:'Relay restarted',
+    (changed?'Hold for 2 s, release and reconnect. ':'')+'Reload flash for both tickets. The previous connection is gone.',1,'',changed?3:1)
+}
+function operator(m,id,value){
+  const c=m.cases[id];
+  if(c.desk<2||value<=c.desk||value>5)return false;
+  if(!m.flags.db)return event(m,id,'Desk offline','Restore SQLite before recording an operator action.',3,'',.2,true);
+  c.desk=value;c.done=c.hold=false;
+  if(c.stage===15)c.stage=2;
+  return event(m,id,'Operator · '+states[value],'Only the ward has changed. The relay must poll for the update.',3)
+}
+function resend(m,id){
+  const c=m.cases[id];c.stage=0;c.hold=c.done=c.echoing=false;
+  event(m,id,'Repeat request','Same ticket and sequence 1. Retain the existing case.')
+}
+function advance(m,id,d){
+  const c=m.cases[id],f=m.flags,scenario=m.scenario,errors=faults(d);
+  const log=(...args)=>event(m,id,...args);
+  const stop=(title,msg,h)=>log(title,msg,h,'',.2,true);
+  if(errors.length)return stop('Wiring blocked',errors[0].msg,-1);
+  if(c.done||c.hold)return false;
+  const wait=()=>stop('Phone out of range','Restore phone access to continue over '+m.mode+'.',0);
+  const retry=(title,msg,h,block=false)=>{
+    c.stage=2;
+    return log(title,msg+' Retry with the same ticket.',h,'',.5,block)
+  };
+  const echo=c.echoing;
+  switch(c.stage){
+    case 0:
+      if(!f.local)return wait();
+      c.stage=1;
+      return log('Resident sends SOS',m.mode==='Wi-Fi'?'19-byte S request via relay hotspot at 192.168.4.1.':'Android writes 19 bytes over BLE GATT with the app open.',0,'local');
+    case 1:
+      if(!c.cache)c.cache=1;
+      c.stage=16;
+      return log('Relay flash · '+states[c.cache],'Save one incident per ticket in NVS. A duplicate keeps the same sequence.',1);
+    case 16:
+      if(!f.local)return wait();
+      c.phone=c.cache;c.stage=c.cache>1?13:2;
+      return log('Local reply · '+states[c.phone],'Check correlation and house label. Queued only means the relay has it.',1,'-local');
+    case 2:{
+      if(!c.used&&['change','reboot'].includes(scenario)){
+        c.used=true;return reboot(m,id,scenario==='change'?'BLE':m.mode)
+      }
+      if(!f.rf)return stop('RF locked','Configuration review is required. The real drill starts locked.',2);
+      if(!f.aux)return stop('Radio busy','Wait for AUX ready. This signal only reports module readiness.',2);
+      if(echo&&!c.budget){
+        c.echoing=false;c.stage=15;
+        return log('Echo attempts exhausted','No further echo in this cycle. A reboot reloads the saved echo.',5)
+      }
+      const delay=Math.max(.1,m.lastTx+5.2-m.time);
+      m.lastTx=m.time+delay;
+      if(echo)c.budget--;else c.attempts++;
+      c.stage=3;
+      return log(echo?'Relay TX · display echo':'Relay TX · poll '+c.attempts,
+        'GPIO17 → RXD. 26 bytes framed as ! + 52 hex + LF at 9600 8N1. '+(echo?'Type '+(127+c.echo)+'.':'Sequence 1.'),2,'w02',delay)
+    }
+    case 3:
+    case 9:{
+      const back=c.stage===9;
+      if(!f.air)return retry('LoRa link down','Restore the radio path.',2,true);
+      if(back&&!c.used&&scenario==='drop'){
+        c.used=true;return retry('Receipt lost','SQLite has saved the case. The relay still has no receipt.',4)
+      }
+      c.stage++;
+      return log(back?'LoRa · ward → relay':'LoRa · relay → ward','Transparent radio transfer. Both local access modes share these two E220s.',back?4:2,back?'-air':'air',.6)
+    }
+    case 4:
+      c.stage=5;return log('Ward RX · UART2','E220 TXD → GPIO16. Decode the framed message on the ward ESP32.',3,'-w13');
+    case 5:
+      if(!f.usb)return retry('USB offline','The ward bridge cannot reach the laptop.',3,true);
+      c.stage=6;return log('USB → local desk','Bridge the serial RX line to loopback UDP port 8791.',3,'usb');
+    case 6:{
+      if(!f.db)return retry('Desk offline','No new receipt can be signed until storage is back.',3,true);
+      if(echo){
+        c.shown=Math.max(c.shown,c.echo);c.echoing=false;c.stage=15;
+        return log('Ward records phone echo','Displayed '+states[c.shown]+'. No receipt is sent for this echo. Repeat attempts are condensed.',5)
+      }
+      const exists=!!c.desk;
+      if(!exists)c.desk=2;
+      c.reply=c.desk;c.stage=7;
+      if(!c.used&&scenario==='duplicate'){
+        c.used=true;c.stage=2;
+        return log('Saved · duplicate scheduled','Simulate another identical poll before consuming the response.',3)
+      }
+      return log(exists?'Same case · '+states[c.desk]:'SQLite committed','One row for '+id+', sequence 1. Only now can the desk sign a '+states[c.reply].toLowerCase()+' receipt.',3)
+    }
+    case 7:
+      if(!f.usb)return retry('USB reply lost','The stored case survives.',3,true);
+      c.stage=8;return log('Receipt → ward ESP32','USB TX line. Match the pending case and sequence.',4,'-usb');
+    case 8:
+      c.stage=9;return log('Ward TX · UART2','GPIO17 → RXD. Forward the signed ward state to the radio.',4,'w12');
+    case 10:
+      c.stage=17;return log('Relay RX · UART2','E220 TXD → GPIO16. The receipt still needs validation.',4,'-w03');
+    case 17:
+      if(!c.used&&scenario==='wrong'){
+        c.used=true;return retry('Wrong receipt rejected','An unrelated case cannot update this ticket.',4)
+      }
+      if(c.reply<Math.max(c.cache,2))return retry('Stale receipt rejected','Keep the newer flash state.',4);
+      c.cache=c.reply;c.stage=11;
+      return log('Receipt accepted · '+states[c.cache],'Model a valid signature, case, sequence and nondecreasing state. Store in flash.',4);
+    case 11:
+      if(!f.local)return wait();
+      c.stage=12;return log('Phone checks status','Q request on '+m.mode+' with a fresh correlation value and the same ticket.',4,'local');
+    case 12:
+      if(!f.local)return wait();
+      c.phone=c.cache;c.stage=13;
+      return log('Resident sees '+states[c.phone],'Read 11 bytes. Match correlation and house before displaying. '+(c.phone===2?'Saved is a storage receipt.':'This is the ward operator’s update.'),4,'-local');
+    case 13:
+      if(!f.local)return wait();
+      if(c.phone>c.echo){c.echo=c.phone;c.budget=3}
+      c.echoing=c.budget>0;c.stage=c.echoing?2:15;
+      return log('Phone confirms display','Send action '+(c.phone-1)+' over '+m.mode+'. The relay stores the echo for up to three radio sends.',5,'local');
+    case 15:
+      if(c.desk>c.cache){c.stage=2;return log('Next poll','Read the latest ward state.',2)}
+      if(c.cache===2){
+        if(scenario==='manual'){c.hold=true;return log('Waiting for operator','Select Mark seen at the ward to continue the return trip.',3)}
+        return operator(m,id,3)
+      }
+      c.done=true;
+      return log(c.shown>=c.phone?'Round trip complete':'Display echo unconfirmed',
+        'Phone shows '+states[c.phone]+'. '+(c.cache===5?'Polling ends at closure.':'Playback pauses here. The device continues polling until closure.'),5)
+  }
+}
+
+
+// Exercise independent copies so a diagnostic pass cannot change the visible run.
+function diagnostics(d){
+  const tests=[],a='H001',b='H002';
+  function check(label,run){
+    try{tests.push({label,pass:!!run()})}catch{tests.push({label,pass:false})}
+  }
+  function pump(m,id=a){
+    for(let i=0;i<120;i++){
+      if(!advance(m,id,d)||m.cases[id].done||m.cases[id].hold)break
+    }
+    return m.cases[id]
+  }
+  const delivered=(c,n=3)=>c.done&&[c.cache,c.phone,c.desk,c.shown].every(v=>v===n);
+  for(const mode of ['Wi-Fi','BLE']){
+    check(mode+' · saved → seen → echo',()=>{
+      const m=labState('normal',mode),c=pump(m);
+      const log=m.log.slice().reverse(),idx=title=>log.findIndex(e=>e.title===title);
+      return delivered(c)&&idx('SQLite committed')>=0&&idx('SQLite committed')<idx('Resident sees Saved')&&
+        idx('Resident sees Saved')<idx('Operator · Seen')&&idx('Operator · Seen')<idx('Resident sees Seen')&&
+        log.at(-2).echo==='Seen'&&log.map(e=>e.link).filter(Boolean).join().includes('w02,air,-w13,usb,-usb,w12,-air,-w03,local,-local')
+    })
+  }
+  for(const [key,label] of Object.entries({drop:'Recover a lost receipt',wrong:'Reject an unrelated receipt',duplicate:'Deduplicate the same incident',change:'Wi-Fi → BLE with flash intact',reboot:'Restore a queued SOS after reboot'})){
+    check(label,()=>{
+      const m=labState(key),c=pump(m);
+      if(!delivered(c)||!c.used)return false;
+      if(key==='change')return m.mode==='BLE'&&m.log.some(e=>e.mode==='Wi-Fi'&&e.relay==='Queued');
+      if(key==='reboot')return m.log.some(e=>e.title==='Relay restarted'&&e.relay==='Queued');
+      if(key==='duplicate')return c.attempts===3&&m.log.some(e=>e.title==='Same case · Saved');
+      return c.attempts===3&&m.log.some(e=>e.title===(key==='drop'?'Receipt lost':'Wrong receipt rejected')&&e.phone==='Queued'&&e.relay==='Queued'&&e.desk==='Saved')
+    })
+  }
+  for(const [key,label] of Object.entries({rf:'RF lock',air:'LoRa loss',usb:'USB unplugged',db:'Storage down',aux:'AUX busy',local:'Phone unavailable'})){
+    check(label+' · block and recover',()=>{
+      const m=labState();m.flags[key]=false;
+      const c=pump(m);if(!m.blocked||c.desk||c.phone>1||c.cache>1)return false;
+      m.flags[key]=true;return delivered(pump(m))
+    })
+  }
+  check('Phone leaves before receipt',()=>{
+    const m=labState();
+    for(let i=0;i<25&&m.cases[a].stage!==11;i++)advance(m,a,d);
+    m.flags.local=false;const c=pump(m);
+    if(c.desk!==2||c.cache!==2||c.phone!==1||c.shown)return false;
+    m.flags.local=true;return delivered(pump(m))
+  });
+  check('Two isolated tickets and closure',()=>{
+    const m=labState('manual'),c=pump(m),other=pump(m,b);
+    if(!c.hold||!other.hold||c.phone!==2||other.phone!==2)return false;
+    for(const n of [3,4,5]){
+      if(!operator(m,a,n)||!delivered(pump(m),n)||other.phone!==2||other.desk!==2)return false
+    }
+    resend(m,a);return delivered(pump(m),5)&&other.shown===2
+  });
+  return tests
+}
+
+
+const silver='#d4dce0', ink='#222d31';
+function chip(x,y,w,h,fill='#1a1b1d'){
+  return rect(x,y,w,h,silver,1)+rect(x+w*.16,y-.5,w*.68,h+1,fill,1)
+}
+function esp(){
+  const button=(x,name)=>rect(x,300,24,19,metal,2)+circle(x+12,309,7,ink)+circle(x+12,309,5,'#454d52')+txt(x+12,333,name,9,'white');
+  return rect(0,0,198,360,'url(#pcb)',11)+
+    repeat(4,i=>circle(i%2?185:13,i<2?15:345,9,'#b4b7ab')+circle(i%2?185:13,i<2?15:345,6,'#445158'))+
+    repeat(2,j=>repeat(15,i=>txt(j?176:22,56+i*19,rows[j][i],11.7,'#f3f5f7',500,j?'end':'start')))+
+    rect(49,-5,100,167,'#172425',3)+path('M60 34V5H73V24H84V5H96V24H107V5H119V24H130V5H140V32','#d9ab58',3.8)+
+    repeat(14,i=>rect(46,44+i*8.3,106,4.6,'#dfc08b',1))+
+    rect(49,33,100,130,metal,4)+rect(52,36,94,123,'#c4c9ca',3,'stroke="#999"')+
+    txt(99,55,'ESPRESSIF',10,'#50585d',700)+txt(99,71,'ESP-WROOM-32',10.5,'#555e62')+
+    txt(99,96,'FCC   CE',16,'#5c666a')+txt(99,109,'Wi-Fi + BT',8,'#61686a')+
+    repeat(13,i=>repeat(13,j=>(i*j+i+j*j)%7<3?rect(86+i*2,120+j*2,2,2,'#545c60'):''))+
+    repeat(5,i=>chip(56,175+i*13,14,6,i===2?'#b9a075':'#1c1916')+chip(128,175+i*13,14,6))+
+    txt(99,182,'ESP32',11,'#f1f3f3')+txt(99,196,'DEVKIT V1',9.5,'#f1f3f3')+
+    rect(83,211,31,23,metal,1)+rect(83,215,31,26,'#111',2)+txt(99,230,'1117',8,'#b0b6b9')+
+    repeat(3,i=>rect(86+11*i,241,4,9,metal))+
+    repeat(4,i=>chip(55,242+i*12,14,5)+chip(129,242+i*12,14,5,i===1?'#b49366':'#161a1c'))+
+    repeat(8,i=>rect(81+i*5,256,2.7,43,silver)+rect(78,258+i*5,43,2.7,silver))+
+    rect(81,259,37,37,'#151719',2)+txt(99,280,'CP2102',8,'#acb5b7')+circle(86,264,1.4,'#adb3b5')+
+    chip(54,285,15,6,'#b53022')+chip(128,285,15,6,'#087cdc')+button(45,'EN')+button(129,'BOOT')+
+    repeat(5,i=>rect(84+i*7,312,3,14,metal))+rect(76,320,46,42,metal,4)+
+    rect(82,330,6,9,'#36393d',1)+rect(110,330,6,9,'#36393d',1)+rect(74,358,50,6,metal,1);
+}
+function radio(){
+  return rect(0,0,224,131,'#085339',3)+rect(3,3,218,125,'#08764b',3)+
+    repeat(3,i=>circle(209,14+i*16,6,'#dfbf6c')+circle(209,14+i*16,3.7,'#18352d'))+
+    rect(16,4,180,123,'#fdfff9',3)+repeat(7,i=>txt(21,22+16*i,names[i],11.2,ink,700,'start'))+
+    txt(60,23,'E220-900T22D',12,ink,700,'start')+txt(171,37,'EBYTE',11,'#125a92',800)+
+    txt(123,62,'RoHS     CE',17,ink)+
+    repeat(19,i=>repeat(19,j=>(i*7+j*j+i*j)%13<6?rect(56+i*2.3,72+j*2.3,2.3,2.3,ink):''))+
+    [[56,72],[84,72],[56,100]].map(([x,y])=>rect(x,y,16,16,ink)+rect(x+2,y+2,12,12,'white')+rect(x+4,y+4,8,8,ink)).join('')+
+    txt(147,88,'Manufacturer: EBYTE',8.5,ink)+txt(147,101,'SN: XXXXXXXXX',8.5,ink)+txt(147,114,'FCC ID: 2ALPH-E220',8.5,ink)+
+    rect(198,77,38,44,gold,2)+rect(222,84,29,30,gold)+
+    repeat(6,i=>rect(224+i*4,84,1.6,30,'#79500c',1,'opacity=".5"'))+
+    rect(244,79,34,40,plastic,4)+rect(248,67,32,35,plastic,5)+
+    rect(252,-144,24,221,plastic,11)+rect(247,14,34,53,plastic,5)+
+    repeat(7,i=>rect(248,20+i*6,32,2,'#11171a',1))+circle(264,96,17,plastic)+circle(264,96,7,'#191d23')
+}
+function screen(id){
+  if(id==='bank') return rect(0,0,206,86,'url(#case)',17)+rect(7,5,192,73,'#293649',15)+
+    txt(103,45,'portronics',18,'white')+txt(103,63,'LUXCELL B',10,'#9cadaf')+repeat(4,i=>circle(155+i*8,18,2.3,'#5ed2ff'));
+  if(id==='phone')return rect(0,0,115,204,plastic,17)+rect(5,5,105,194,'#f1f7fb',13)+
+    rect(40,9,35,6,'#0c1d2d',4)+txt(57,40,'VELLAM',14)+txt(57,63,'Resident',12)+
+    circle(57,101,26,'#df483d','data-send="yes" style="cursor:pointer" data-info="Send a fictional SOS"')+txt(57,107,'SOS',18,'white')+
+    txt(57,153,'',12,'#07655d',700).replace('<text','<text id="mobile"')+
+    txt(57,177,'',11).replace('<text','<text id="access"')+rect(37,190,41,3,'#718394',2);
+  return rect(0,0,244,150,plastic,9)+rect(9,10,226,129,'#122942',3)+
+    txt(27,37,'WARD DESK',15,'#69e4cf',700,'start')+rect(26,51,190,1,'#385672')+
+    txt(26,81,'',17,'white',700,'start').replace('<text','<text id="desk"')+
+    txt(26,109,'',13,'#b0c8dc',500,'start').replace('<text','<text id="db"')+
+    path('M0 149H244L266 181H-22Z','#7e8b9b',2,'style="fill:#acb7c1"')+
+    repeat(3,j=>repeat(15,i=>rect(5+i*16-j*2,152+6*j,13,4,'#354455',1)))+rect(90,172,62,7,'#82909c',2);
+}
+const art={e0:esp(),e1:esp(),r0:radio(),r1:radio(),bank:screen('bank'),pc:screen('pc'),phone:screen('phone')};
+const pt=(k,x,y)=>[design.pos[k][0]+x,design.pos[k][1]+y];
+const espPin=(s,i)=>pt('e'+s,i<15?10:188,52+(i%15)*19);
+const radioPin=(s,i)=>pt('r'+s,8,18+i*16);
+function round(points){
+  let d='M'+points[0];
+  for(let i=1;i<points.length-1;i++){
+    const [x,y]=points[i], approach=([a,b])=>{
+      const f=Math.min(.46,15/(Math.hypot(x-a,y-b)||1));
+      return [x+f*(a-x),y+f*(b-y)]
+    };
+    d+='L'+approach(points[i-1])+'Q'+points[i]+' '+approach(points[i+1]);
+  }
+  return d+'L'+points.at(-1);
+}
+function lead(s,i,v){
+  const a=espPin(s,v),b=radioPin(s,i),[x,y]=design.pos['e'+s];
+  if(v>=15){
+    let lane=a[0]+(b[0]-a[0])*(i===2?.39:.62);
+    return round([a,[lane,a[1]],[lane,b[1]],b])
+  }
+  const level=i<5?y-([69,49,35,27,29][i]):y+(i===5?435:413);
+  const left=x-([70,50,34,28,30,52,30][i]),right=b[0]-[21,37,32,29,53,26,48][i];
+  return round([a,[left,a[1]],[left,level],[right,level],[right,b[1]],b])
+}
+let routes={};
+function socket(s,i,isRadio){
+  const v=isRadio?i:design.wires[s].indexOf(i),used=v>=0,lit=side===s&&sel>=0&&sel===v;
+  const p=isRadio?radioPin(s,i):espPin(s,i);
+  const desc=units[s]+' · '+(isRadio?'E220 '+(i+1)+' '+names[i]:'ESP32 '+pinName(i))+(used?' ↔ '+(isRadio?pinName(design.wires[s][i]):names[v]):'');
+  return '<g class="pin '+(lit?'lit':'')+'" transform="translate('+p+')" data-s="'+s+'" data-'+(isRadio?'radio':'esp')+'="'+i+'" data-info="'+desc+'">'+
+    rect(-7,-7,14,14,'#191b20',2,'class="rim" stroke="#929898" stroke-width=".7"')+
+    (used?circle(0,0,5.3,colors[v])+circle(-1,-1,2,'white','opacity=".55"'):rect(-3,-3,6,6,gold))+
+    circle(0,0,9,'transparent')+'</g>'
+}
+function draw(){
+  $('clipRect').setAttribute('x',view==='1'?680:0);
+  $('clipRect').setAttribute('width',view==='all'?1360:680);
+  set('base',path('M680 26V65 M680 135V792','#bdcddd',2,'stroke-dasharray="6 7"')+repeat(2,s=>{
+    const x=26+s*680;
+    return rect(x,23,45,35,'#163651',9)+txt(x+22,47,'0'+(s+1),18,'#fff')+txt(x+59,47,s?'Ward receiver':'Shared relay',24,'#15334c',700,'start')+
+      txt(x+1,79,s?'USB serial  /  local SQLite desk':'Wi-Fi hotspot  /  Android BLE',15,'#49647e',500,'start')
+  }));
+  set('parts',Object.entries(art).map(([k,a])=>'<g class="part" data-part="'+k+'" transform="translate('+design.pos[k]+')" filter="url(#shadow)">'+a+'</g>').join(''));
+  const a=pt('e0',99,358),b=pt('bank',145,0),c=pt('e1',99,358),d=pt('pc',0,157);
+  routes.bank=round([a,[a[0],b[1]-30],[b[0],b[1]-30],b]);
+  routes.usb=round([c,[c[0],d[1]],d]);
+  set('cables',['bank','usb'].map(k=>path(routes[k],'#1e2835',12)+path(routes[k],'#556274',5)).join('')+
+    [a,c].map(([x,y])=>rect(x-16,y,32,31,plastic,4)).join('')+rect(b[0]-15,b[1]-21,30,23,plastic,4)+rect(d[0]-40,d[1]-11,36,22,plastic,3));
+  let leads='',contacts='';
+  for(let s=0;s<2;s++){
+    design.wires[s].forEach((v,i)=>{
+      if(v<0)return;
+      const k='w'+s+i,wire=routes[k]=lead(s,i,v);
+      leads+='<g class="wire '+(sel>=0&&(side!==s||i!==sel)?'dim':'')+'" data-s="'+s+'" data-radio="'+i+'" data-info="'+units[s]+' · '+names[i]+' ↔ '+pinName(v)+'">'+
+        path(wire,'transparent',15)+path(wire,'#13273b',9,'opacity=".65"')+path(wire,colors[i],7)+path(wire,'white',1.4,'opacity=".28" transform="translate(0,-1)"')+'</g>';
+    });
+    contacts+=repeat(30,i=>socket(s,i,false))+repeat(7,i=>socket(s,i,true));
+  }
+  set('leads',leads);set('contacts',contacts);
+  const p=pt('r0',264,-153),q=pt('r1',264,-153);
+  routes.air=round([p,[p[0],87],[q[0],87],q]);
+  const start=pt('phone',57,-6),end=pt('e0',210,302);
+  routes.local='M'+start+' Q'+[start[0],end[1]]+' '+end;
+  set('paths',path(routes.air,'#078880',3,'stroke-dasharray="8 8"')+path(routes.local,'#3467bc',3,'stroke-dasharray="6 7"')+
+    rect(1000,30,182,35,'#dcf3ef',17)+txt(1091,53,'↔  LoRa radio',16,'#077069')+
+    txt(start[0]+21,start[1]-26,'',15,'#275da4').replace('<text','<text id="localMode"'));
+  screens(); animate()
+}
+
+
+let model=labState(),running=false,timer,tab='flow';
+const id=()=>$('house').value, current=()=>model.cases[id()];
+const text=(k,v)=>$(k).textContent=v;
+const dot=i=>'<i class="dot" style="--c:'+colors[i]+'"></i> ';
+function displayButtons(key,attr,v){
+  $(key).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===String(v)))
+}
+function screens(){
+  const c=current(),n=Object.values(model.cases).filter(c=>c.desk).length;
+  text('desk',id()+'   /   '+states[c.desk]);text('db','SQLite   •   '+n+' case'+(n===1?'':'s'));
+  text('mobile',c.phone===4?'Confirmed':states[c.phone]);text('access',id()+' • '+model.mode);
+  text('localMode',model.mode)
+}
+function animate(){
+  const k=model.link,rev=k.startsWith('-'),d=routes[k.replace('-','')];
+  if(!d||faults(design).length||sel!==-1){set('motion','');return}
+  set('motion',path(d,'#093857',12,'opacity=".16"')+path(d,'#00dbd0',4,'stroke-dasharray="8 9"')+
+    '<g>'+circle(0,0,13,'#143e6d')+circle(0,0,9,'#4df9d7')+circle(0,0,5,'#fff')+
+    '<animateMotion dur="'+(.85/+$('speed').value)+'s" repeatCount="indefinite" calcMode="linear" keyTimes="0;1" keyPoints="'+(rev?'1;0':'0;1')+'" path="'+d+'"/></g>');
+  $('motion').querySelector('animateMotion').beginElement()
+}
+function inspect(){
+  displayButtons('sides','side',side);
+  set('pins','<tr><th>E220</th><th>ESP32 DevKit V1</th><th></th></tr>'+design.wires[side].map((v,i)=>
+    '<tr class="'+(sel===i?'selected':'')+'"><td><button data-i="'+i+'">'+dot(i)+(i+1)+' '+names[i]+'</button></td><td><select aria-label="'+names[i]+' destination" data-i="'+i+'">'+
+    repeat(31,j=>'<option value="'+(j-1)+'" '+(v===j-1?'selected':'')+'>'+pinName(j-1)+'</option>')+
+    '</select></td><td>'+(ok(i,v)?'✓':'⚠')+'</td></tr>').join(''));
+  set('pinDetail',sel<0?'Select a jumper to isolate its route.':dot(sel)+'<b>'+names[sel]+' → '+pinName(correct[sel])+'</b><br>'+purposes[sel]);
+  const errors=faults(design);
+  text('valid',(14-errors.length)+' / 14 leads correct');
+  $('valid').classList.toggle('bad',!!errors.length);
+  set('errors',errors.length?errors.map(e=>'<p class="bad">'+e.msg+'</p>').join(''):'<p>✓ Both pin maps match the drill. Confirm VIN and supply current on the actual boards.</p>');
+  $('undo').disabled=!undo.length
+}
+function refresh(){
+  const c=current(),entry=model.log.find(e=>e.id===id()),bad=faults(design).length>0,blocked=entry?.blocked;
+  screens();animate();
+  text('clock',model.time.toFixed(1)+' s');
+  text('phase',bad||blocked?'Blocked':c.done?'Finished':c.hold?'Waiting':running?'Running':entry?'Paused':'Ready');
+  $('phase').classList.toggle('bad',!!(bad||blocked));
+  $('play').textContent=running?'Ⅱ Pause':c.done?'↺ Replay':entry?'▶ Resume':'▶ Run SOS';
+  $('play').disabled=bad||c.hold;$('step').disabled=bad||c.done||c.hold;
+  $('ack').disabled=bad||!model.flags.db||c.desk!==2;
+  $('team').disabled=bad||!model.flags.db||c.desk!==3;
+  $('end').disabled=bad||!model.flags.db||c.desk<3||c.desk>=5;
+  $('retry').disabled=!c.cache;
+  displayButtons('modes','mode',model.mode);
+  const h=entry?.hop??-1;
+  set('explain',hints[model.scenario]);
+  set('route',['Resident · '+model.mode,'Relay flash · '+states[c.cache],'LoRa · '+c.attempts+(c.attempts===1?' poll':' polls'),'Ward desk · '+states[c.desk],'Phone display · '+states[c.phone],'Echo at desk · '+states[c.shown]].map((v,i)=>
+    '<div class="hop '+(i===h&&!c.done?'now':[!!c.cache,!!c.cache,c.attempts>0,!!c.desk,c.phone>=2,c.shown>=2][i]?'done':'')+'"><span>'+(i+1)+'</span>'+v+'</div>').join(''));
+  set('caption',bad?'<b>Check wiring</b> '+faults(design)[0].msg:sel>=0?dot(sel)+'<b>'+units[side]+' · '+names[sel]+' → '+pinName(design.wires[side][sel])+'</b> '+purposes[sel]:
+    entry?'<div><b>'+entry.title+'</b> &nbsp; '+entry.note+'</div>':'<b>Ready</b> Select a wire to trace it, or run the SOS from phone to ward and back.');
+  const progress=c.done?100:c.shown>=3?95:c.phone>=3?88:c.cache>=3?80:c.desk>=3?65:c.shown?55:c.phone>=2?48:c.cache>=2?40:c.desk?30:c.attempts?20:c.cache?12:0;
+  $('progress').firstChild.style.width=progress+'%';
+  set('summary',['Resident phone','Relay cache','Ward desk'].map((v,i)=>'<div><small>'+v+'</small><strong>'+states[[c.phone,c.cache,c.desk][i]]+'</strong></div>').join(''));
+  for(const k in conditions)$('flag-'+k).checked=model.flags[k];
+  set('counts',model.serial+' events · '+Object.values(model.cases).filter(c=>c.desk).length+' SQLite rows<br>'+id()+' · sequence 1 · '+c.attempts+(c.attempts===1?' poll':' polls'));
+  set('events',model.log.slice(0,100).map(e=>'<article><small>'+e.t.toFixed(1)+' s · '+e.id+' · '+e.mode+'</small><br><b>'+e.title+'</b><br>'+e.note+'</article>').join('')||'Start a run to record events.');
+  $('exportLog').disabled=!model.log.length
+}
+function show(t){
+  tab=t;for(const key of ['flow','wiring','trace','tests'])$(key).hidden=key!==t;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',t===b.dataset.tab));
+  if(t!=='wiring'&&sel!==-1){sel=-1;draw()}
+  inspect();refresh()
+}
+function pause(){clearTimeout(timer);running=false}
+function select(s,i){pause();side=s;sel=i;show('wiring');draw()}
+$('check').onclick=()=>{
+  const errors=faults(design);
+  if(errors.length){text('verdict','Blocked · '+errors[0].msg);set('results','');return}
+  const results=diagnostics(design);
+  text('verdict',results.filter(r=>r.pass).length+' / '+results.length+' simulated checks passed');
+  set('results',results.map(r=>'<p class="'+(r.pass?'':'bad')+'"><b>'+(r.pass?'✓':'✕')+'</b> '+r.label+'</p>').join(''))
+};
+function invalidate(){text('verdict','Layout changed · run checks again');set('results','')}
+function change(fn){
+  invalidate();
+  pause();undo.push(structuredClone(design));if(undo.length>60)undo.shift();
+  fn();draw();inspect();refresh()
+}
+function connect(i,v){sel=i;change(()=>design.wires[side][i]=v)}
+function tick(){
+  clearTimeout(timer);
+  if(!advance(model,id(),design)||current().hold||current().done)pause();
+  refresh();
+  if(running)timer=setTimeout(tick,1050/+$('speed').value)
+}
+function play(){
+  if(running){pause();refresh();return}
+  if(current().done)clearRun();
+  if(tab==='wiring')show('flow');
+  running=true;tick()
+}
+function clearRun(){
+  pause();model=labState($('scenario').value,model.mode);show(tab)
+}
+$('play').onclick=play;
+$('step').onclick=()=>{pause();if(tab==='wiring')show('flow');tick()};
+$('restart').onclick=clearRun;$('scenario').onchange=clearRun;
+$('house').onchange=()=>{pause();model.link='';refresh()};
+$('reboot').onclick=()=>{pause();reboot(model,id());refresh()};
+$('retry').onclick=()=>{pause();resend(model,id());refresh()};
+$('speed').onchange=animate;
+for(const [k,v] of Object.entries({ack:3,team:4,end:5}))$(k).onclick=()=>{
+  if(operator(model,id(),v)){running=true;refresh();clearTimeout(timer);timer=setTimeout(tick,800/+$('speed').value)}
+};
+set('conditions',Object.entries(conditions).map(([k,v])=>'<label>'+v+'<input type="checkbox" id="flag-'+k+'" data-k="'+k+'"></label>').join(''));
+$('conditions').onchange=e=>{
+  const k=e.target.dataset.k;model.flags[k]=e.target.checked;
+  event(model,id(),conditions[k]+' · '+(model.flags[k]?'yes':'no'),running?'Continuing with the new link state.':'Resume or step to test the link.');refresh()
+};
+$('modes').onclick=e=>{
+  const mode=e.target.dataset.mode;
+  if(mode&&mode!==model.mode){
+    pause();if(model.serial)reboot(model,id(),mode);else model.mode=mode;
+    refresh()
+  }
+};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('sides').onclick=e=>{if(e.target.dataset.side!==undefined){if(view!=='all')fit(e.target.dataset.side);select(+e.target.dataset.side,-1)}};
+$('pins').onchange=e=>connect(+e.target.dataset.i,+e.target.value);
+$('pins').onclick=e=>{const b=e.target.closest('button');if(b)select(side,sel===+b.dataset.i?-1:+b.dataset.i)};
+$('repair').onclick=()=>change(()=>design.wires[side]=correct.slice());
+$('empty').onclick=()=>change(()=>design.wires[side].fill(-1));
+$('undo').onclick=()=>{if(undo.length){pause();invalidate();design=undo.pop();draw();inspect();refresh()}};
+$('reset').onclick=()=>{change(()=>{design=fresh();sel=-1});fit('all')};
+function viewport(){
+  const w=(view==='all'?1360:680)/zoom,h=820/zoom;
+  bench.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
+  text('fit',Math.round(zoom*100)+'%')
+}
+function fit(v){
+  view=v;zoom=1;cx=v==='all'?680:v==='0'?340:1020;cy=410;
+  bench.style.height=v==='all'?'':'min(94vh, 115vw, 1050px)';
+  if(v!=='all'){side=+v;sel=-1;inspect()}
+  draw();refresh()
+  displayButtons('views','view',v);viewport()
+}
+$('views').onclick=e=>{if(e.target.dataset.view)fit(e.target.dataset.view)};
+$('fit').onclick=()=>fit(view);
+const coords=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(bench.getScreenCTM().inverse());
+function scale(f,p={x:cx,y:cy}){
+  const z=Math.max(.6,Math.min(6,zoom*f));cx=p.x-(p.x-cx)*zoom/z;cy=p.y-(p.y-cy)*zoom/z;zoom=z;viewport()
+}
+$('plus').onclick=()=>scale(1.3);$('minus').onclick=()=>scale(1/1.3);
+bench.addEventListener('wheel',e=>{e.preventDefault();scale(e.deltaY<0?1.13:1/1.13,coords(e))},{passive:false});
+bench.onpointerdown=e=>{
+  if(e.button!==0)return;
+  if(e.target.dataset.send){
+    if(faults(design).length){show('wiring');return}
+    pause();show('flow');if(current().cache)resend(model,id());running=true;tick();return
+  }
+  const pin=e.target.closest('[data-s]');$('tip').hidden=true;
+  if(pin){
+    const {s,radio,esp}=pin.dataset;
+    if(radio!==undefined)select(+s,sel===+radio&&side===+s?-1:+radio);
+    else if(sel>=0&&+s===side)connect(sel,+esp);
+    else select(+s,design.wires[+s].indexOf(+esp));
+    return
+  }
+  const k=e.target.closest('[data-part]')?.dataset.part;
+  drag={p:coords(e),k,orig:structuredClone(design),moved:false};bench.setPointerCapture(e.pointerId)
+};
+bench.onpointermove=e=>{
+  if(!drag){
+    const el=e.target.closest('[data-info]');$('tip').hidden=!el;
+    if(el){text('tip',el.dataset.info);$('tip').style.left=Math.max(4,Math.min(innerWidth-270,e.clientX+12))+'px';$('tip').style.top=Math.min(innerHeight-56,e.clientY+15)+'px'}
+    return
+  }
+  const {p,k,orig}=drag,a=coords(e),dx=a.x-p.x,dy=a.y-p.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<2)return;
+  drag.moved=true;
+  if(k){
+    const [x,y]=orig.pos[k],s=k.slice(-1),radio=k.startsWith('r'),board=k.startsWith('e');
+    const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+    design.pos[k]=[clamp(x+dx,(+s||k==='pc'?680:0)+(board?78:22),(+s||k==='pc'?1360:680)-(board?220:radio?290:k==='phone'?120:271)),
+      clamp(y+dy,radio?246:board?164:110,board?360:radio?650:k==='phone'?600:k==='bank'?720:620)];
+    draw()
+  }else{cx-=dx;cy-=dy;viewport()}
+};
+bench.onpointerleave=()=>$('tip').hidden=true;
+bench.onpointerup=bench.onpointercancel=()=>{
+  if(drag?.k&&drag.moved){invalidate();undo.push(drag.orig);if(undo.length>60)undo.shift();inspect()}
+  if(drag&&!drag.moved&&sel>=0)select(side,-1);
+  drag=null
+};
+function download(name,data){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('save').onclick=()=>download('vellam-layout.json',design);
+$('exportLog').onclick=()=>download('vellam-trace.json',{scenario:model.scenario,events:model.log.slice().reverse()});
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    if(file.size>100000)throw Error();
+    const d=JSON.parse(await file.text());if(!validLayout(d))throw Error();
+    change(()=>{design={wires:d.wires,pos:d.pos};sel=-1});fit('all')
+  }catch{alert('Choose a valid Vellam layout JSON file. The current layout has been kept.')}
+  finally{e.target.value=''}
+};
+$('help').onclick=$('refs').onclick=()=>$('guide').showModal();
+$('close').onclick=()=>$('guide').close();
+$('print').onclick=()=>{
+  pause();sel=-1;model.link='';fit('all');window.print()
+};
+fit('all');show('flow');
+</script>
+</html>

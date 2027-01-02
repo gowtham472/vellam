@@ -553,3 +553,13 @@ See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and
 **Evidence.** The [overview](README.md), [team brief](docs/team-brief.md), [technical guide](docs/technical-guide.md), [architecture diagram](docs/architecture.md), [phone drill](docs/phone-drill.md) and [earlier button guide](gateway/drill/README.md) now distinguish Q49 from the laptop-only exercise and the Q48 deployment. The relay integration test and Wi-Fi page test passed again with fictional tickets.
 
 **Open.** These documentation changes are local. Q49 hardware checks remain outstanding. Update the publication record when a release is verified.
+
+<a id="wiring-workbench"></a>
+
+### Q51. How can we wire both assemblies visually and check the resident-to-ward round trip without changing firmware?
+
+**2 January 2027 · Local browser model.** The [standalone workbench](docs/field/wiring.html) adds a visual rehearsal to [Q49](#e220-drill). It uses the [reference pin maps and power precautions](docs/field/relay-uart.md#virtual-wiring) for two 30-pin ESP32-WROOM-32 boards and two E220-900T22D radios. Fourteen editable jumpers, separate unit views, fault controls, ticket selection, trace export and local layout files let a team rehearse wiring and acknowledgements without powering a radio. The [overview](README.md), [architecture](docs/architecture.md#offline-sos-design), [technical guide](docs/technical-guide.md) and [team brief](docs/team-brief.md) link to the exercise.
+
+**Software evidence.** The [Node checks](docs/field/check-wiring.mjs) passed 15 simulated paths and 434 jumper choices, plus malformed layouts, stale receipt rejection and a BLE restart. Headless Chrome opened the local file and exercised controls with networking disabled. Tests covered drag and undo, invalid UART blocking, layout export and reimport, outage recovery, a Wi-Fi to BLE handover and the final Seen state on all three displays. Desktop and 390 px mobile layouts were inspected. No firmware files changed.
+
+**Open.** These checks cover an independent model with fictional cases, illustrative timing, one active playback ticket and condensed echo retries. They do not test the firmware, real storage, signatures, radio performance or the electrical circuit. Verify board revision, header orientation, USB-fed VIN under load and antenna fit on the purchased parts. Q49 physical checks remain outstanding. No publication or deployment in this task.
