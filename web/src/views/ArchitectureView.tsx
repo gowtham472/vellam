@@ -97,11 +97,32 @@ function Flow({ diagram, selected, onPick }: {
 const tabs = [system, ...diagrams];
 const anchors = tabs.map(({ name }) => '#' + name.toLowerCase().replaceAll(' ', '-'));
 const linkedTrace = () => Math.max(0, anchors.indexOf(location.hash));
-export default function ArchitectureView({ standalone = false }: { standalone?: boolean }) {
+export default function ArchitectureView({ standalone = false, mascot = '/favicon.svg' }: { standalone?: boolean; mascot?: string }) {
   const [trace, setTrace] = useState(() => standalone ? linkedTrace() : 0);
   const [selected, select] = useState<Selection>();
   const [size, setSize] = useState(100);
   const canvas = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [expanded, expand] = useState(false);
+  async function toggleScreen() {
+    if (expanded) {
+      if (document.fullscreenElement === root.current) await document.exitFullscreen();
+      expand(false);
+      return;
+    }
+    expand(true);
+    try { await root.current?.requestFullscreen?.(); } catch { /* CSS focus mode is available on mobile. */ }
+  }
+  useEffect(() => {
+    const sync = () => expand(document.fullscreenElement === root.current);
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') expand(false); };
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
   const active = tabs[trace]!;
   const overview = active === system;
   const minimum = overview ? 25 : 75;
@@ -120,23 +141,28 @@ export default function ArchitectureView({ standalone = false }: { standalone?: 
     window.addEventListener('hashchange', followLink);
     return () => window.removeEventListener('hashchange', followLink);
   }, [standalone]);
-  return <div className="arch" dir="ltr" lang="en">
+  return <div className={expanded ? 'arch arch-expanded' : 'arch'} ref={root} dir="ltr" lang="en">
     {!standalone && <a href="#/how" className="arch-back"><I.ArrowLeftIcon/> How it works</a>}
     <div className="arch-head">
-      <h1>{standalone && <span><I.WavesIcon/> Vellam <b>/</b></span>}System architecture</h1>
+      <h1>{standalone && <span><img width="38" height="34" src={mascot} alt=""/> Vellam <b>/</b></span>}System architecture</h1>
       <div className="arch-zoom" role="group" aria-label="Diagram size">
         <button aria-label="Zoom out" disabled={size <= minimum} onClick={() => setSize(size - 25)}><I.MinusIcon size={16}/></button>
         <button title="Reset size" aria-label={`Reset size, currently ${size}%`} onClick={() => setSize(100)}>{size}%</button>
         <button aria-label="Zoom in" disabled={size >= 200} onClick={() => setSize(size + 25)}><I.PlusIcon size={16}/></button>
+        <button className="arch-full" onClick={toggleScreen} title={expanded ? 'Exit full screen' : 'Full screen'}
+          aria-label={expanded ? 'Exit full screen' : 'Full screen'} aria-pressed={expanded}><I.ArrowsOutIcon size={17}/></button>
       </div>
     </div>
-    <div className="arch-bar" role="group" aria-label="Trace a route">
+    <div className="arch-bar" role="group" aria-label="Trace a route or open the wiring designer">
       {tabs.map(({ name, icon: TabIcon }, i) => <button key={name} aria-pressed={trace === i} onClick={() => {
         show(i);
         if (standalone) history.replaceState(null, '', anchors[i]);
       }}>
         <TabIcon size={16}/>{name}
       </button>)}
+      <a className="arch-wiring" href="./wiring.html" target="_blank" rel="noopener" aria-label="Offline SOS wiring designer (opens in a new tab)">
+        <I.BoardIcon size={17}/> Wiring designer <I.ArrowUpRightIcon size={15}/>
+      </a>
     </div>
     <div className="arch-info" aria-live="polite" aria-atomic="true">
       <strong><Icon size={18}/>{title}</strong><span>{description}</span>

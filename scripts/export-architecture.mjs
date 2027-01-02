@@ -3,8 +3,9 @@ import {createRequire} from 'node:module';
 import {resolve,dirname} from 'node:path';
 const requireWeb=createRequire(resolve('web/package.json'));
 const build=opts=>bundle({...opts,alias:{react:dirname(requireWeb.resolve('react/package.json')),'react-dom':dirname(requireWeb.resolve('react-dom/package.json'))}})
-import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import {copyFileSync, readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 mkdirSync('dist',{recursive:true});
+const mascot='data:image/svg+xml;base64,'+readFileSync('web/public/favicon.svg').toString('base64');
 const result=await build({stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
@@ -12,10 +13,13 @@ import './web/src/styles.css';
 import './web/src/theme.css';
 import Architecture from './web/src/views/ArchitectureView.tsx';
 import {createRoot} from 'react-dom/client';
-createRoot(document.querySelector('main')).render(<Architecture standalone/>);
+createRoot(document.querySelector('main')).render(<Architecture standalone mascot={${JSON.stringify(mascot)}}/>);
 `},jsx:'automatic',bundle:true,minify:true,write:false, outdir:'dist', loader:{'.woff2':'dataurl','.woff':'dataurl'},define:{'process.env.NODE_ENV':'"production"'}});
 const get=ext=>result.outputFiles.find(f=>f.path.endsWith(ext)).text;
 let licenses=['plus-jakarta-sans','jetbrains-mono'].map(f=>readFileSync('node_modules/@fontsource-variable/'+f+'/LICENSE','utf8')).join('\n');
 writeFileSync('dist/Vellam-System-Architecture.html',`<!doctype html><html lang="en" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vellam · System architecture</title>
+<link rel="icon" href="${mascot}">
 <!-- ${licenses} -->
 <style>${get('.css')}</style><body class="public-shell"><main class="page"></main><script>${get('.js').replaceAll('</script','<\\/script')}</script></body></html>`);
+copyFileSync('docs/field/wiring.html','dist/wiring.html');
+copyFileSync('docs/field/Vellam-SOS.xlsx','dist/Vellam-SOS.xlsx');

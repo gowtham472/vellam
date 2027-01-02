@@ -6,10 +6,10 @@
  * Built files have content hashes in their names, so a kept copy is never stale. The page
  * is fetched fresh whenever the network allows, and the kept copy is used only without it.
  */
-const CACHE = 'vellam-shell-v1';
+const CACHE = 'vellam-shell-v2';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'])));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['/', '/index.html', '/wiring.html', '/favicon.svg', '/manifest.webmanifest'])));
   self.skipWaiting();
 });
 
@@ -29,14 +29,18 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // Never replace the offline app shell with the standalone designer.
+    const page = url.pathname === '/wiring.html' ? '/wiring.html' : '/index.html';
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          void caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
+        .then(async (response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            await caches.open(CACHE).then((cache) => cache.put(page, copy)).catch(() => {});
+          }
           return response;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(() => caches.match(page)),
     );
     return;
   }

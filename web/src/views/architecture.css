@@ -20,6 +20,16 @@
 .arch-zoom button:disabled { color: #acb7cb; cursor: default }
 .arch-zoom button:focus-visible { outline-offset: -3px }
 .arch-bar { flex-wrap: wrap; gap: 6px; margin: 16px 0 12px }
+.arch .arch-wiring {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 7px 12px;
+  font-size: 13px; font-weight: 750; line-height: 1.25; text-decoration: none;
+  color: var(--brand-strong); background: var(--brand-soft); border: 1px solid var(--blue-200); border-radius: 10px;
+}
+.arch .arch-wiring:hover { background: var(--blue-100) }
+.arch .arch-wiring:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
+@media (max-width: 900px) {
+  .arch .arch-wiring { margin-left: 0; justify-content: center; width: 100% }
+}
 .arch-bar button {
   font-size: 12px; font-weight: 700; padding: 6px 10px; gap: 6px;
   background: white; border: 1px solid #d5deef; border-radius: 9px; color: var(--ink-soft);
@@ -38,6 +48,15 @@
   scrollbar-color: #b9c9e6 transparent;
 }
 .arch-sheet { min-width: 0; margin-inline: auto }
+.arch .arch-zoom .arch-full { color: var(--link); border-left: 1px solid var(--line) }
+.arch.arch-expanded {
+  position: fixed; inset: 0; z-index: 10000; background: var(--bg); padding: clamp(10px, 2vw, 24px);
+  width: 100%; height: 100dvh; overflow: auto; box-sizing: border-box;
+}
+.arch-expanded .arch-back { display: none }
+.arch-expanded .arch-head { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-block: 6px }
+.arch-expanded .arch-info { position: static }
+.arch-expanded .arch-canvas { max-height: none }
 .arch-section {
   background: radial-gradient(#dfe7f5 .75px, transparent 1px) 0 0 / 18px 18px;
 }
