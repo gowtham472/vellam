@@ -3,6 +3,8 @@
 </p>
 
 <h1 align="center">Vellam</h1>
+
+[Shared ESP32 and E220 offline SOS drill](gateway/drill/e220/README.md) · Wi-Fi page, Android BLE fallback and two-way ward receipts. Software exercise only.
 <p align="center"><strong>Understand local flood risk. See the evidence. Coordinate a response.</strong></p>
 <p align="center">
   <a href="https://vellam.d3tsllqujf4lwr.amplifyapp.com">Open the live app</a> ·
@@ -30,7 +32,7 @@ unanswered prompts and maintenance priorities through a protected console.
 > of street flooding. Ensemble percentages describe the share of weather runs reaching a
 > level. Follow official warnings and local authorities when making safety decisions.
 
-**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · [Team brief](docs/team-brief.md) · [Phone-only Wi-Fi drill](docs/phone-drill.md) · [Current decision and Q&A](decison.md#phone-only)
+**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · [Team brief](docs/team-brief.md) · [Local Wi-Fi drill](docs/phone-drill.md) · [Project decisions and Q&A](decison.md)
 
 Residents use a phone browser on shared local Wi-Fi. The drill stores fictional calls on a nearby computer. Forwarding those calls to a distant ward and testing 50 physical phones are still pending.
 

@@ -1,5 +1,7 @@
 # Phone-only blackout drill
 
+This guide covers the laptop-hosted Wi-Fi exercise. For the ESP32 hotspot, Android BLE fallback and ward radio path, use the [E220 drill](../gateway/drill/e220/README.md). The two exercises use different ticket files and server addresses.
+
 **Supervised exercise with synthetic houses.** The desk and phone server run together on a computer connected to an isolated Wi-Fi LAN. No SMS, app, online login or external website. No live rescue connection. Do not use real addresses, health details or identities.
 
 To compare two donated home routers with a single desk, use the [two-router pilot](field/home-routers.md). It includes a manual change of Wi-Fi network and backup power test.
@@ -44,6 +46,6 @@ That is ₹475 per household only if all 1,000 can obtain a reply. With just 10 
 ## Limits and next engineering steps
 
 - This local HTTP exercise has no transport confidentiality, robust user authentication, abuse controls, lost-card recovery or visitor flow. A household code does not prove the caller is at the registered location. Before real use, add verified current location, accessible guest reporting, repeat incidents, credential revocation, protected transport, operator access control and independent security review. Never rely solely on an SSID to identify a trusted site.
-- Wi-Fi and the proposed direct BLE fallback both end at the same local relay. For the offline ward connection, test a two-way LoRa link with a persistent queue, unique incident IDs, deduplication, return receipts and fair scheduling. Cache status locally so each browser refresh does not trigger a radio transmission. Show “saved in building” until the ward itself confirms. Do not connect live traffic to the earlier one-button firmware.
+- The separate E220 prototype implements Wi-Fi and direct Android BLE on one relay. Its software tests simulate the radio link. A receipt in this laptop-only exercise confirms local storage only.
 - Compare borrowing existing equipment against purchasing dedicated access points. Include backup power, replacement, maintenance, operator time and measured indoor coverage. Use cost per household that can actually obtain a reply. Test escalation via another person's phone and consented welfare checks for missing or discharged phones.
 - [Android Wi-Fi sharing](https://support.google.com/android/answer/9075847) · [Apple captive network guidance](https://support.apple.com/en-la/102554) · [Web Bluetooth limitations](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API).

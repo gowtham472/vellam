@@ -1,10 +1,10 @@
 # Vellam decisions and open questions
 
-**Current resident access · [Q27](#phone-only).** Phone only. The button kit remains an earlier experiment.
+**Current resident access · [Q49](#e220-drill).** Wi-Fi page or Android BLE on the same relay. [Q27](#phone-only) covers the earlier laptop-only exercise. [Documentation policy](#documentation-policy)
 
 **Last updated 2 January 2027** · [Verified AWS and GitHub release](#release-20270103). The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
 
-**Current scope** — A supervised [phone-only drill](docs/phone-drill.md) on shared Wi-Fi with a local operator. Fifty distinct identities have been exercised in software. No physical 50-phone trial, distant ward link or rescue service has been established.
+**Current scope** — [Q49 shared relay drill](#e220-drill) and the earlier [local Wi-Fi exercise](docs/phone-drill.md). No physical 50-phone trial, distant ward link or rescue service has been established.
 
 [Phones or buttons](#phones) · [50 simultaneous calls](#burst) · [Blackout path and buying](#build) · [Operations and welfare](#ops) · [Research and cost](#research) · [Drill and jury](#drill) · [Future entries](#future)
 
@@ -533,3 +533,23 @@ See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and
 **Evidence.** 191 application tests, 10 gateway tests, both phone exercises and city validation passed. All five published storm snapshots matched the Q44 local runs except generation times, covering 325 locality records and 2,600 timeline entries. The dry control remains local. The guarded forecast refresh skipped notifications and welfare checks. The public Chennai forecast returned 65 places with none missing and the scheduled grid returned 777 cells with none pending, failed or stale.
 
 **Open.** These checks establish software consistency only. Independent forecast evaluation, wet and dry field observations and physical Q45 relay trials remain open. The archived national presentation predates the IMD and direct BLE updates.
+
+<a id="e220-drill"></a>
+
+### Q49. Can both resident interfaces retrieve the same ward acknowledgement?
+
+**2 January 2027 · Implemented prototype.** The [E220 drill](gateway/drill/e220/README.md) implements [Q45](#lora-backbone) with the [Q47 UART pair](#uart-relay). A manual BOOT switch selects the Wi-Fi page or Android BLE service. Each fictional ticket maps to one incident in ESP32 flash. The ward laptop stores authenticated requests in SQLite before replying. The relay polls for operator and team updates. The phone echoes the returned state separately. A queued request alone never shows ward acknowledgement.
+
+**Software evidence.** The [integration exercise](gateway/drill/e220/check_relay.py) used the real Node desk, SQLite, USB bridge logic and simulated flash, GATT and serial transfers. Two tickets survived cross-interface checks, a withheld receipt, restart, repeated sends and stale replies without a second case per ticket. The Wi-Fi script and Android reply parser passed tests. The Android debug APK built and MicroPython compiled all five firmware modules.
+
+**Open.** No ESP32 USB devices were detected. Radio transmission defaults to locked pending equipment review and verified configuration. Test real reception, BOOT switching, power interruption, range, client compatibility and capacity. Tickets and unauthenticated local transport are for isolated drills only. No physical test, real SOS or deployment took place.
+
+<a id="documentation-policy"></a>
+
+### Q50. How will we keep every change and decision documented?
+
+**2 January 2027 · Standing instruction.** [AGENTS.md](AGENTS.md) extends Q23 to every project change. Update this log and the affected guides in the same task. Record the rationale, changed files, checks, results, limitations and open work. Preserve previous decisions and link their replacements.
+
+**Evidence.** The [overview](README.md), [team brief](docs/team-brief.md), [technical guide](docs/technical-guide.md), [architecture diagram](docs/architecture.md), [phone drill](docs/phone-drill.md) and [earlier button guide](gateway/drill/README.md) now distinguish Q49 from the laptop-only exercise and the Q48 deployment. The relay integration test and Wi-Fi page test passed again with fictional tickets.
+
+**Open.** These documentation changes are local. Q49 hardware checks remain outstanding. Update the publication record when a release is verified.

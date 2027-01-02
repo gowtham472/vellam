@@ -2,6 +2,8 @@
 
 [Back to the project overview](../README.md)
 
+**Offline SOS prototype · 2 January 2027.** The [E220 guide](../gateway/drill/e220/README.md) covers the shared ESP32 queue, Android BLE fallback, browser page, USB bridge and SQLite acknowledgements. [Q49](../decison.md#e220-drill) records local software evidence. Physical radio delivery and phone reception still need testing.
+
 **Will my street flood in the next 48 hours, how likely is it, why, and what should I do about it?**
 
 Vellam (the Tamil word for flood) answers that question for any place in India. It gives one

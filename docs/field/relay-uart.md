@@ -1,5 +1,7 @@
 # VELLAM | Two-day radio prototype
 
+**2 January 2027.** The [shared relay firmware and drill instructions](../../gateway/drill/e220/README.md) now cover both boards, the Android BLE client, Wi-Fi page and acknowledgement tests. The wiring and radio path still need physical verification.
+
 **1 January 2027 · Indoor test proposal · India**  
 [Supplier CSV](relay-uart-quote.csv) · [Shared relay design](../architecture.md#offline-sos-design) · [Previous integrated alternative](relay-purchase.md)
 
@@ -50,4 +52,4 @@ The [E220 manual](https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/20
 2. **Day 2.** Add a minimal local SOS page on the relay hotspot and a BLE GATT write and read service with the same incident handler. Use a BLE test client first. [Espressif marks active SoftAP and BLE coexistence as potentially unstable](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-guides/coexist.html). Start with explicit alternate modes. Show which mode is active. Switching must preserve pending cases and should be tested without a Wi-Fi connection. This does not prove automatic failover.
 3. **Day 3 if available.** Disable mobile data and internet. Send via Wi-Fi, read the stored ward response over BLE with the same ticket, then send a new BLE request. Disconnect the ward and verify pending status. Check power-bank sleep, range and repeated sends. An operator acknowledgement must remain distinct from a stored ward receipt.
 
-The existing SPI button firmware and laptop-hosted phone service require adaptation. These are proposed tests with fictional cases. No field delivery, security, runtime or 50-phone capacity has been demonstrated.
+The E220 implementation reuses the ward protocol and USB bridge with separate UART firmware. These physical tests remain proposed. No field delivery, security, runtime or 50-phone capacity has been demonstrated.

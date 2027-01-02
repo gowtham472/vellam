@@ -1,10 +1,20 @@
-# Vellam team brief | 30 December 2026
+# Vellam team brief | 2 January 2027
 
-**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · Select a route, then choose any component to see what it does. Dashed connections are proposed.
+**[Explore the interactive architecture](https://gowtham472.github.io/vellam/)** · The hosted diagram reflects the [Q48 release](../decison.md#release-20270103). See the [local architecture guide](architecture.md) for the subsequent E220 implementation.
 
-**Residents use an ordinary phone.** The new drill connects a browser to a nearby computer over Wi-Fi with the internet disconnected. The computer saves the test SOS and an operator can reply. No app download, SIM, Bluetooth pairing or household SOS button is required.
+## Current shared relay prototype
 
-## What changed?
+The [E220 drill](../gateway/drill/e220/README.md) uses the ESP32 Wi-Fi page first. For Bluetooth fallback, switch the running relay with BOOT and use the Android app. Both modes share one ticket and queue. A second ESP32 connects the ward laptop by USB. The laptop records each request in SQLite and sends status updates back through the same radio path.
+
+**What the resident sees.** Queued means the relay saved the request. Saved at ward confirms database storage. Operator acknowledged means a person marked the case seen. Team confirmation is separate. A phone echo confirms the client returned the status. It cannot establish that a resident read it.
+
+**Evidence.** [Q49](../decison.md#e220-drill) records software tests with two fictional tickets and simulated wireless links. The firmware compiled and the Android debug APK built. Physical delivery, power endurance and range remain unverified. Radio transmission starts disabled.
+
+## Earlier local Wi-Fi drill
+
+The [local exercise](phone-drill.md) connects a browser to a nearby computer over Wi-Fi with the internet disconnected. The computer saves the test SOS and an operator can reply. No app download, SIM, Bluetooth pairing or household SOS button is required.
+
+### What changed?
 
 Previously the gateway could hold a request during an outage, but a confirmation depended on a cloud server. We then tried a dedicated button per home. The team has chosen shared Wi-Fi and existing phones to reduce household cost. The button and radio experiments remain available for comparison.
 
@@ -28,7 +38,8 @@ Previously the gateway could hold a request during an outage, but a confirmation
 | [Phone drill](phone-drill.md) | Router and Pi setup, private cards, sample budget, instructions and failure tests. |
 | [Home router pilot](field/home-routers.md) | Two isolated Wi-Fi networks can share one local desk. Includes the software test, backup power calculations and a physical drill to run. |
 | [Phone trial sheet](field/phone-trials.csv) | Blank sheet for measuring joins, retries and correct replies. Never enter a private ticket. |
-| [System architecture](architecture.md) | What runs on the local computer and where the proposed ward link would go. |
+| [System architecture](architecture.md) | Shared relay, ward return path and current limits. |
+| [E220 setup and acceptance checks](../gateway/drill/e220/README.md) | Board provisioning, Android fallback, desk setup and physical drill. |
 | [Research review](offline-research.md) | Prior work, welfare checks, coverage, cost and the limits of earlier simulations. |
 | [Blackout drill](field/blackout-drill.md) | Test planning, evidence, power and operator handover. Includes earlier button tests. |
 | [Budget calculator](field/budget.html) | Download and open locally. Earlier shared-site and button scenarios. See the phone drill for current assumptions. |
@@ -41,5 +52,7 @@ Previously the gateway could hold a request during an outage, but a confirmation
 | [Contributor instructions](../AGENTS.md) | How to keep the running Q&A up to date. |
 
 ## For developers
+
+For the shared relay, run `python gateway/drill/e220/check_relay.py` and `node gateway/drill/e220/check_page.mjs` from the project root. The following files describe the separate laptop-hosted exercise.
 
 The [resident page](../engine/scripts/offline/phone.html) submits a code to the [resident server](../engine/scripts/offline/phones.ts). The [startup script](../engine/scripts/offline/start.ts) enables this only with `--phones`. The [local desk](../engine/scripts/offline/desk.ts) stores cases and the [operator page](../engine/scripts/offline/console.html) stays on the local computer. Run the [HTTP test](../gateway/drill/check_phones.py) before borrowing phones. The [previous change list](https://github.com/gowtham472/vellam/commit/5256ed414cc97779e066f95f67ce50c5fabdaf23) covers the earlier prototype.

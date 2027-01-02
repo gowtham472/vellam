@@ -1,6 +1,6 @@
 # Vellam offline button drill
 
-This is the earlier button experiment. For current resident access use the [phone-only Wi-Fi drill](../../docs/phone-drill.md).
+This is the earlier button experiment. Use the [shared E220 relay drill](e220/README.md) for Wi-Fi and Android BLE with a ward radio, or the [local Wi-Fi drill](../../docs/phone-drill.md) for a laptop-only desk.
 
 **For a distant ward office, follow the [two-way 433 MHz LoRa build](lora/README.md).**
 It uses a different registration, firmware and two physical transceivers, with an optional third relay.
