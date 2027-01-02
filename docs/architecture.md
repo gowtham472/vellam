@@ -28,6 +28,12 @@ The [two-router drill](field/home-routers.md) uses separate networks. Router A r
 
 The Android drill app connects directly to the relay's BLE service. No volunteer phone is required. Hold BOOT on the running relay for two seconds and release to change modes. If contact drops, check the same ticket again. Queued means ward delivery is unconfirmed. Test indoor discovery, permissions and reconnect behaviour on real devices. There is no iOS BLE client yet.
 
+### Proposed unattended neighbourhood relay
+
+Residents should never have to reach an outdoor relay to change modes. Test keeping the hotspot and BLE service available together. A resident who cannot use the Wi-Fi page could open the Android app from home and check the same ticket over BLE. Automatic switching inside an app is a separate feature. Both paths would use the same queue, E220 and ward receiver. Losing range to the relay or losing its power can interrupt both paths.
+
+The [ESP32 coexistence table](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/coexist.html) flags potential instability while Wi-Fi clients join or use an ESP32 hotspot alongside BLE. Compare against a separate battery-backed Wi-Fi access point serving nearby homes, with the relay connected to that local network as a Wi-Fi client and still offering BLE. That option requires different network configuration and additional equipment outside the current quote. Measure indoor coverage, simultaneous requests, reconnects, power use and return receipts before selecting a field design. The current firmware and simulator still use alternate modes.
+
 The drill polls in round-robin order with jitter and one authenticated incident per ticket. The ward deduplicates retries. Only a phone echo advances the displayed delivery confirmation at the desk. Operator acknowledgement and team acceptance are separate. Priority scheduling and cloud reconciliation remain proposed.
 
 The [E220 relay](../gateway/drill/e220/README.md) uses separate firmware from the [earlier household radio experiment](../gateway/drill/lora/README.md). See [Q45](../decison.md#lora-backbone) for the design and [Q49](../decison.md#e220-drill) for implementation evidence.

@@ -4,6 +4,8 @@
 
 <h1 align="center">Vellam</h1>
 
+[Project handbook · PDF](docs/Vellam-Handbook.pdf) · [Markdown edition](docs/Vellam-Handbook.md) · 2 January 2027. The first 18 chapters cover the offline network and proposed field installation.
+
 [Shared ESP32 and E220 offline SOS drill](gateway/drill/e220/README.md) · Wi-Fi page, Android BLE fallback and two-way ward receipts. Software exercise only.
 
 [Wiring designer](https://gowtham472.github.io/vellam/wiring.html) · [Excel parts list](docs/field/Vellam-SOS.xlsx) · [Printable drill kit](docs/field/Vellam-Print-Kit.pdf) · [Instructions and limits](docs/field/relay-uart.md#virtual-wiring)

@@ -591,3 +591,17 @@ See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and
 **2 January 2027 · Clarification.** The [equipment comparison](docs/field/relay-uart.md#where-did-the-older-equipment-go) separates the [two-router trial](docs/field/home-routers.md) and [Pi radio desk](gateway/drill/lora/README.md) from [Q45](#lora-backbone), [Q49](#e220-drill) and [Q53](#field-kit-release). Direct Android BLE replaces the volunteer handoff for this drill. The first ESP32 provides the hotspot or BLE. The second ESP32 and E220 form the ward receiver. The battery-powered laptop runs the desk. The old ₹500 contingency is outside the new estimate. Adding it to ₹3,934 gives ₹4,434.
 
 **Evidence and open work.** Checked the [running instructions](gateway/drill/e220/README.md) and the earlier guides. The [CI rerun](https://github.com/gowtham472/vellam/actions/runs/53304624587) passed. This clarification changes no hardware or firmware. Range, battery life, physical BLE handover and delivered cost still need confirmation.
+
+<a id="unattended-access"></a>
+
+### Q55. Can residents use BLE from home without reaching the relay, and where does the ward fit?
+
+**2 January 2027 · Proposal.** Keep the [Q45 shared LoRa path](#lora-backbone) and test [unattended access](docs/architecture.md#proposed-unattended-neighbourhood-relay). Several homes could use one nearby Wi-Fi access point. A compatible Android client could reach the same relay directly by BLE within range. The ward receiver connects to the ward desk by USB. Its receipt returns over LoRa and the phone checks the same ticket locally.
+
+**Evidence and open work.** [Q49](#e220-drill) and Q54 describe the current [one-mode firmware](gateway/drill/e220/main.py). An operator must still toggle BOOT. [Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/coexist.html) documents shared radio airtime and unstable hotspot coexistence under client connections. Test both interfaces together under load and compare with a separate powered access point. Neither unattended fallback nor a house count is verified. No firmware, budget or deployment changed.
+
+### Q56. Where is the complete system walkthrough, including the offline network and AI rationale?
+
+**2 January 2027 · Local handbook.** The [132-page PDF](docs/Vellam-Handbook.pdf) and [Markdown edition](docs/Vellam-Handbook.md) consolidate the project at revision 432069e with the [Q55 proposal](#unattended-access) identified separately. The [overview](README.md) links both editions. The [assembly illustration](docs/assets/offline-wiring-overview.png) shows the browser model. The first 18 chapters cover the local system. Chapters 21 and 22 explain deterministic decisions, label gaps and the optional photo model. Later chapters cover screens, data sources, operational choices, implementation notes and six event records.
+
+**Checks and limits.** Verified 69 distinct chapter destinations, checked page fit and sampled rendered pages. Repository file links were checked locally. This is a documentation snapshot. No new connectivity, field trials, hardware checks, performance measurements or deployments took place. Validate the field design and keep source and evidence dates with future revisions.
