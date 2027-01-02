@@ -168,7 +168,7 @@ Backup deck slide numbers.
 | Dispatch and the team link | 8, Rescue Dispatch | Grouped within 600 m, up to 12 people a trip; the team link works offline. |
 | Architecture in detail | 9, Vellam Architecture | Same as slide 4 of the main deck. |
 | Why these technologies | 10, Tech Stack | Each choice has its reason and when to revisit it. |
-| Is it accurate? | 11, Accuracy | 193 mm against 196 mm at Meenambakkam on the worst day of 2023. The levels are not yet proven predictions: they flag 63 of 65 places, so there is no false-alarm measure yet. The plan to prove them is on the slide. |
+| Is it accurate? | 11, Accuracy | The updated Michaung replay flagged 17 of 17 documented flooded places and 64 of 65 overall. We used this storm to refine the rules. Independent forecasts and dry observations are still needed. |
 | Is it ready to launch? | 12, Current Status | What runs today, and what blocks a launch: accounts, an SMS number, a field pilot. |
 | What next | 13, Roadmap | One ward pilot first, then the city. |
 

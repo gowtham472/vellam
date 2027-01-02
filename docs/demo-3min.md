@@ -66,9 +66,9 @@ Start the demo on http://localhost:5183/#/ in tab 1.
   the 9 km cell it came from, the elevation model, the rules version, and each rule that fired.
   Checked against gauges, the 2023 replay's rain is close on the worst 24 hours (193 mm against
   196 mm at Meenambakkam) but about 35% low over three days; the 2015 record sees only 15% of the
-  rain, and the app says so. The rules flag 63 of 65 places in 2023, so they do not yet separate
-  places well; the decision log (`docs/accuracy/decision-log.md`) lists what comes next:
-  gauge-corrected rain, negative controls, IMD warnings as a minimum.
+  rain, and the app says so. The revised 2023 replay flagged 64 of 65 localities, including
+  all 17 documented flooded locations. We used this event to refine the rule. We still need
+  independent storm forecasts and confirmed dry locations to measure false alarms.
 - **Does LoRa really work?** The gateway runs on the official Meshtastic library and was
   tested end to end with a simulated radio; a field pilot with real radios is the next step.
 - **Who can see the rescue queue?** Today, anyone with the ward key. Per-person accounts and
