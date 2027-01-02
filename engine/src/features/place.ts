@@ -39,7 +39,7 @@ export async function viewPlace(deps: ServiceDependencies, point: Point, date?: 
     guidance: guidanceFor(assessment.level),
     reports,
     sources: { guidance: GUIDANCE_SOURCE, helplines: HELPLINE_SOURCE },
-    helplines: HELPLINES.filter((line) => line.reach === 'INDIA' || assessment.mapped),
+    helplines: HELPLINES.filter((line) => line.reach === 'INDIA' || assessment.cityId === 'chennai'),
   };
 }
 

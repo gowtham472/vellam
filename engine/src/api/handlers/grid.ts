@@ -8,7 +8,7 @@ import { buildGrid } from '../../pipeline/grid.ts';
  */
 const deps = awsDependencies({ pauseMs: 400 });
 
-export async function handler(): Promise<{ cells: number; pending: number; failed: number; stale: boolean }> {
-  const grid = await buildGrid(deps);
+export async function handler(event?: { city?: string }): Promise<{ cells: number; pending: number; failed: number; stale: boolean }> {
+  const grid = await buildGrid(deps, event?.city !== undefined ? { city: event.city } : {});
   return { cells: grid.cells.length, pending: grid.pending, failed: grid.failed, stale: grid.stale };
 }

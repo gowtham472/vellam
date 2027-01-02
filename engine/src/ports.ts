@@ -1,4 +1,5 @@
 import type { Repository } from './api/repository.ts';
+import type { CityPack } from './data/cities.ts';
 import type { ReservoirReport } from './core/reservoirs.ts';
 import type { Assessment, Catchment, HourlyRain, Point, RainSource, SeaLevel, Terrain } from './core/types.ts';
 import type { CheckedHour } from './core/verify.ts';
@@ -38,6 +39,7 @@ export interface DecisionRecord {
 }
 
 export interface ServiceDependencies {
+  readonly cities?: readonly CityPack[];
   readonly repository: Repository;
   fetchForecast(point: Point, now: Date): Promise<RainSeries>;
   fetchReplay(point: Point, date: string): Promise<RainSeries>;

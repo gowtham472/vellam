@@ -6,7 +6,7 @@ import { requireWardKey } from '../features/ward-key.ts';
 import { subscribe } from '../features/alerts.ts';
 import { trackRecord, viewPlace } from '../features/place.ts';
 import { createReport, reportsAround } from '../features/reports.ts';
-import { listPlaces } from '../data/reference.ts';
+import { CITY_PACKS, cityAt, cityById, datasetKey, listPlaces } from '../data/reference.ts';
 import { reservoirsFor } from '../pipeline/context.ts';
 import { LIVE_GRID } from '../pipeline/grid.ts';
 import { citySnapshot } from '../pipeline/snapshot.ts';
@@ -53,11 +53,20 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
   const header = (name: string): string | undefined => request.headers?.[name];
   try {
     const route = `${request.method} ${request.path}`;
+    const cityId = request.query['city'];
+    const selected = () => cityId === undefined ? undefined : cityById(cityId, deps.cities);
     switch (route) {
+      case 'GET /cities':
+        return { status: 200, headers: SHARED_CACHE, body: (deps.cities ?? CITY_PACKS).map(({ id, name, revision, grid, places }) =>
+          ({ id, name, revision, grid, localities: places.length })) };
       case 'GET /places':
-        return { status: 200, body: listPlaces(), headers: SHARED_CACHE };
-      case 'GET /assess':
-        return { status: 200, body: await viewPlace(deps, readPoint(request.query), readDate(request.query['date'])) };
+        return { status: 200, body: listPlaces(selected()), headers: SHARED_CACHE };
+      case 'GET /assess': {
+        const point = readPoint(request.query);
+        const city = selected();
+        if (city && cityAt(point, deps.cities)?.id !== city.id) throw new HttpError(400, 'Point outside selected city');
+        return { status: 200, body: await viewPlace(deps, point, readDate(request.query['date'])) };
+      }
       case 'GET /track-record':
         return { status: 200, body: await trackRecord(deps, readPoint(request.query)) };
       case 'GET /reports':
@@ -65,11 +74,12 @@ export async function routeRequest(deps: ServiceDependencies, request: ApiReques
       case 'POST /reports':
         return { status: 201, body: await createReport(deps, parseBody(request.body)) };
       case 'GET /reservoirs':
+        if (selected() && cityId !== 'chennai') throw new HttpError(404, 'No reservoir feed configured for this city');
         return { status: 200, body: await reservoirsFor(deps, readDate(request.query['date'])) };
       case 'GET /city':
-        return { status: 200, body: await citySnapshot(deps, readDate(request.query['date'])), headers: SHARED_CACHE };
+        return { status: 200, body: await citySnapshot(deps, readDate(request.query['date']), cityId), headers: SHARED_CACHE };
       case 'GET /grid': {
-        const grid = await deps.repository.getGrid(LIVE_GRID);
+        const grid = await deps.repository.getGrid(datasetKey(selected(), LIVE_GRID));
         if (grid === undefined) throw new HttpError(404, 'The city grid has not been built yet');
         return { status: 200, body: grid, headers: SHARED_CACHE };
       }

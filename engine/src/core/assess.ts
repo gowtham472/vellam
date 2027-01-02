@@ -3,6 +3,7 @@ import { median } from './geo.ts';
 import { burstWithin, classifyDailyRain, describeRainClass, IMD_CLASSIFICATION_URL, rainBefore, rankOfRainClass, roundMm } from './rain.ts';
 import { reservoirFactor, reservoirFloor, type RiverExposure } from './reservoirs.ts';
 import { highestSea, highTideMark } from './tide.ts';
+import { atHistoryBoundary, FLOODED_AREA_METRES, HISTORY_PROBE_METRES, HISTORY_PROBES } from './water.ts';
 import type {
   Assessment,
   Decision,
@@ -34,7 +35,7 @@ import type {
  * noise; a first version using 2 m and 3 m described Velachery as raised ground.
  */
 export const FLOODED_STREET_METRES = 60;
-export const FLOODED_AREA_METRES = 200;
+export { FLOODED_AREA_METRES };
 export const RAISED_GROUND_METRES = 10;
 export const LOW_GROUND_METRES = 5;
 export const DEPRESSION_METRES = 5;
@@ -62,7 +63,7 @@ const BURST_HOURS = 3;
  * assessment records it, so a result can be traced to the rules that made it. Each change
  * is an entry in docs/accuracy/decision-log.md.
  */
-export const RULES_VERSION = '2026.12.3';
+export const RULES_VERSION = '2027.01.3';
 
 const WINDOW_HOURS = 6;
 const WINDOW_COUNT = 8;
@@ -86,6 +87,11 @@ export function levelFor(rainClass: RainClass, susceptibility: Susceptibility): 
 }
 
 export interface AssessmentInput {
+  readonly cityId?: string;
+  readonly cityRevision?: string;
+  readonly historyThrough?: string;
+  readonly historySource?: string;
+  readonly waterSource?: string;
   readonly point: Point;
   /** Hourly rain covering at least the 72 hours before `nowIndex` and the 48 hours after. */
   readonly series: readonly HourlyRain[];
@@ -100,6 +106,8 @@ export interface AssessmentInput {
   readonly waterSearched?: boolean;
   /** Metres to the nearest street marked as flooded in December 2015, when within a kilometre. */
   readonly floodedStreetMetres?: number;
+  /** Number of surrounding probes within the standard historical flood radius. */
+  readonly historyHits?: number;
   /** The reservoir upstream, when the place is beside a river one empties into. */
   readonly riverExposure?: RiverExposure;
   /** The land that drains towards the place, when its elevation could be traced. */
@@ -115,7 +123,8 @@ export function assess(input: AssessmentInput): Assessment {
     (best, w) => (best === undefined || w.trailing24hMm > best.trailing24hMm ? w : best),
     undefined,
   );
-  const factors = placeFactors(terrain, nearestWater, floodedStreetMetres);
+  const historyLabel = input.cityId === undefined || input.cityId === 'chennai' ? 'in 2015' : 'in local records';
+  const factors = placeFactors(terrain, nearestWater, floodedStreetMetres, historyLabel, input.historySource, input.waterSource);
   const reservoir = reservoirFactor(input.riverExposure);
   if (reservoir !== undefined) factors.push(reservoir);
   const soaked = saturationFactor(series, nowIndex, basis);
@@ -123,6 +132,12 @@ export function assess(input: AssessmentInput): Assessment {
   const upstream = upstreamFactor(input.catchment, wettest?.trailing24hMm ?? 0, basis);
   if (upstream !== undefined) factors.push(upstream);
   const baseWeight = weightOf(factors);
+  // A reference point just outside the cutoff can hide risk on neighbouring streets.
+  // Only use the boundary check when there is no other factor. It cannot stack with
+  // direct evidence, override raised terrain or turn HIGH into SEVERE.
+  const hits = input.historyHits ?? 0;
+  const boundary = mapped && factors.length === 0 && atHistoryBoundary(floodedStreetMetres) &&
+    Number.isInteger(hits) && hits >= HISTORY_PROBES / 2 && hits <= HISTORY_PROBES;
 
   // A heavy release holds every window at its floor: the bulletin describes the river for
   // the whole period, not one six hour stretch of it.
@@ -134,9 +149,11 @@ export function assess(input: AssessmentInput): Assessment {
     const tideLocked =
       highTide !== undefined && sea !== undefined && sea >= highTide && rankOfRainClass(rainClass) >= rankOfRainClass('HEAVY');
     const fromRain = levelFor(rainClass, susceptibilityFromWeight(baseWeight + (tideLocked ? 1 : 0)));
-    const level = floor !== undefined && rank(floor.level) > rank(fromRain) ? floor.level : fromRain;
+    const usual = floor !== undefined && rank(floor.level) > rank(fromRain) ? floor.level : fromRain;
+    const guarded = boundary && rainClass === 'VERY_HEAVY' && usual === 'WATCH';
+    const level = guarded ? 'HIGH' : usual;
     const burst = rainClass !== window.rainClass;
-    return { ...window, level, ...(tideLocked ? { tideLocked: true } : {}), ...(burst ? { burst: true as const } : {}) };
+    return { ...window, level, ...(guarded ? { historyHits: hits } : {}), ...(tideLocked ? { tideLocked: true } : {}), ...(burst ? { burst: true as const } : {}) };
   });
   const locked = windows.find((window) => window.tideLocked === true);
   if (locked !== undefined) factors.push(tideFactor(locked, windows.filter((window) => window.tideLocked === true).length));
@@ -156,13 +173,23 @@ export function assess(input: AssessmentInput): Assessment {
       source: 'MAP',
       statement:
         input.waterSearched === true
-          ? 'This place is outside Chennai, where no record of past flooding is held. Water within 1 km was read from OpenStreetMap'
-          : 'This place is outside Chennai, where no record of past flooding is held, and the map of water nearby could not be read, so distance to water was not assessed',
+          ? 'There is no local flood history for this place. Water within 1 km was read from OpenStreetMap'
+          : 'There is no local flood history for this place. The map of water nearby could not be read, so distance to water was not assessed',
     });
+  } else if (input.cityId && !input.historyThrough) {
+    evidence.push({ source: 'HISTORY', statement: 'No earlier flood record covers this location and date. Flood history was excluded' });
   }
   const risky = factors.filter((factor) => factor.weight > 0).length;
   const rainLevel = levelFor(wettest?.rainClass ?? 'LIGHT', susceptibility);
-  evidence.push(judgementEvidence(wettest?.rainClass ?? 'LIGHT', risky, rainLevel));
+  if (windows.some((window) => window.historyHits !== undefined)) {
+    evidence.push({
+      source: 'HISTORY',
+      statement: `The nearest street marked flooded ${historyLabel} is ${floodedStreetMetres} m away. At ${hits} of ${HISTORY_PROBES} points ${HISTORY_PROBE_METRES} m around this location, a marked street is within ${FLOODED_AREA_METRES} m. With very heavy rain, Vellam raises WATCH to HIGH as a precaution. This does not confirm flooding here`,
+      link: input.historySource ?? FLOOD_HISTORY_URL,
+    });
+  } else {
+    evidence.push(judgementEvidence(wettest?.rainClass ?? 'LIGHT', risky, rainLevel));
+  }
   if (floor !== undefined && rank(floor.level) > rank(rainLevel)) evidence.push(floor.evidence);
 
   return {
@@ -179,6 +206,9 @@ export function assess(input: AssessmentInput): Assessment {
     ...(nearestWater === undefined ? {} : { nearestWater }),
     ...(floodedStreetMetres === undefined ? {} : { floodedStreetMetres }),
     mapped,
+    ...(input.cityId && { cityId: input.cityId }),
+    ...(input.cityRevision && { cityRevision: input.cityRevision }),
+    ...(input.historyThrough && { historyThrough: input.historyThrough }),
     ...(input.waterSearched === true ? { waterSearched: true } : {}),
     ...(input.catchment === undefined ? {} : { catchment: input.catchment }),
     ...(input.seaLevel === undefined ? {} : { tidal: true }),
@@ -217,7 +247,13 @@ function decisionsFor(
     decisions.push({
       step: 'WINDOW',
       outcome: window.level,
-      inputs: { start: window.start, trailing24hMm: window.trailing24hMm, burst3hMm: window.burst3hMm, rainClass: effectiveClass(window) },
+      inputs: {
+        start: window.start, trailing24hMm: window.trailing24hMm, burst3hMm: window.burst3hMm, rainClass: effectiveClass(window),
+        ...(window.historyHits === undefined ? {} : {
+          historyHits: window.historyHits, historyProbes: HISTORY_PROBES, probeMetres: HISTORY_PROBE_METRES,
+          historicalRadiusMetres: FLOODED_AREA_METRES, beforeHistoryCheck: 'WATCH',
+        }),
+      },
     });
   }
   if (floor !== undefined) decisions.push({ step: 'RESERVOIR_FLOOR', outcome: floor, inputs: { appliesTo: 'every window' } });
@@ -229,20 +265,31 @@ function rank(level: Level): number {
   return LEVELS.indexOf(level);
 }
 
+/** Include a window-specific precaution in summaries without counting it twice as a location factor. */
+export function assessmentReasons(assessment: Assessment): string[] {
+  const reasons = assessment.factors.map((factor) => factor.title);
+  if (assessment.windows.some((window) => window.historyHits !== undefined)) {
+    reasons.push(assessment.cityId && assessment.cityId !== 'chennai'
+      ? 'Very heavy rain near streets with recorded flooding' : 'Very heavy rain near streets marked flooded in 2015');
+  }
+  return reasons;
+}
+
 export const FLOOD_HISTORY_URL = 'https://github.com/osm-in/flood-map';
 
-function placeFactors(terrain: Terrain, nearestWater: NearestWater | undefined, floodedStreetMetres: number | undefined): Factor[] {
+function placeFactors(terrain: Terrain, nearestWater: NearestWater | undefined, floodedStreetMetres: number | undefined,
+  label: string, historySource = FLOOD_HISTORY_URL, waterSource = 'https://www.openstreetmap.org/copyright'): Factor[] {
   const factors: Factor[] = [];
   if (floodedStreetMetres !== undefined && floodedStreetMetres <= FLOODED_AREA_METRES) {
     const onStreet = floodedStreetMetres <= FLOODED_STREET_METRES;
     factors.push({
       id: 'FLOODED_BEFORE',
-      title: onStreet ? 'This street flooded in 2015' : 'Streets nearby flooded in 2015',
+      title: onStreet ? `This street flooded ${label}` : `Streets nearby flooded ${label}`,
       weight: onStreet ? 2 : 1,
       evidence: {
         source: 'HISTORY',
-        statement: `Residents marked a street ${String(floodedStreetMetres)} m from here as flooded during the December 2015 floods`,
-        link: FLOOD_HISTORY_URL,
+        statement: `A street ${String(floodedStreetMetres)} m from here was marked flooded ${label}`,
+        link: historySource,
       },
     });
   }
@@ -292,7 +339,7 @@ function placeFactors(terrain: Terrain, nearestWater: NearestWater | undefined, 
       evidence: {
         source: 'MAP',
         statement: `${label} is ${String(nearestWater.distanceMetres)} m away and can overflow or back up into nearby streets`,
-        link: 'https://www.openstreetmap.org/copyright',
+        link: waterSource,
       },
     });
   }

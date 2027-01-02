@@ -15,6 +15,7 @@
     "offline": "node engine/scripts/offline/start.ts",
     "dev:web": "npm run dev --workspace @vellam/web",
     "backtest": "node engine/scripts/backtest.ts",
+    "city:check": "node engine/scripts/validate-city.ts",
     "deploy:platform": "npm run build --workspace @vellam/engine && cd infrastructure && sam deploy",
     "deploy:web": "node infrastructure/deploy-web.mjs"
   },

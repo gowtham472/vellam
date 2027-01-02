@@ -12,6 +12,11 @@ export class HttpError extends Error {
 
 /** Reads `lat` and `lon` and rejects anything that is not a place in India. */
 export function readPoint(source: Record<string, unknown>): Point {
+  for (const value of [source['lat'], source['lon']]) {
+    if (typeof value !== 'number' && !(typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim()))) {
+      throw new HttpError(400, 'lat and lon are required numbers');
+    }
+  }
   const lat = Number(source['lat']);
   const lon = Number(source['lon']);
   if (source['lat'] === undefined || source['lon'] === undefined || !Number.isFinite(lat) || !Number.isFinite(lon)) {
@@ -25,7 +30,8 @@ export function readPoint(source: Record<string, unknown>): Point {
 
 export function readDate(value: string | undefined): string | undefined {
   if (value === undefined || value === '') return undefined;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) ||
+      new Date(value).toISOString().slice(0, 10) !== value) {
     throw new HttpError(400, 'date must look like 2023-12-04');
   }
   return value;

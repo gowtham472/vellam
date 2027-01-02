@@ -1,0 +1,25 @@
+[
+  {
+    "id": "demo-pune",
+    "name": "Synthetic test area",
+    "revision": "demo-1",
+    "grid": { "south": 18.51, "west": 73.85, "north": 18.52, "east": 73.86, "step": 0.01 },
+    "places": [
+      { "name": "Test East", "lat": 18.515, "lon": 73.855 },
+      { "name": "Test West", "lat": 18.516, "lon": 73.851 }
+    ],
+    "water": {
+      "source": "https://example.org/water",
+      "bounds": [18.45, 73.8, 18.59, 73.9],
+      "names": ["Test lake"], "kinds": ["lake"],
+      "points": [[18.512, 73.855, 0, 0]]
+    },
+    "history": {
+      "through": "2020-10-01",
+      "source": "https://example.org/history",
+      "bounds": [18.50, 73.84, 18.53, 73.88],
+      "points": [[18.515, 73.855]]
+    }
+  }
+]
+

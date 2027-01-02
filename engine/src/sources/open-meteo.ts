@@ -159,6 +159,23 @@ function rainFrom(body: CellResponse, nowAt: (series: readonly HourlyRain[]) => 
   const unfilled = times.map((time) => ({ time, mm: 0 }));
   const nowIndex = nowAt(unfilled);
   if (nowIndex < 0) throw new Error(`The ${what} does not cover the hour asked for`);
+  if (nowIndex < READ_BEFORE || times.length < nowIndex + READ_AFTER || values.length < nowIndex + READ_AFTER) {
+    throw new Error(`The ${what} does not cover 72 previous and 48 following hours`);
+  }
+  if (body.latitude === undefined || body.longitude === undefined || !Number.isFinite(body.latitude) ||
+      !Number.isFinite(body.longitude) || Math.abs(body.latitude) > 90 || Math.abs(body.longitude) > 180) {
+    throw new Error('Weather service returned an invalid model cell');
+  }
+  for (let i = 0; i < times.length; i++) {
+    const stamp = times[i];
+    const instant = Date.parse(stamp + 'Z');
+    if (!Number.isFinite(instant) || new Date(instant).toISOString().slice(0,16) !== stamp ||
+        (i > 0 && instant - Date.parse(times[i-1] + 'Z') !== 3_600_000)) {
+      throw new Error('Weather service returned missing or repeated hours');
+    }
+    const mm = values[i];
+    if (mm !== null && mm !== undefined && (!Number.isFinite(mm) || mm < 0)) throw new Error('Invalid precipitation');
+  }
   const filled = fillGaps(times, values, Math.max(0, nowIndex - READ_BEFORE), nowIndex + READ_AFTER);
   if (filled.longestGap > MAX_FILLED_GAP_HOURS) {
     throw new Error(`The ${what} from ${source.model} is missing ${String(filled.gapHours)} hours of rain, ${String(filled.longestGap)} in a row`);
@@ -166,7 +183,7 @@ function rainFrom(body: CellResponse, nowAt: (series: readonly HourlyRain[]) => 
   return {
     series: filled.series,
     nowIndex,
-    source: { ...source, cell: { lat: body.latitude ?? Number.NaN, lon: body.longitude ?? Number.NaN }, gapHours: filled.gapHours },
+    source: { ...source, cell: { lat: body.latitude, lon: body.longitude }, gapHours: filled.gapHours },
   };
 }
 
@@ -217,7 +234,9 @@ export async function fetchTerrain(point: Point): Promise<Terrain> {
     `https://api.open-meteo.com/v1/elevation?latitude=${points.map((p) => p.lat.toFixed(5)).join(',')}&longitude=${points.map((p) => p.lon.toFixed(5)).join(',')}`,
   );
   const [elevation, ...surroundings] = body.elevation;
-  if (elevation === undefined) throw new Error('Open-Meteo returned no elevation for this place');
+  if (elevation === undefined || body.elevation.length !== points.length || !body.elevation.every(Number.isFinite)) {
+    throw new Error('Open-Meteo returned incomplete elevation data');
+  }
   return { elevation, surroundings };
 }
 
@@ -247,7 +266,7 @@ export async function fetchEnsemble(point: Point): Promise<Ensemble> {
     const member = new Map<string, number>();
     times.forEach((time, i) => {
       const value = values[i];
-      if (value !== null && value !== undefined) member.set(time, value);
+      if (value !== null && value !== undefined && Number.isFinite(value) && value >= 0) member.set(time, value);
     });
     return member;
   });
@@ -267,7 +286,7 @@ export async function fetchSeaLevel(point: Point): Promise<SeaLevel | undefined>
   const levels = hourlySeries(body, 'sea_level_height_msl');
   const hours = (body.hourly?.time ?? []).flatMap((time, i) => {
     const metres = levels[i];
-    return metres === null || metres === undefined ? [] : [{ time, metres }];
+    return metres === null || metres === undefined || !Number.isFinite(metres) ? [] : [{ time, metres }];
   });
   return hours.length === 0 ? undefined : { hours };
 }

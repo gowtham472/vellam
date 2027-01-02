@@ -29,18 +29,22 @@ export function checkForecast(date: string, forecastMm: number, observedMm: numb
 
 /** Groups hours into days and checks each day that has all 24 hours of both series. */
 export function dailyChecks(hours: readonly CheckedHour[]): ForecastCheck[] {
-  const days = new Map<string, { observed: number; forecast: number; complete: number }>();
+  const days = new Map<string, { observed: number; forecast: number; hours: Set<string>; duplicate: boolean }>();
   for (const hour of hours) {
-    if (hour.observedMm === null || hour.dayAheadMm === null) continue;
+    if (hour.observedMm === null || hour.dayAheadMm === null || !Number.isFinite(hour.observedMm) ||
+        !Number.isFinite(hour.dayAheadMm) || hour.observedMm < 0 || hour.dayAheadMm < 0 ||
+        !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):00$/.test(hour.time)) continue;
     const date = hour.time.slice(0, 10);
-    const day = days.get(date) ?? { observed: 0, forecast: 0, complete: 0 };
+    if (!Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) continue;
+    const day = days.get(date) ?? { observed: 0, forecast: 0, hours: new Set<string>(), duplicate: false };
+    if (day.hours.has(hour.time)) day.duplicate = true;
+    day.hours.add(hour.time);
     day.observed += hour.observedMm;
     day.forecast += hour.dayAheadMm;
-    day.complete += 1;
     days.set(date, day);
   }
   return [...days.entries()]
-    .filter(([, day]) => day.complete === 24)
+    .filter(([, day]) => day.hours.size === 24 && !day.duplicate)
     .map(([date, day]) => checkForecast(date, day.forecast, day.observed))
     .sort((a, b) => a.date.localeCompare(b.date));
 }

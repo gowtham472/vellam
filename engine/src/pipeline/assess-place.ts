@@ -20,6 +20,8 @@ import type { ServiceDependencies } from '../ports.ts';
 import { chennaiHour } from '../sources/open-meteo.ts';
 import { gatherContext } from './context.ts';
 import { MissingInputs, optional } from './optional.ts';
+import { cityAt } from '../data/reference.ts';
+import { adjustReplay } from './imd.ts';
 import { liveRain, replayRain } from './rain.ts';
 
 /**
@@ -39,7 +41,11 @@ export async function assessPlace(deps: ServiceDependencies, point: Point, date?
   const live = date === undefined;
   if (live) {
     const cached = await deps.repository.getAssessment(point, hour);
-    if (cached !== undefined) return cached;
+    const city = cityAt(point, deps.cities);
+    if (cached?.point.lat === point.lat && cached.point.lon === point.lon &&
+        cached.cityId === city?.id && cached.cityRevision === city?.revision &&
+        cached.decisions?.at(-1)?.inputs['rulesVersion'] === RULES_VERSION &&
+        (lookUpWater === false || city || !deps.fetchNearbyWater || cached.waterSearched)) return cached;
   }
   const missing = new MissingInputs();
   const [rainInput, context, ensemble] = await Promise.all([
@@ -47,7 +53,7 @@ export async function assessPlace(deps: ServiceDependencies, point: Point, date?
     gatherContext(deps, point, { lookUpWater, missing, ...(live ? {} : { date }) }),
     live && deps.fetchEnsemble !== undefined ? optional('ENSEMBLE', deps.fetchEnsemble.bind(undefined, point), missing) : Promise.resolve(undefined),
   ]);
-  const { rain } = rainInput;
+  const rain = !live && context.cityId === 'chennai' ? adjustReplay(rainInput.rain, point) : rainInput.rain;
   const input: AssessmentInput = {
     point,
     series: rain.series,
@@ -72,18 +78,22 @@ export async function assessPlace(deps: ServiceDependencies, point: Point, date?
         }
       : undefined;
   if (quality !== undefined) assessment = { ...assessment, quality };
-  // ERA5 smooths a city storm across 31 km cells: for 1 December 2015 it records about a
-  // seventh of what IMD reported. Such a replay says so in its own evidence
-  // (docs/accuracy/decision-log.md, D-003).
-  if (rain.source?.dataset === 'REANALYSIS') {
+  if (rain.source?.imdDays) {
+    assessment = { ...assessment, evidence: [...assessment.evidence, {
+      source: 'JUDGEMENT',
+      statement: `IMD daily rainfall adjusted ${rain.source.imdDays.length} days of ${rain.source.model} rain. The hourly pattern is modelled. Nearby grid cells cannot resolve street rainfall.`,
+      link: 'https://imdpune.gov.in/cmpg/Griddata/Rainfall_25_NetCDF.html',
+    }] };
+  } else if (rain.source?.dataset === 'REANALYSIS') {
     assessment = {
       ...assessment,
       evidence: [
         ...assessment.evidence,
         {
           source: 'JUDGEMENT',
-          statement: `This replay's rain is from the ERA5 reanalysis (about ${String(rain.source.resolutionKm ?? 31)} km cells), the only hourly record before 2017. It under-records city storms: in the 24 hours to 08:30 on 2 December 2015 it shows 51 mm over Chennai where IMD reported 345 mm, so this level understates what happened`,
-          link: 'https://earthobservatory.nasa.gov/images/87131/historic-rainfall-floods-southeast-india',
+          statement: `This replay uses ERA5 (about ${String(rain.source.resolutionKm ?? 31)} km cells). Local rainfall peaks can be much higher than the estimate` +
+            (context.cityId === 'chennai' && date === '2015-12-01' ? '. ERA5 shows 51 mm over Chennai where IMD reported 345 mm' : ''),
+          ...(context.cityId === 'chennai' && date === '2015-12-01' && { link: 'https://earthobservatory.nasa.gov/images/87131/historic-rainfall-floods-southeast-india' }),
         },
       ],
     };

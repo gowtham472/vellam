@@ -1,7 +1,7 @@
 import { distanceMetres } from '../core/geo.ts';
 import type { CheckInState, FloodMemory, Level, Point, WaterDepth, WaterReport } from '../core/types.ts';
 import { readPoint } from '../api/http.ts';
-import { floodedStreetNear } from '../data/reference.ts';
+import { cityAt, floodedStreetNear } from '../data/reference.ts';
 import type { ServiceDependencies } from '../ports.ts';
 import { citySnapshot } from '../pipeline/snapshot.ts';
 
@@ -64,6 +64,8 @@ export interface PriorityStreet {
 const LASTING: Readonly<Record<string, number>> = {
   'This street flooded in 2015': 3,
   'Streets nearby flooded in 2015': 2,
+  'This street flooded in local records': 3,
+  'Streets nearby flooded in local records': 2,
   'Collects water from upstream': 2,
   'Lower than its surroundings': 1,
   'Low ground': 1,
@@ -84,7 +86,7 @@ export function memoryPriority(memory: FloodMemory, floodedStreetMetres: number 
   }
   if (floodedStreetMetres !== undefined && floodedStreetMetres <= 200) {
     score += 2;
-    reasons.push('Flooded in 2015');
+    reasons.push('Past flooding nearby');
   }
   return { name: `Street at ${memory.point.lat.toFixed(4)}, ${memory.point.lon.toFixed(4)}`, point: memory.point, score, reasons };
 }
@@ -121,7 +123,7 @@ export async function wardView(deps: ServiceDependencies, query: Record<string, 
     deps.repository.reportsNear(centre, now, Math.ceil(radiusMetres / REPORT_CELL_METRES)),
     deps.repository.listCheckIns(500),
     deps.repository.listFloodMemory(1000),
-    citySnapshot(deps).catch(() => undefined),
+    citySnapshot(deps, undefined, cityAt(centre, deps.cities)?.id).catch(() => undefined),
   ]);
 
   const inZone = (point: Point) => distanceMetres(centre, point) <= radiusMetres;
@@ -147,7 +149,7 @@ export async function wardView(deps: ServiceDependencies, query: Record<string, 
     .sort((a, b) => (a.state === 'ESCALATED' ? -1 : 0) - (b.state === 'ESCALATED' ? -1 : 0) || a.since.localeCompare(b.since))
     .map(({ id, point, state, since }) => ({ id, point, state, since }));
 
-  const fromMemory = memory.filter((street) => inCity(street.point)).map((street) => memoryPriority(street, floodedStreetNear(street.point)));
+  const fromMemory = memory.filter((street) => inCity(street.point)).map((street) => memoryPriority(street, floodedStreetNear(street.point, deps.cities)));
   const fromMap = (snapshot?.places ?? [])
     .filter((place) => place.kind === 'LOCALITY' && inCity(place.point))
     .map((place) => {

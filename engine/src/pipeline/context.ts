@@ -16,9 +16,8 @@
 import { DOWNSTREAM, RIVER_REACH_METRES, type ReservoirReport, type RiverExposure } from '../core/reservoirs.ts';
 import { TIDAL_GROUND_METRES } from '../core/tide.ts';
 import type { Catchment, NearestWater, Point, SeaLevel, Terrain } from '../core/types.ts';
-import { nearestNamedWater, nearestWater } from '../core/water.ts';
-import { FLOOD_HISTORY, isMapped, WATER_MAP } from '../data/reference.ts';
-import { nearestFloodedStreet } from '../core/water.ts';
+import { historyBoundaryHits, isInsideMap, nearestFloodedStreet, nearestNamedWater, nearestWater } from '../core/water.ts';
+import { CHENNAI, cityAt, WATER_MAP } from '../data/reference.ts';
 import type { ServiceDependencies } from '../ports.ts';
 import { shiftDate } from '../sources/open-meteo.ts';
 import { optional, type MissingInputs } from './optional.ts';
@@ -26,17 +25,24 @@ import { optional, type MissingInputs } from './optional.ts';
 const RESERVOIR_CACHE_HOURS = 6;
 
 export interface PlaceContext {
+  readonly cityId?: string;
+  readonly cityRevision?: string;
+  readonly historyThrough?: string;
+  readonly historySource?: string;
+  readonly waterSource?: string;
   readonly terrain: Terrain;
   readonly mapped: boolean;
   readonly nearestWater?: NearestWater;
   readonly waterSearched?: boolean;
   readonly floodedStreetMetres?: number;
+  readonly historyHits?: number;
   readonly riverExposure?: RiverExposure;
   readonly catchment?: Catchment;
   readonly seaLevel?: SeaLevel;
 }
 
 export interface ContextOptions {
+  readonly terrain?: Terrain;
   /** A past date for a replay; absent for the live forecast. */
   readonly date?: string;
   /** False when many places are assessed in a row: only water earlier lookups found is used. */
@@ -123,10 +129,14 @@ export async function catchmentFor(deps: ServiceDependencies, point: Point, miss
 /** Gathers every part of a place's context, in parallel where the parts are independent. */
 export async function gatherContext(deps: ServiceDependencies, point: Point, options: ContextOptions): Promise<PlaceContext> {
   const live = options.date === undefined;
-  const mapped = isMapped(point);
+  const city = cityAt(point, deps.cities);
+  const mapped = city !== undefined;
+  const day = options.date ?? new Date(deps.now().getTime() + 19_800_000).toISOString().slice(0, 10);
+  // Avoid leaking the flood being replayed (or later events) into its own predictors.
+  const history = city?.history && city.history.through < day && isInsideMap(city.history, point) ? city.history : undefined;
   const [terrain, riverExposure, searched, catchment] = await Promise.all([
-    terrainFor(deps, point),
-    mapped ? riverExposureFor(deps, point, options) : Promise.resolve(undefined),
+    options.terrain ?? terrainFor(deps, point),
+    city?.id === CHENNAI.id ? riverExposureFor(deps, point, options) : Promise.resolve(undefined),
     mapped ? Promise.resolve(undefined) : waterOutsideChennai(deps, point, options),
     catchmentFor(deps, point, options.missing),
   ]);
@@ -139,14 +149,18 @@ export async function gatherContext(deps: ServiceDependencies, point: Point, opt
       : deps.fetchSeaLevel === undefined
         ? undefined
         : await optional('SEA_LEVEL', deps.fetchSeaLevel.bind(undefined, point), options.missing);
-  const water = mapped ? nearestWater(WATER_MAP, point) : (searched ?? undefined);
-  const floodedStreetMetres = mapped ? nearestFloodedStreet(FLOOD_HISTORY, point) : undefined;
+  const water = city ? nearestWater(city.water, point) : (searched ?? undefined);
+  const floodedStreetMetres = history ? nearestFloodedStreet(history, point) : undefined;
+  const historyHits = history ? historyBoundaryHits(history, point, floodedStreetMetres) : 0;
   return {
     terrain,
     mapped,
+    ...(city && { cityId: city.id, cityRevision: city.revision, waterSource: city.water.source }),
+    ...(history && { historyThrough: history.through, historySource: history.source }),
     ...(searched === undefined ? {} : { waterSearched: true }),
     ...(water === undefined ? {} : { nearestWater: water }),
     ...(floodedStreetMetres === undefined ? {} : { floodedStreetMetres }),
+    ...(historyHits > 0 ? { historyHits } : {}),
     ...(riverExposure === undefined ? {} : { riverExposure }),
     ...(catchment === undefined ? {} : { catchment }),
     ...(seaLevel === undefined ? {} : { seaLevel }),

@@ -18,11 +18,13 @@
  * fits the function's time limit; the grid fills over the first few hours and is complete
  * from then on.
  */
-import { assess } from '../core/assess.ts';
+import { assess, RULES_VERSION } from '../core/assess.ts';
+import { validateGrid } from '../data/cities.ts';
+import { CHENNAI, cityById, datasetKey } from '../data/reference.ts';
 import { TIDAL_GROUND_METRES } from '../core/tide.ts';
 import type { Grid, GridCell, Point, SeaLevel } from '../core/types.ts';
 import type { ServiceDependencies } from '../ports.ts';
-import { gatherContext } from './context.ts';
+import { gatherContext, terrainFor } from './context.ts';
 import { MissingInputs, optional } from './optional.ts';
 import { liveRain, type RainInput } from './rain.ts';
 
@@ -42,6 +44,7 @@ export const NEW_PLACES_PER_RUN = 250;
 export const LIVE_GRID = 'LIVE';
 
 export interface GridOptions {
+  readonly city?: string;
   readonly bounds?: GridBounds;
   readonly stepDegrees?: number;
   readonly newPlacesPerRun?: number;
@@ -52,6 +55,7 @@ function round5(value: number): number {
 }
 
 export function gridPoints(bounds: GridBounds, step: number): Point[] {
+  validateGrid({ ...bounds, step });
   const points: Point[] = [];
   const rows = Math.floor((bounds.north - bounds.south) / step + 1e-9);
   const cols = Math.floor((bounds.east - bounds.west) / step + 1e-9);
@@ -73,10 +77,11 @@ function centreOf(points: readonly Point[]): Point {
 
 export async function buildGrid(deps: ServiceDependencies, options: GridOptions = {}): Promise<Grid> {
   const now = deps.now();
-  const step = options.stepDegrees ?? GRID_STEP_DEGREES;
+  const city = options.city === undefined ? CHENNAI : cityById(options.city, deps.cities);
+  const step = options.stepDegrees ?? city.grid.step;
   let budget = options.newPlacesPerRun ?? NEW_PLACES_PER_RUN;
   const groups = new Map<string, Point[]>();
-  for (const point of gridPoints(options.bounds ?? CHENNAI_BOUNDS, step)) {
+  for (const point of gridPoints(options.bounds ?? city.grid, step)) {
     const key = weatherCell(point);
     groups.set(key, [...(groups.get(key) ?? []), point]);
   }
@@ -103,24 +108,25 @@ export async function buildGrid(deps: ServiceDependencies, options: GridOptions 
     let seaLevel: SeaLevel | null | undefined;
     for (const point of points) {
       try {
-        if ((await deps.repository.getTerrain(point)) === undefined) {
+        let terrain = await deps.repository.getTerrain(point);
+        if (terrain === undefined) {
           if (budget <= 0) {
             pending += 1;
             continue;
           }
           budget -= 1;
           await deps.pause?.();
+          terrain = await terrainFor(deps, point);
         }
         const missing = new MissingInputs();
-        // The sea level is asked for once per area, and only if some place in it is low. A
-        // cell seen for the first time has no terrain yet and goes without it for one run.
-        const terrain = await deps.repository.getTerrain(point);
-        if (seaLevel === undefined && terrain !== undefined && terrain.elevation <= TIDAL_GROUND_METRES) {
+        // Fetch the tide once per area, including on the first run for a new low cell.
+        if (seaLevel === undefined && terrain.elevation <= TIDAL_GROUND_METRES) {
           const fetchSeaLevel = deps.fetchSeaLevel;
           seaLevel = fetchSeaLevel === undefined ? null : ((await optional('SEA_LEVEL', () => fetchSeaLevel(centre), missing)) ?? null);
         }
-        const context = await gatherContext(deps, point, { lookUpWater: false, missing, seaLevel: seaLevel ?? null });
+        const context = await gatherContext(deps, point, { terrain, lookUpWater: false, missing, seaLevel: seaLevel ?? null });
         const assessment = assess({ point, series: rain.rain.series, nowIndex: rain.rain.nowIndex, basis: 'FORECAST', ...context });
+        if (assessment.windows.length !== 8 || (from && assessment.from !== from)) throw new Error('Incomplete or misaligned hours');
         from = assessment.from;
         windowStarts = assessment.windows.map((window) => window.start);
         cells.push({
@@ -138,7 +144,8 @@ export async function buildGrid(deps: ServiceDependencies, options: GridOptions 
     await deps.pause?.();
   }
 
-  const grid: Grid = { from, generatedAt: now.toISOString(), stepDegrees: step, windowStarts, cells, pending, failed, stale };
-  if (cells.length > 0) await deps.repository.saveGrid(LIVE_GRID, grid);
+  const grid: Grid = { cityId: city.id, cityRevision: city.revision, rulesVersion: RULES_VERSION,
+    from, generatedAt: now.toISOString(), stepDegrees: step, windowStarts, cells, pending, failed, stale };
+  if (cells.length > 0) await deps.repository.saveGrid(datasetKey(city, LIVE_GRID), grid);
   return grid;
 }

@@ -2,10 +2,11 @@
  * The scheduled city job: assess every listed locality, store the snapshot the map opens
  * with, alert subscribers when risk first appears, and check watched streets.
  */
+import { assessmentReasons, RULES_VERSION } from '../core/assess.ts';
 import { guidanceFor } from '../core/guidance.ts';
 import { chanceWithin } from '../core/outlook.ts';
 import type { Assessment, Level, PlaceSummary, Snapshot } from '../core/types.ts';
-import { LOCALITIES, listPlaces, type ListedPlace } from '../data/reference.ts';
+import { CHENNAI, cityById, datasetKey, listPlaces, type ListedPlace } from '../data/reference.ts';
 import { HttpError } from '../api/http.ts';
 import type { ServiceDependencies } from '../ports.ts';
 import { assessPlace } from './assess-place.ts';
@@ -22,7 +23,7 @@ function summarizePlace(place: ListedPlace, assessment: Assessment): PlaceSummar
     point: { lat: place.lat, lon: place.lon },
     level: assessment.level,
     worst24hMm: Math.max(0, ...assessment.windows.map((window) => window.trailing24hMm)),
-    factors: assessment.factors.map((factor) => factor.title),
+    factors: assessmentReasons(assessment),
     timeline: assessment.windows.map((window) => window.level),
     ...(assessment.outlook === undefined
       ? {}
@@ -39,20 +40,25 @@ function summarizePlace(place: ListedPlace, assessment: Assessment): PlaceSummar
  * before it had none, so subscribers hear when a threat appears, not every three hours
  * while it lasts.
  */
-export async function buildSnapshot(deps: ServiceDependencies, date?: string): Promise<Snapshot> {
+export async function buildSnapshot(deps: ServiceDependencies, date?: string, cityId?: string, refreshOnly = false): Promise<Snapshot> {
+  const city = cityId === undefined ? CHENNAI : cityById(cityId, deps.cities);
+  const national = city.id === CHENNAI.id && date === undefined;
+  const started = deps.now();
+  const fixed = { ...deps, now: () => started };
   const places: PlaceSummary[] = [];
   let from = '';
   let windowStarts: string[] = [];
   // A place that fails is tried once more after all the others, by which time a brief
   // outage at the source has usually passed. One that fails twice is named in `missing`
   // so that a single bad answer does not cost the whole city its map.
-  // The storms replayed are Chennai's, so a replay covers its localities only.
-  let pending = date === undefined ? listPlaces() : LOCALITIES;
+  let pending = listPlaces(national ? undefined : city);
   for (let pass = 0; pass < 2 && pending.length > 0; pass += 1) {
     const failed: ListedPlace[] = [];
     for (const place of pending) {
       try {
-        const assessment = await assessPlace(deps, { lat: place.lat, lon: place.lon }, date, false);
+        const assessment = await assessPlace(fixed, { lat: place.lat, lon: place.lon }, date, false);
+        if (assessment.windows.length !== 8 || (from && assessment.from !== from)) throw new Error('Incomplete or misaligned hours');
+        if (date && assessment.quality?.missing.length) throw new Error('Incomplete historical sources');
         from = assessment.from;
         windowStarts = assessment.windows.map((window) => window.start);
         places.push(summarizePlace(place, assessment));
@@ -65,8 +71,10 @@ export async function buildSnapshot(deps: ServiceDependencies, date?: string): P
     pending = failed;
   }
   if (places.length === 0) throw new Error('No locality could be assessed; the weather source is unavailable');
+  if (date && pending.length > 0) throw new Error('Incomplete replay. Retained previous snapshot. Missing ' + pending.map(p => p.name).join(', '));
   places.sort((a, b) => a.name.localeCompare(b.name));
   const snapshot: Snapshot = {
+    cityId: city.id, cityRevision: city.revision, rulesVersion: RULES_VERSION,
     basis: date === undefined ? 'FORECAST' : 'REPLAY',
     from,
     generatedAt: deps.now().toISOString(),
@@ -74,13 +82,17 @@ export async function buildSnapshot(deps: ServiceDependencies, date?: string): P
     places,
     missing: pending.map((place) => place.name),
   };
-  const key = date ?? LIVE_SNAPSHOT;
-  const previous = date === undefined ? await deps.repository.getSnapshot(key) : undefined;
+  const key = datasetKey(city, date ?? LIVE_SNAPSHOT);
+  const previous = national ? await deps.repository.getSnapshot(key) : undefined;
+  const atRisk = places.filter((place) => ALERT_LEVELS.includes(place.level));
+  const wasAtRisk = previous?.places.some((place) => ALERT_LEVELS.includes(place.level)) ?? false;
+  // An operator refresh must never consume an alert transition or visit personal watches.
+  if (refreshOnly && (pending.length || (national && (atRisk.length > 0) !== wasAtRisk))) {
+    throw new Error('Retained previous snapshot. Incomplete coverage or alert state change requires a scheduled run.');
+  }
   await deps.repository.saveSnapshot(key, snapshot);
 
-  if (date === undefined) {
-    const atRisk = places.filter((place) => ALERT_LEVELS.includes(place.level));
-    const wasAtRisk = previous?.places.some((place) => ALERT_LEVELS.includes(place.level)) ?? false;
+  if (national && !refreshOnly) {
     if (atRisk.length > 0 && !wasAtRisk) {
       await deps.publishAlert?.(
         CITY_TOPIC,
@@ -131,10 +143,15 @@ async function checkWatches(deps: ServiceDependencies): Promise<void> {
   }
 }
 
-export async function citySnapshot(deps: ServiceDependencies, date?: string): Promise<Snapshot> {
-  const snapshot = await deps.repository.getSnapshot(date ?? LIVE_SNAPSHOT);
+export async function citySnapshot(deps: ServiceDependencies, date?: string, cityId?: string): Promise<Snapshot> {
+  const city = cityId === undefined ? CHENNAI : cityById(cityId, deps.cities);
+  const snapshot = await deps.repository.getSnapshot(datasetKey(city, date ?? LIVE_SNAPSHOT));
   if (snapshot === undefined) {
     throw new HttpError(404, date === undefined ? 'The city snapshot has not been built yet' : `No replay is stored for ${date}`);
+  }
+  if (cityId === CHENNAI.id && date === undefined) {
+    const names = new Set(city.places.map(p => p.name));
+    return { ...snapshot, places: snapshot.places.filter(p => p.kind === 'LOCALITY'), missing: snapshot.missing.filter(name => names.has(name)) };
   }
   return snapshot;
 }

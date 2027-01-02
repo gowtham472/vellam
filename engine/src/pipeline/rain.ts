@@ -47,7 +47,10 @@ async function keptForecast(deps: ServiceDependencies, point: Point, now: Date):
   const ageHours = (now.getTime() - Date.parse(stored.fetchedAt)) / 3_600_000;
   if (!(ageHours >= 0 && ageHours <= STALE_FORECAST_HOURS)) return undefined;
   const nowIndex = stored.series.findIndex((hour) => hour.time === chennaiHour(now));
-  if (nowIndex < 0) return undefined;
+  if (nowIndex < 72 || nowIndex + 48 > stored.series.length) return undefined;
+  const needed = stored.series.slice(nowIndex - 72, nowIndex + 48);
+  if (needed.some((hour, i) => !Number.isFinite(hour.mm) || hour.mm < 0 ||
+      hour.time !== chennaiHour(new Date(now.getTime() + (i - 72) * 3_600_000)))) return undefined;
   return { rain: { series: [...stored.series], nowIndex }, staleSince: stored.fetchedAt };
 }
 

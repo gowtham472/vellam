@@ -1,4 +1,4 @@
-import { distanceMetres } from './geo.ts';
+import { distanceMetres, ringAround } from './geo.ts';
 import type { NearestWater, Point } from './types.ts';
 
 /**
@@ -43,6 +43,25 @@ export interface FloodHistory {
 }
 
 const HISTORY_SEARCH_METRES = 1000;
+
+// Keep the existing direct evidence radius. Probe half a GLO-90 cell away to
+// test sensitivity to a small location shift, not to estimate GPS uncertainty.
+export const FLOODED_AREA_METRES = 200;
+export const HISTORY_PROBE_METRES = 45;
+export const HISTORY_PROBES = 8;
+
+export function atHistoryBoundary(nearest: number | undefined): boolean {
+  // Both the centre and probe distances round to the nearest metre.
+  return nearest !== undefined && nearest > FLOODED_AREA_METRES && nearest <= FLOODED_AREA_METRES + HISTORY_PROBE_METRES + 1;
+}
+
+/** How many surrounding points meet the same history rule? Never count missing map data as support. */
+export function historyBoundaryHits(history: FloodHistory, point: Point, nearest: number | undefined): number {
+  if (!atHistoryBoundary(nearest)) return 0;
+  const probes = ringAround(point, HISTORY_PROBE_METRES, HISTORY_PROBES);
+  if (!probes.every((probe) => isInsideMap(history, probe))) return 0;
+  return probes.filter((probe) => (nearestFloodedStreet(history, probe) ?? Infinity) <= FLOODED_AREA_METRES).length;
+}
 
 /** Metres to the nearest street marked as flooded, or undefined when none lies within a kilometre. */
 export function nearestFloodedStreet(history: FloodHistory, point: Point): number | undefined {

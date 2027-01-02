@@ -105,6 +105,8 @@ export interface RainWindow {
   readonly level: Level;
   /** True when heavy rain in this window meets high tide, so drains cannot empty into the sea. */
   readonly tideLocked?: boolean;
+  /** Nearby history supported a cautious HIGH rating in this very wet window. */
+  readonly historyHits?: number;
 }
 
 /** The chance, from 0 to 1, that a window reaches each level or worse. */
@@ -127,6 +129,9 @@ export interface Outlook {
 }
 
 export interface Assessment {
+  readonly cityId?: string;
+  readonly cityRevision?: string;
+  readonly historyThrough?: string;
   readonly point: Point;
   /** Local time the assessment starts from. For a replay, the start of the replayed day. */
   readonly from: string;
@@ -164,6 +169,7 @@ export interface Assessment {
 
 /** Where an assessment's rain came from. Recorded on every answer so a result can be traced and reproduced. */
 export interface RainSource {
+  readonly imdDays?: readonly { date: string; lat: number; lon: number; mm: number; modelMm: number }[];
   readonly provider: 'Open-Meteo';
   /** FORECAST from a live model run, ANALYSIS from an operational model's past runs, REANALYSIS from ERA5. */
   readonly dataset: 'FORECAST' | 'ANALYSIS' | 'REANALYSIS';
@@ -267,6 +273,9 @@ export interface PlaceSummary {
 
 /** Every listed locality assessed at one moment, or for one past date. */
 export interface Snapshot {
+  readonly cityId?: string;
+  readonly cityRevision?: string;
+  readonly rulesVersion?: string;
   readonly basis: 'FORECAST' | 'REPLAY';
   /** Local time the assessments start from. */
   readonly from: string;
@@ -339,6 +348,9 @@ export interface GridCell {
  * the model cannot tell streets a kilometre apart, the terrain can.
  */
 export interface Grid {
+  readonly cityId?: string;
+  readonly cityRevision?: string;
+  readonly rulesVersion?: string;
   readonly from: string;
   readonly generatedAt: string;
   readonly stepDegrees: number;

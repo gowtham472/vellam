@@ -88,6 +88,18 @@ describe('buildSnapshot', () => {
     expect(deps.alerts[0]?.message).toContain('Velachery');
   });
 
+  it('refreshes silently without swallowing the next alert or reading personal watches', async () => {
+    const deps = dependencies(12);
+    deps.repository.listWatches = () => { throw new Error('Watches must be skipped'); };
+    await expect(buildSnapshot(deps, undefined, undefined, true)).rejects.toThrow(/alert state/);
+    expect(await deps.repository.getSnapshot('LIVE')).toBeUndefined();
+    const dry = dependencies(0);
+    dry.repository.listWatches = deps.repository.listWatches;
+    const result = await buildSnapshot(dry, undefined, undefined, true);
+    expect(await dry.repository.getSnapshot('LIVE')).toEqual(result);
+    expect([...dry.alerts, ...deps.alerts]).toHaveLength(0);
+  });
+
   it('retries a place that failed, and names one that failed twice instead of failing the city', async () => {
     const deps = dependencies(0);
     let calls = 0;

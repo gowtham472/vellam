@@ -82,6 +82,13 @@ export function placeKey(point: Point): string {
   return `${point.lat.toFixed(3)},${point.lon.toFixed(3)}`;
 }
 
+/** Match the coordinate precision of the source request. Keep report grouping separate. */
+function sampleKey(point: Point): string {
+  // Keep the exact grid intersections warm across upgrades.
+  if (+point.lat.toFixed(3) === point.lat && +point.lon.toFixed(3) === point.lon) return placeKey(point);
+  return point.lat.toFixed(5) + ',' + point.lon.toFixed(5);
+}
+
 function cellIndex(degrees: number): number {
   return Math.floor(degrees / REPORT_CELL_DEGREES);
 }
@@ -141,11 +148,11 @@ export class MemoryRepository implements Repository {
   }
 
   getForecast(point: Point): Promise<StoredForecast | undefined> {
-    return Promise.resolve(this.forecasts.get(placeKey(point)));
+    return Promise.resolve(this.forecasts.get(sampleKey(point)));
   }
 
   saveForecast(point: Point, forecast: StoredForecast): Promise<void> {
-    this.forecasts.set(placeKey(point), forecast);
+    this.forecasts.set(sampleKey(point), forecast);
     return Promise.resolve();
   }
 
@@ -176,11 +183,11 @@ export class MemoryRepository implements Repository {
   readonly checkIns = new Map<string, CheckIn>();
 
   getCatchment(point: Point): Promise<Catchment | undefined> {
-    return Promise.resolve(this.catchments.get(placeKey(point)));
+    return Promise.resolve(this.catchments.get(sampleKey(point)));
   }
 
   saveCatchment(point: Point, catchment: Catchment): Promise<void> {
-    this.catchments.set(placeKey(point), catchment);
+    this.catchments.set(sampleKey(point), catchment);
     return Promise.resolve();
   }
 
@@ -246,29 +253,29 @@ export class MemoryRepository implements Repository {
   }
 
   getNearbyWater(point: Point): Promise<NearestWater | null | undefined> {
-    return Promise.resolve(this.water.get(placeKey(point)));
+    return Promise.resolve(this.water.get(sampleKey(point)));
   }
 
   saveNearbyWater(point: Point, water: NearestWater | null): Promise<void> {
-    this.water.set(placeKey(point), water);
+    this.water.set(sampleKey(point), water);
     return Promise.resolve();
   }
 
   getTerrain(point: Point): Promise<Terrain | undefined> {
-    return Promise.resolve(this.terrain.get(placeKey(point)));
+    return Promise.resolve(this.terrain.get(sampleKey(point)));
   }
 
   saveTerrain(point: Point, terrain: Terrain): Promise<void> {
-    this.terrain.set(placeKey(point), terrain);
+    this.terrain.set(sampleKey(point), terrain);
     return Promise.resolve();
   }
 
   getAssessment(point: Point, hour: string): Promise<Assessment | undefined> {
-    return Promise.resolve(this.assessments.get(`${placeKey(point)}@${hour}`));
+    return Promise.resolve(this.assessments.get(`${sampleKey(point)}@${hour}`));
   }
 
   saveAssessment(point: Point, hour: string, assessment: Assessment): Promise<void> {
-    this.assessments.set(`${placeKey(point)}@${hour}`, assessment);
+    this.assessments.set(`${sampleKey(point)}@${hour}`, assessment);
     return Promise.resolve();
   }
 
@@ -296,25 +303,25 @@ export class DynamoRepository implements Repository {
   }
 
   async getNearbyWater(point: Point): Promise<NearestWater | null | undefined> {
-    const item = await this.get('WATER', placeKey(point));
+    const item = await this.get('WATER', sampleKey(point));
     return item === undefined ? undefined : ((item['water'] as NearestWater | undefined) ?? null);
   }
 
   async saveNearbyWater(point: Point, water: NearestWater | null): Promise<void> {
-    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'WATER', sk: placeKey(point), ...(water === null ? {} : { water }) } }));
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'WATER', sk: sampleKey(point), ...(water === null ? {} : { water }) } }));
   }
 
   async getTerrain(point: Point): Promise<Terrain | undefined> {
-    const item = await this.get('TERRAIN', placeKey(point));
+    const item = await this.get('TERRAIN', sampleKey(point));
     return item?.['terrain'] as Terrain | undefined;
   }
 
   async saveTerrain(point: Point, terrain: Terrain): Promise<void> {
-    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'TERRAIN', sk: placeKey(point), terrain } }));
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'TERRAIN', sk: sampleKey(point), terrain } }));
   }
 
   async getAssessment(point: Point, hour: string): Promise<Assessment | undefined> {
-    const item = await this.get(`ASSESSMENT#${hour}`, placeKey(point));
+    const item = await this.get(`ASSESSMENT#${hour}`, sampleKey(point));
     return item?.['assessment'] as Assessment | undefined;
   }
 
@@ -322,7 +329,7 @@ export class DynamoRepository implements Repository {
     await this.client.send(
       new PutCommand({
         TableName: this.table,
-        Item: { pk: `ASSESSMENT#${hour}`, sk: placeKey(point), assessment, expiresAt: epochSeconds(now, 2) },
+        Item: { pk: `ASSESSMENT#${hour}`, sk: sampleKey(point), assessment, expiresAt: epochSeconds(now, 2) },
       }),
     );
   }
@@ -398,12 +405,12 @@ export class DynamoRepository implements Repository {
   }
 
   async getCatchment(point: Point): Promise<Catchment | undefined> {
-    const item = await this.get('CATCHMENT', placeKey(point));
+    const item = await this.get('CATCHMENT', sampleKey(point));
     return item?.['catchment'] as Catchment | undefined;
   }
 
   async saveCatchment(point: Point, catchment: Catchment): Promise<void> {
-    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'CATCHMENT', sk: placeKey(point), catchment } }));
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk: 'CATCHMENT', sk: sampleKey(point), catchment } }));
   }
 
   /**
@@ -438,14 +445,14 @@ export class DynamoRepository implements Repository {
   }
 
   async getForecast(point: Point): Promise<StoredForecast | undefined> {
-    return (await this.get('FORECAST', placeKey(point)))?.['forecast'] as StoredForecast | undefined;
+    return (await this.get('FORECAST', sampleKey(point)))?.['forecast'] as StoredForecast | undefined;
   }
 
   async saveForecast(point: Point, forecast: StoredForecast): Promise<void> {
     await this.client.send(
       new PutCommand({
         TableName: this.table,
-        Item: { pk: 'FORECAST', sk: placeKey(point), forecast, expiresAt: epochSeconds(new Date(forecast.fetchedAt), FORECAST_LIFETIME_HOURS) },
+        Item: { pk: 'FORECAST', sk: sampleKey(point), forecast, expiresAt: epochSeconds(new Date(forecast.fetchedAt), FORECAST_LIFETIME_HOURS) },
       }),
     );
   }
