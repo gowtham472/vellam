@@ -1,0 +1,8 @@
+"Product","Specification","Quantity","Unit INR","Line INR","Buying link","Vendor","Ask before paying"
+"ESP32-WROOM-32 DevKit V1","30 pin CP2102 Micro-USB with fitted 2.54 mm male pins and onboard antenna",2,419,838,"https://makerbazar.in/products/esp32-wroom-wifi-ble-bluetooth-iot-node-mcu-board","MakerBazar","Confirm USB-fed 5V output on VIN for radio and exposed GPIO16 and 17. Avoid WROVER or ESP8266."
+"EBYTE E220-900T22D","UART LoRa DIP LLCC68 SMA-K 22 dBm maximum",2,775,1550,"https://www.alselectro.in/product-page/ebyte-e220-900t22d-lora-wireless-uart-module-868mhz","Saravana Electronics","Require two identical revisions with 7 fitted pins. Confirm matching 2.54 mm leads and permitted Indian radio configuration."
+"865–868 MHz antenna","1 dBi rubber duck 50 ohm right angle standard SMA male centre pin",2,49,98,"https://makerbazar.in/products/865-868-mhz-1dbi-gain-rubber-duck-antenna","MakerBazar","No RP-SMA. Fit before power."
+"Portronics Konnect PVC POR-654/2061","USB-A to Micro-B data and power 1 m",2,79,158,"https://makerbazar.in/products/portronics-micro-usb-data-cable","MakerBazar","One per ESP32. Require data sync."
+"Female to female Dupont jumpers TIFCB1401","20 cm 40 wires 2.54 mm socket both ends",1,52,52,"https://robocraze.com/products/f2f-jumper-wires-20cm-40pcs","Robocraze","14 individual leads needed."
+"Portronics Luxcell B","10000 mAh USB-A output and Type-C input with included cable",1,999,999,"https://www.portronics.com/products/luxcell-b?variant=44539737964768","Portronics","Confirm supplied lead USB-A to USB-C. Test idle cutoff."
+"Portronics Adapto 12","12 W 2.4 A USB-A wall adapter",1,199,199,"https://www.portronics.com/products/adapto-12","Portronics","Charge bank before test. Ward side powered from laptop."

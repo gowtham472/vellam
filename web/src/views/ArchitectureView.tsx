@@ -4,7 +4,7 @@ import { components, diagrams, system, type Diagram, type Part, type Point, type
 import './architecture.css';
 
 const tones: Record<Tone, string> = {
-  local: 'Current Wi-Fi drill', proposed: 'Proposed link', earlier: 'Earlier LoRa prototype', cloud: 'Connected service',
+  local: 'Current Wi-Fi drill', proposed: 'Proposed link', earlier: 'Earlier button design', cloud: 'Connected service',
 };
 const width = 1320, column = width / 5, row = 122;
 const x = ([col]: Point) => (col + .5) * column;
@@ -77,7 +77,7 @@ function Flow({ diagram, selected, onPick }: {
           </g>;
         })}
         {diagram === system && <>
-          <text className="arch-wire-label arch-proposed" x="660" y="362">Pending cases and ward receipts</text>
+          <text className="arch-wire-label arch-proposed" x="660" y="362">SOS and ward receipts via LoRa</text>
           <text className="arch-wire-label arch-cloud" x="221" y="539">Data</text>
           <text className="arch-wire-label arch-cloud" x="714" y="676">Assess</text>
           <text className="arch-wire-label arch-cloud" x="854" y="784">Records</text>
