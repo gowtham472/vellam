@@ -2,7 +2,7 @@
 
 **Current resident access · [Q27](#phone-only).** Phone only. The button kit remains an earlier experiment.
 
-**Last updated 1 January 2027** · The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
+**Last updated 2 January 2027** · [Verified AWS and GitHub release](#release-20270103). The filename `decison.md` is intentional. This is the running Q&A for the project. It combines the 28 December discussion notes with the subsequent offline design, purchase plan and 50-house exercise. The newest answer takes precedence where plans changed.
 
 **Current scope** — A supervised [phone-only drill](docs/phone-drill.md) on shared Wi-Fi with a local operator. Fifty distinct identities have been exercised in software. No physical 50-phone trial, distant ward link or rescue service has been established.
 
@@ -462,7 +462,7 @@ Deployment status continues in [Q41](#release-check).
 
 <a id="quote-pilot"></a>
 
-For subsequent local replay results see [Q44](#imd-replays).
+For subsequent local replay results see [Q44](#imd-replays). [Q48](#release-20270103) closes the pending deployment and GitHub work.
 
 ### Q42. What should suppliers quote for the offline SOS prototype?
 
@@ -523,3 +523,13 @@ See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and
 **Evidence.** The [vendor CSV](docs/field/relay-uart-quote.csv) totals ₹3,894 before delivery including battery and charger. The [wiring and test guide](docs/field/relay-uart.md) links the radio manual, supplier listings, coexistence limits and Indian rules. This saves ₹3,710 against the previous hardware quote. The supplied charging cable must match the charger or add ₹199.
 
 **Open.** Confirm actual stock and same-day pickup, populated connectors, USB power path and approved radio settings before ordering. The documented default frequency is outside the intended band. BLE and Wi-Fi mode switching, persistence, two-way acknowledgements, idle power and range all need tests. This estimate excludes engineering time. No purchase or physical test ran.
+
+<a id="release-20270103"></a>
+
+### Q48. Are the revised replays, dashboard and shared relay diagram deployed?
+
+**2 January 2027 · Verified software release.** The Mumbai stack runs rules 2027.01.3. Amplify job 25 published the [dashboard](https://vellam.d3tsllqujf4lwr.amplifyapp.com/). The [release commits](https://github.com/gowtham472/vellam/compare/11e7bfe...44c2c4e) passed [CI](https://github.com/gowtham472/vellam/actions/runs/53271624749). [Pages](https://github.com/gowtham472/vellam/actions/runs/53271622668) published the [standalone diagram](https://gowtham472.github.io/vellam/). The hosted diagram and dashboard bundles matched the exported files.
+
+**Evidence.** 191 application tests, 10 gateway tests, both phone exercises and city validation passed. All five published storm snapshots matched the Q44 local runs except generation times, covering 325 locality records and 2,600 timeline entries. The dry control remains local. The guarded forecast refresh skipped notifications and welfare checks. The public Chennai forecast returned 65 places with none missing and the scheduled grid returned 777 cells with none pending, failed or stale.
+
+**Open.** These checks establish software consistency only. Independent forecast evaluation, wet and dry field observations and physical Q45 relay trials remain open. The archived national presentation predates the IMD and direct BLE updates.
