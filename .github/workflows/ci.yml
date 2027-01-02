@@ -50,3 +50,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python drill/e220/check_relay.py
+      - run: node drill/e220/check_page.mjs

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vellam • Offline drill</title>
+<style>
+body{margin:9vh auto;padding:0 20px;max-width:420px;background:#f3f7fa;color:#142e44;font:17px/1.45 system-ui}
+small{font-weight:bold;letter-spacing:.08em;color:#006858}h1{font-size:30px;margin:8px 0}
+button,input,section{box-sizing:border-box;width:100%;padding:16px;border-radius:12px;font:inherit;margin:6px 0;border:1px solid #afbfcc}
+input{letter-spacing:.15em;text-transform:uppercase}button{background:white;color:#122e46;font-weight:bold}
+#send{background:#a91e2d;color:white}section{background:#e0efef}button:disabled{opacity:.55}p{font-size:15px}
+</style>
+<small>VELLAM • WI-FI DRILL</small>
+<h1>Offline SOS</h1>
+<p>Practice only. This cannot summon rescue. Use a fictional ticket.</p>
+<label for="code">Private ticket</label>
+<input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button id="check">Check existing request</button>
+<button id="send">Send practice SOS</button>
+<section aria-live="polite"><strong id="status">No ticket checked</strong><p id="note">One case per ticket. Keep this page open for updates.</p></section>
+<script>
+const el=id=>document.getElementById(id), code=el('code'), output=el('status'), note=el('note');
+const states=['No request','Queued on relay. Ward unconfirmed','Saved at ward. Awaiting operator','Operator acknowledged','Team confirmed in drill','Drill ended'];
+let busy=false, active='', echo=0;
+code.oninput=()=>{active='';echo=0;output.textContent='Check your ticket';note.textContent='';};
+async function ask(action){
+ const ticket=code.value.trim().toUpperCase();
+ if(busy)return;
+ if(!/^[A-F0-9]{12}$/.test(ticket)){output.textContent='Enter your 12-character ticket';return}
+ busy=true;
+ code.disabled=el('check').disabled=el('send').disabled=true;
+ const nonce=Math.floor(Math.random()*16777216).toString(16).padStart(6,'0');
+ const abort=new AbortController(), timeout=setTimeout(()=>abort.abort(),4000);
+ try{
+  const result=await fetch('/case',{method:'POST',body:action+ticket+nonce,signal:abort.signal});
+  const text=await result.text();
+  if(text==='INVALID'){active='';output.textContent='Ticket not recognised';note.textContent='Check your card.';return}
+  if(!result.ok||!text.startsWith(nonce)||!/^H\d{3}[0-5]$/.test(text.slice(6)))throw Error();
+  const state=Number(text[10]);
+  output.textContent=text.slice(6,10)+' · '+states[state];
+  note.textContent='Checked '+new Date().toLocaleTimeString()+' · Last known status. A receipt does not mean rescue.';
+  active=state ? ticket : '';
+  echo=Math.max(0,state-1);
+ }catch{
+  note.textContent='Connection lost. Delivery unconfirmed. Reconnect and check the same ticket.';
+  if(action==='S'){active=ticket;output.textContent='Send unconfirmed'}
+ }finally{
+  clearTimeout(timeout);busy=false;code.disabled=el('check').disabled=el('send').disabled=false;
+ }
+}
+el('check').onclick=()=>ask('Q');
+el('send').onclick=()=>ask('S');
+setInterval(()=>{if(active&&!document.hidden)ask(echo?String(echo):'Q')},3000);
+</script></html>

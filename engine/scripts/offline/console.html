@@ -121,8 +121,8 @@ async function refresh() {
     el('closed').replaceChildren();
     if (!open.length) {
       const box = child(el('calls'),'div',undefined,'empty');
-      child(box,'h2','Waiting for a button press');
-      child(box,'p','Hold the test button for three seconds or run the bench sender.');
+      child(box,'h2','Waiting for a practice SOS');
+      child(box,'p','Send from the relay page, Bluetooth app, test button or bench sender.');
       child(box,'code','python gateway/drill/press.py --drop-first');
     }
     calls.forEach(show);
