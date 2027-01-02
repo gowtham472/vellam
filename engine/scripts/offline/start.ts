@@ -7,6 +7,9 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { Desk, type Button } from './desk.ts';
 
 const phones = process.argv[2] === '--phones';
+if (phones && process.argv.length > 4 && (process.argv.length !== 6 || process.argv[4] !== '--also')) {
+  throw new Error('Usage: --phones [private-IPv4 [--also second-private-IPv4]]');
+}
 const bind = phones ? '127.0.0.1' : process.argv[2] ?? '127.0.0.1';
 const host = '127.0.0.1:8790';
 if (!isIPv4(bind) || !/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(bind)) {
@@ -45,7 +48,7 @@ const desk = new Desk(fileURLToPath(new URL('ward.db', folder)), [
 ]);
 if (phones) {
   const { servePhones } = await import('./phones.ts');
-  servePhones(process.argv[3] ?? '127.0.0.1', folder, mobile, desk);
+  servePhones(process.argv[3] ?? '127.0.0.1', folder, mobile, desk, process.argv[5]);
 }
 const radio = createSocket('udp4');
 radio.on('message', (message, from) => {
