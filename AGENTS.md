@@ -1,5 +1,14 @@
 # Vellam discussions
 
+## Use the Vellam light design
+
+Use the light version of `web/` as the visual reference for everything created for Vellam, including pages, standalone HTML, diagrams, documents, slides, illustrations and exports. Check the current website before designing. Reuse its typography, spacing, shapes, colours, surface treatments and icons across formats.
+
+- Follow [theme.css](web/src/theme.css) and [styles.css](web/src/styles.css). Use Plus Jakarta Sans for text and JetBrains Mono for technical labels and values. Use the light surfaces and brand blue, preserve the website's risk colours and keep physical components and wire colours accurate.
+- Use Hugeicons through [icons.tsx](web/src/icons.tsx) or export the same glyphs when working outside React. Keep labels accessible.
+- The Vellam icon is the mascot. Use [Mascot.tsx](web/src/components/Mascot.tsx) or the [mascot favicon](web/public/favicon.svg) for the brand mark and app icon. Do not substitute a wave, emoji or invented logo.
+- Keep standalone deliverables usable offline by embedding the necessary assets and retaining licence notices. Check the rendered result against the light website.
+
 ## Documentation is part of every change
 
 Document every Vellam change and decision in the same task, including code, hardware, configuration, tests, data, deployments and documentation policy. Group related edits under one dated entry in `decison.md`. Record what changed, why, affected files, checks run and their results, skipped checks and remaining work. Link to earlier decisions that the change revises.

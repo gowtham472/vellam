@@ -563,3 +563,11 @@ See [Q47](#uart-relay) for the lower-cost two-day option excluding the phone and
 **Software evidence.** The [Node checks](docs/field/check-wiring.mjs) passed 15 simulated paths and 434 jumper choices, plus malformed layouts, stale receipt rejection and a BLE restart. Headless Chrome opened the local file and exercised controls with networking disabled. Tests covered drag and undo, invalid UART blocking, layout export and reimport, outage recovery, a Wi-Fi to BLE handover and the final Seen state on all three displays. Desktop and 390 px mobile layouts were inspected. No firmware files changed.
 
 **Open.** These checks cover an independent model with fictional cases, illustrative timing, one active playback ticket and condensed echo retries. They do not test the firmware, real storage, signatures, radio performance or the electrical circuit. Verify board revision, header orientation, USB-fed VIN under load and antenna fit on the purchased parts. Q49 physical checks remain outstanding. No publication or deployment in this task.
+
+<a id="light-design"></a>
+
+### Q52. Which visual identity should every new Vellam deliverable use?
+
+**2 January 2027 · Standing instruction.** [AGENTS.md](AGENTS.md) now uses the light website as the reference for all visual work, including the [Q51 designer](#wiring-workbench). Follow the [theme](web/src/theme.css), [font definitions](web/src/styles.css), [Hugeicons set](web/src/icons.tsx) and [mascot](web/public/favicon.svg). Hardware markings and lead colours still convey physical connections.
+
+**Evidence and open work.** Verified these sources in the web project. Apply the rule to the designer and architecture export in this release. Earlier published materials remain historical snapshots.
