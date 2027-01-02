@@ -41,6 +41,11 @@ function make(glyph: IconSvgElement): Icon {
 }
 
 // Navigation and actions
+export const DownloadIcon = make(Huge.Download01Icon);
+export const OpenFolderIcon = make(Huge.FolderOpenIcon);
+export const PrintIcon = make(Huge.PrinterIcon);
+export const BoardIcon = make(Huge.CpuIcon);
+export const UndoIcon = make(Huge.Undo02Icon);
 export const HouseIcon = make(Huge.Home09Icon);
 export const MapTrifoldIcon = make(Huge.MapsIcon);
 export const MapPinIcon = make(Huge.Location01Icon);
