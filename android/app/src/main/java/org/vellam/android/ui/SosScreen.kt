@@ -47,11 +47,15 @@ import org.vellam.android.data.SendOutcome
  */
 @Composable
 fun SosScreen(state: UiState, vm: AppViewModel) {
+    val activity = LocalContext.current
     val facts = state.form
     val result = triage(facts)
     val problem = facts.problem()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Request rescue", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        OutlinedButton(onClick = { activity.startActivity(Intent(activity, RelayActivity::class.java)) }) {
+            Text("Offline relay drill · Wi-Fi or Bluetooth")
+        }
         Text("If you can call 112, call. This sends your location and situation to rescue teams in your area.")
 
         Text("How deep is the water where you are?", fontWeight = FontWeight.SemiBold)
