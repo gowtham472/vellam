@@ -1,0 +1,13 @@
+{
+  "date": "2023-12-04",
+  "version": "2027.01.3",
+  "total": 65,
+  "severe": 62,
+  "high": 3,
+  "watch": 0,
+  "low": 0,
+  "alerts": 65,
+  "documented": 17,
+  "flagged": 17,
+  "changed": []
+}

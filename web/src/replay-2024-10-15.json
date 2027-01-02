@@ -1,0 +1,16 @@
+{
+  "date": "2024-10-15",
+  "version": "2027.01.3",
+  "total": 65,
+  "severe": 43,
+  "high": 18,
+  "watch": 4,
+  "low": 0,
+  "alerts": 61,
+  "documented": 0,
+  "flagged": 0,
+  "changed": [
+    "Egmore",
+    "Perungudi"
+  ]
+}

@@ -12,6 +12,39 @@ recorded as such.
 
 ## Decisions
 
+### D-011 - 2027-01-01 - Adjust historical rain with IMD daily grids - rules 2027.01.3
+
+The [method and paired results](imd.md) update D-010 replay counts and the earlier ERA5 limitation. The 2015 record is recoverable at daily grid scale. Keep the history exclusion. No live thresholds changed. The new GCC Fengal comparison covers seven of nine named areas. Both versions catch all matched cyclone positives. October alerts rose from 37 to 61, so A-1 still needs independent gauge comparison and A-2 still needs verified negatives.
+
+### D-010 · 2027-01-01 · Separate city data and exclude later flood records · rules 2027.01.2
+
+**Decision.** Use the flood layer only inside its own coverage and strictly after its last included event. Chennai's year-only history has a conservative cutoff of 31 December 2015. Apply each city's own water, history and data revision. Keep Chennai reservoir links local. See the [import guide](../city-data.md).
+
+**Paired software check.** Reused the archived weather, terrain, catchment and release inputs from D-009 for 65 places on each date. The [1 December 2015 replay](../backtest-2015-12-01.md) goes from 2 SEVERE, 3 HIGH, 42 WATCH and 18 LOW to 2 SEVERE, 2 HIGH, 15 WATCH and 46 LOW. This replaces the earlier 2015 result below. The quality of the coarse rainfall estimate remains a serious limitation. Excluding observations from the storm itself prevents them from influencing its rating.
+
+The HIGH and SEVERE totals for the other runs stayed at 64 on [4 December 2023](../backtest-2023-12-04.md), 37 on [15 October 2024](../backtest-2024-10-15.md), 62 on [30 November 2024](../backtest-2024-11-30.md), 65 on [11 November 2021](../backtest-2021-11-11.md) and zero on [1 May 2024](../backtest-2024-05-01.md). Archived rain and release observations, present-day terrain and water maps still make these retrospective scenarios unsuitable for measuring advance forecast skill.
+
+### D-009 · 2027-01-01 · Check nearby history under very heavy rain · rules 2027.01.1
+
+**Why.** In the Michaung development replay, Perungudi's reference point lay 201 m from a mapped street that flooded in 2015. The 200 m cutoff excluded it. The other place factors did not fire. With 191.8 mm over 24 hours, the old table therefore returned WATCH. [Sphere India, page 1](https://www.sphereindia.org.in/sites/default/files/2023-12/SitRep3_CycloneMichaung_09-12-23.pdf) reported inundation in both Perungudi and Velachery.
+
+**Rule.** Keep the direct 60 m and 200 m thresholds. Immediately outside the 200 m boundary, sample the existing history layer at eight compass points 45 m from the query, half the nominal width of a GLO-90 terrain cell. Require complete map coverage and at least four points within 200 m of mapped flooding. In a very heavy rain window where no other place factor applies, raise WATCH to HIGH. The check cannot add to existing weights, counteract raised ground or produce SEVERE. The distance and vote are experimental choices. The [IMD classification](https://mausam.imd.gov.in/imd_latest/contents/pdf/forecasting_sop.pdf#page=110) defines the rainfall band only. The probes check sensitivity to location and can all see the same street.
+
+**Paired software replay.** We used the same archived weather, terrain, catchment, reservoir and map inputs for 65 localities on each date. The baseline is 2026.12.3, including D-007. Earlier tables predating that terrain change have different HIGH and SEVERE counts. No required input failed in these runs. The totals below count localities at HIGH or SEVERE over 48 hours. A changed six-hour window need not change the overall level.
+
+| Start date | Previous | Revised | Changed six-hour windows | Newly flagged localities |
+| --- | ---: | ---: | ---: | --- |
+| [4 Dec 2023](../backtest-2023-12-04.md) | 63 | 64 | 7 | Perungudi |
+| [15 Oct 2024](../backtest-2024-10-15.md) | 37 | 37 | 0 | None |
+| 30 Nov 2024 | 60 | 62 | 8 | Egmore and Perungudi |
+| 11 Nov 2021 | 65 | 65 | 5 | None |
+| 1 Dec 2015 | 5 | 5 | 0 | None. The rainfall archive badly underestimates this storm. |
+| 1 May 2024 | 0 | 0 | 0 | None. The model recorded no rain in the tested windows. |
+
+**Interpretation.** Four of eight probes met the rule at Perungudi. The Michaung replay identified 17 of 17 documented positives, previously 16. It flagged 47 of 48 places with unknown outcomes. These are development results. On the additional November 2024 date, reporting described flooded roads in [Perungudi](https://www.newindianexpress.com/cities/chennai/2024/Dec/01/heavy-rains-inundate-south-chennai-residents-face-flooding-sewage-overflow-poor-drainage-issues) and waterlogging [near Egmore](https://news.abplive.com/news/india/cyclone-fengal-makes-landfall-between-tamil-nadu-puducherry-causes-heavy-rains-disruption-chennai-andhra-pradesh-1734824). We checked those reports after examining the changed places. They cannot establish a city-wide detection or false alarm rate. The zero-rain control checks software response only.
+
+**Reproduce.** Run `npm run backtest -- 2023-12-04`, replacing the date for each row. The output counts overall changes attributable to the history check. Adding `--write` updates the report and the app's generated summaries for the two displayed dates. For independent validation, freeze the rule and time-stamped forecasts before new storms. Score matched wet and dry observations at the same place, time and lead time. Keep unobserved points out of the confusion matrix and report their count separately.
+
 ### D-008 · 2026-12-06 · The 3D water spreads from water, not from every low pixel
 
 **Decided.** The 3D view's water slider used to paint every pixel below the level blue (a

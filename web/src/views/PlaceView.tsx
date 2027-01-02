@@ -437,8 +437,8 @@ export function PlaceView({ point, date, focus }: { point: Point; date?: string;
               </div>
               <div>
                 <RoadHorizonIcon weight="duotone" aria-hidden="true" />
-                <dt>{t('flooded2015')}</dt>
-                <dd>{!assessment.mapped ? t('notMapped') : assessment.floodedStreetMetres === undefined ? t('noneWithinKm') : `${String(assessment.floodedStreetMetres)} m`}</dd>
+                <dt>{assessment.cityId === 'chennai' && assessment.historyThrough ? t('flooded2015') : 'Flood history'}</dt>
+                <dd>{!assessment.historyThrough ? t('notMapped') : assessment.floodedStreetMetres === undefined ? t('noneWithinKm') : `${String(assessment.floodedStreetMetres)} m`}</dd>
               </div>
               {assessment.catchment !== undefined && (
                 <div>

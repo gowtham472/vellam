@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Level, PlaceSummary } from '../../../engine/src/core/types.ts';
+import michaung from '../replay-2023-12-04.json';
 import { api } from '../api.ts';
 import { placeLink } from '../App.tsx';
 import { Mascot, type Mood, type Tone } from '../components/Mascot.tsx';
@@ -121,8 +122,8 @@ function PhaseWidget({ id }: { id: string }) {
   return (
     <div className="phase-widget" aria-hidden="true">
       <span className="phase-widget-label">Replay · Cyclone Michaung</span>
-      <strong className="phase-stat">16 of 17</strong>
-      <span className="phase-widget-label">documented flooded localities rated HIGH or SEVERE</span>
+      <strong className="phase-stat">{michaung.flagged} of {michaung.documented}</strong>
+      <span className="phase-widget-label">documented flooded areas flagged · {michaung.alerts} of {michaung.total} overall</span>
     </div>
   );
 }

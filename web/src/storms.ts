@@ -23,7 +23,7 @@ export const STORMS = [
     name: 'The 2015 flood',
     note: '1 December 2015',
     summary:
-      'The rain record shows 49 mm where the reservoir gauge measured 475 mm, so this replay is nearly dry. Streets beside the Adyar are still flagged, from the 29,000 cusec release alone.',
+      'The original rainfall model missed much of the storm. The revised replay uses IMD daily totals with modelled hourly timing and excludes the same-event flood map.',
   },
   {
     date: '2021-11-11',

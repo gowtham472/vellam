@@ -78,15 +78,25 @@ export function MapView({ date, start3d }: { date?: string; start3d?: Point }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset['theme'] === 'dark');
   const map = useRef<MapControl | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const loadId = useRef(0);
 
   const load = useCallback(() => {
+    const id = ++loadId.current;
+    setSnapshot(undefined);
+    setFrame(undefined);
+    setPlaying(false);
     setError(undefined);
-    api.city(date).then(setSnapshot, (reason: unknown) => {
-      setError(reason instanceof Error ? reason.message : String(reason));
+    api.city(date).then((next) => {
+      if (id === loadId.current) setSnapshot(next);
+    }, (reason: unknown) => {
+      if (id === loadId.current) setError(reason instanceof Error ? reason.message : String(reason));
     });
   }, [date]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+    return () => { loadId.current += 1; };
+  }, [load]);
 
   // Follows the theme switch, so the basemap goes dark with the page.
   useEffect(() => {

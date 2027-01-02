@@ -10,13 +10,13 @@
 | On the worst 24 hours of Cyclone Michaung, the rain is close to the gauge | IFS 193.4 mm against 196 mm reported at Meenambakkam ([data-sources.md](data-sources.md)) |
 | Drainage tracing is the standard method, implemented correctly | D8 flow directions on a priority-flood conditioned surface (Barnes et al. 2014); loop bug found and fixed, with a property test (D-006) |
 | The 3D water is hydrologically connected | Water spreads only from mapped water across lower ground (D-008); tested |
-| Every documented flooded locality but one was flagged in 2023 | 16 of 17, from relief agency and press reports (`docs/backtest-2023-12-04.md`) |
+| The revised 2023 development replay flagged all 17 documented flooded localities | It flagged 65 of 65 overall. See the [paired IMD comparison](imd.md). |
 
 ## What we must not claim
 
-- That the levels are **accurate predictions**. The rules flag 63 of 65 localities in 2023, so
-  catching 16 of 17 is weak evidence: there is no measure of false alarms yet.
-- That the **2015 replay** shows anything about the rules: its rain record sees 15% of the rain.
+- That the levels are **accurate predictions**. We used Michaung to refine the rules.
+  The 48 localities without labels cannot tell us how often the model raises false alarms.
+- That the **2015 replay** recovers street or hourly peaks. [IMD daily adjustment](imd.md) retains modelled timing.
 - That the **upstream factor** is reliable: on a 30 m surface model in a city this flat, small
   changes in how heights are read move a third of the localities across its threshold (D-007).
 

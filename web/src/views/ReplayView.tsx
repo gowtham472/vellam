@@ -1,6 +1,9 @@
 import { ArrowRightIcon, CloudLightningIcon, WarningDiamondIcon } from '../icons.tsx';
 import { useText } from '../i18n.ts';
 import { STORMS } from '../storms.ts';
+import fengal from '../replay-2024-11-30.json';
+import michaung from '../replay-2023-12-04.json';
+import october from '../replay-2024-10-15.json';
 
 /** The storms that can be replayed, and a plain account of what the main replay shows. */
 export function ReplayView() {
@@ -42,24 +45,24 @@ export function ReplayView() {
         {language !== 'en' && <p className="muted">{t('howNote')}</p>}
         <ul className="prose-list">
           <li>
-            Given the rain on record for 4 December 2023, Vellam rated <strong>51</strong> of 65 localities severe,{' '}
-            <strong>11</strong> high and <strong>3</strong> watch.
+            Using IMD daily totals with modelled hourly timing for Cyclone Michaung, VELLAM rated <strong>{michaung.severe}</strong> localities
+            Severe, <strong>{michaung.high}</strong> High and <strong>{michaung.watch}</strong> Watch in the replay
+            with rules {michaung.version}.
           </li>
           <li>
-            Relief agencies and the press named 17 of those localities as flooded. Vellam rated <strong>16</strong> of them high
-            or severe.
+            The replay flagged <strong>{michaung.flagged} of {michaung.documented}</strong> localities where relief
+            agencies or the press reported flooding. It also flagged {michaung.alerts} of {michaung.total} places overall.
           </li>
           <li>
-            <strong>It missed Perungudi</strong>, which was still under water five days later. No street near the locality's
-            centre point was marked in 2015, and no water body is mapped beside it.
+            A single map pin can miss nearby streets. Near the edge of the historical flood zone, VELLAM now checks
+            eight neighbouring points before rating very heavy rain.
           </li>
           <li>
-            <strong>On its own this is weak evidence.</strong> Vellam flagged 62 of 65 localities that day, so a rule that
-            warned everyone would have caught the documented ones too. Michaung flooded most of the city, and a replay cannot
-            show whether Vellam would stay quiet where it should.
+            <strong>What this measures.</strong> We used this storm to refine the rules. To measure forecast accuracy
+            and false alarms, we need forecasts saved before other storms and verified reports of both wet and dry streets.
           </li>
           <li>
-            Under the ordinary heavy rain of 15 October 2024, the same localities spread out: 33 high, 27 watch, 5 low.
+            On 15 October 2024, the replay rated {october.high} High, {october.watch} Watch and {october.low} Low.
           </li>
         </ul>
         <a className="button button-outline" href="https://github.com/gowtham472/vellam/blob/main/docs/backtest-2023-12-04.md">
